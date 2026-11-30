@@ -74,6 +74,7 @@
     <string name="ride_history">Sejarah perjalanan</string>
     <string name="logout">Log keluar</string>
     <string name="verified_student">Pelajar UM disahkan</string>
+    <string name="verified_staff">Kakitangan UM disahkan</string>
     <string name="passenger">Penumpang</string>
     <string name="rides">Perjalanan</string>
     <string name="rating">Penilaian</string>
@@ -553,4 +554,20 @@
     </plurals>
     <string name="trips_pickup_group">Kumpulan pengambilan</string>
     <string name="trips_no_driver">Belum ada pemandu</string>
+
+    <string name="tier_chip">%1$s · Tahap %2$d</string>
+    <string name="tier_name_none">Belum ada lencana</string>
+    <string name="tier_name_seedling">Benih</string>
+    <string name="tier_name_sprout">Tunas</string>
+    <string name="tier_name_sapling">Anak Pokok</string>
+    <string name="tier_name_tree">Pokok</string>
+    <string name="tier_name_forest">Penjaga Hutan</string>
+    <plurals name="tier_progress_both">
+        <item quantity="other">%1$d lagi perjalanan dan %2$s kg CO₂ untuk mencapai %3$s</item>
+    </plurals>
+    <plurals name="tier_progress_trips">
+        <item quantity="other">%1$d lagi perjalanan untuk mencapai %2$s</item>
+    </plurals>
+    <string name="tier_progress_co2">%1$s kg lagi CO₂ dijimatkan untuk mencapai %2$s</string>
+    <string name="tier_progress_top">Anda telah mencapai tahap tertinggi. Terima kasih kerana berulang-alik secara hijau.</string>
 </resources>
