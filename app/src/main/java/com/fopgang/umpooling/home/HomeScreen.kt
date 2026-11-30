@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -207,22 +208,47 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                     }
                 }
                 Spacer(Modifier.height(17.dp))
-                SectionTitle(stringResource(R.string.quick_actions), stringResource(R.string.see_all), { onNavigate("saved") })
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SectionHeading(stringResource(R.string.quick_actions), Modifier.weight(1f))
+                    Row(
+                        Modifier.heightIn(min = 40.dp).clickable(role = Role.Button) { onNavigate("saved") },
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val linkColor = Color(0xFF624657)
+                        Text(stringResource(R.string.see_all), fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold, color = linkColor)
+                        FeatureIcon(FeatureSymbol.Chevron, Modifier.size(11.dp), tint = linkColor)
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    QuickAction(stringResource(R.string.offer_ride), R.drawable.home_frame6, Modifier.weight(1f)) { onNavigate("offer_ride") }
-                    Surface(onClick = { onNavigate("dashboard") }, Modifier.weight(1f).heightIn(min = 62.dp),
-                        shape = RoundedCornerShape(19.dp), color = HomeWhite.copy(alpha = .9f)) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Box(Modifier.size(26.dp, 22.dp)) {
-                                Image(painterResource(R.drawable.home_group160), null, Modifier.align(Alignment.Center).size(18.dp, 17.dp))
-                                Image(painterResource(R.drawable.home_vector), null, Modifier.align(Alignment.BottomStart).padding(start = 4.dp, bottom = 3.dp).size(12.dp, 11.dp))
-                            }
-                            Text(stringResource(R.string.carbon_footprint), fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center)
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    QuickAction(stringResource(R.string.offer_ride), Modifier.weight(1f), { onNavigate("offer_ride") }) {
+                        QuickActionIcon(R.drawable.home_frame6)
+                    }
+                    QuickAction(stringResource(R.string.quick_action_schedule), Modifier.weight(1f), { onNavigate("search_rides") }) {
+                        QuickActionIcon(R.drawable.home_frame7)
+                    }
+                    QuickAction(stringResource(R.string.carbon_footprint), Modifier.weight(1f), { onNavigate("dashboard") }) {
+                        Box(Modifier.size(19.dp)) {
+                            QuickActionIcon(R.drawable.home_group160)
+                            Image(
+                                painterResource(R.drawable.home_vector),
+                                null,
+                                Modifier.align(Alignment.BottomStart).padding(start = 2.dp, bottom = 2.dp).size(10.dp, 9.dp),
+                                colorFilter = ColorFilter.tint(Color(0xFF170D20))
+                            )
                         }
                     }
-                    QuickAction(stringResource(R.string.my_trips), R.drawable.home_frame7, Modifier.weight(1f)) { onNavigate("ticket") }
-                    QuickAction(stringResource(R.string.saved), R.drawable.home_frame8, Modifier.weight(1f)) { onNavigate("saved") }
+                    QuickAction(stringResource(R.string.saved), Modifier.weight(1f), { onNavigate("saved") }) {
+                        QuickActionIcon(R.drawable.home_frame8)
+                    }
                 }
                 Spacer(Modifier.height(22.dp))
                 if (showSampleRide) {
@@ -314,14 +340,53 @@ private fun SectionTitle(title: String, more: String, action: (() -> Unit)? = nu
 }
 
 @Composable
-private fun QuickAction(label: String, icon: Int, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick, modifier.heightIn(min = 62.dp), shape = RoundedCornerShape(19.dp), color = HomeWhite.copy(alpha = .9f)) {
-        Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterVertically)) {
-            FigmaIcon(icon, Modifier.size(20.dp, 19.dp))
-            Text(label, fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center, letterSpacing = (-.4).sp)
+private fun QuickAction(
+    label: String,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    icon: @Composable BoxScope.() -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxHeight(),
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFFFCF5F1),
+        border = BorderStroke(0.5.dp, Color(0xFFF0C6BB))
+    ) {
+        Column(
+            Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Box(
+                Modifier.size(34.dp).background(Color(0xFFFBE5DF), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center, content = icon)
+            }
+            Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 28.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    label,
+                    fontSize = 12.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF170D20),
+                    textAlign = TextAlign.Center,
+                    letterSpacing = (-.3).sp
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun QuickActionIcon(icon: Int) {
+    Image(
+        painterResource(icon),
+        contentDescription = null,
+        modifier = Modifier.fillMaxSize(),
+        colorFilter = ColorFilter.tint(Color(0xFF170D20))
+    )
 }
 
 @Composable

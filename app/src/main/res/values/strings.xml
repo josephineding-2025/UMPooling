@@ -335,6 +335,7 @@
 
     <!-- 3-Mode Filter Chips & Navigation -->
     <string name="need_a_ride">Schedule a Ride</string>
+    <string name="quick_action_schedule">Schedule\na Ride</string>
     <string name="offer_a_ride">Offer a ride</string>
     <string name="post_a_ride">Post a ride</string>
     <string name="rides_match_count">%1$d rides match</string>
