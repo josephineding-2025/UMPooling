@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,15 +50,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fopgang.umpooling.R
@@ -68,6 +71,7 @@ import com.fopgang.umpooling.booking.RideAccent
 import com.fopgang.umpooling.booking.RideFont
 import com.fopgang.umpooling.booking.RideInk
 import com.fopgang.umpooling.booking.RideMuted
+import com.fopgang.umpooling.data.PublicProfile
 import com.fopgang.umpooling.data.TripOffer
 import com.fopgang.umpooling.data.repository.RideRepository
 import com.fopgang.umpooling.ui.components.FeatureIcon
@@ -136,6 +140,7 @@ fun FeedScreen(
     var rawOffers by remember {
         mutableStateOf<List<TripOffer>>(if (allowDemoFallback) demoSampleOffers() else emptyList())
     }
+    var driverProfiles by remember { mutableStateOf<Map<String, PublicProfile>>(emptyMap()) }
     var isLoading by remember { mutableStateOf(false) }
     var loadFailed by remember { mutableStateOf(false) }
     var isLoadingMore by remember { mutableStateOf(false) }
@@ -165,7 +170,10 @@ fun FeedScreen(
         coroutineScope.launch {
             repository.getOpenTripOffersPaged(limit = FEED_PAGE_SIZE, offset = 0).fold(
                 onSuccess = { page ->
-                    rawOffers = RouteOverlapEngine.filterActiveOffers(page)
+                    val activeOffers = RouteOverlapEngine.filterActiveOffers(page)
+                    driverProfiles = repository.getPublicProfiles(activeOffers.map { it.driverId }.toSet())
+                        .getOrDefault(emptyMap())
+                    rawOffers = activeOffers
                     hasMorePages = page.size >= FEED_PAGE_SIZE
                     currentOffset = page.size
                 },
@@ -185,7 +193,11 @@ fun FeedScreen(
                     val uniqueNext = nextPage.filter {
                         it.tripOfferId == null || it.tripOfferId !in existingIds
                     }
-                    rawOffers = rawOffers + RouteOverlapEngine.filterActiveOffers(uniqueNext)
+                    val activeOffers = RouteOverlapEngine.filterActiveOffers(uniqueNext)
+                    val newDriverIds = activeOffers.map { it.driverId }.toSet() - driverProfiles.keys
+                    driverProfiles = driverProfiles + repository.getPublicProfiles(newDriverIds)
+                        .getOrDefault(emptyMap())
+                    rawOffers = rawOffers + activeOffers
                     hasMorePages = nextPage.size >= FEED_PAGE_SIZE
                     currentOffset += nextPage.size
                     isLoadingMore = false
@@ -225,7 +237,7 @@ fun FeedScreen(
                         modifier = Modifier.size(44.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        FeatureIcon(FeatureSymbol.Back, description = "Back")
+                        FeatureIcon(FeatureSymbol.Back, description = stringResource(R.string.back))
                     }
                 }
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -239,7 +251,7 @@ fun FeedScreen(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "${filteredOffers.size} rides match",
+                        text = stringResource(R.string.rides_match_count, filteredOffers.size),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         color = RideMuted,
@@ -258,7 +270,7 @@ fun FeedScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Search,
-                                contentDescription = "Toggle filters",
+                                contentDescription = stringResource(R.string.feed_toggle_filters),
                                 tint = RideInk
                             )
                         }
@@ -345,11 +357,7 @@ fun FeedScreen(
             AnimatedVisibility(visible = showFilterPanel) {
                 FeedFilterPanel(
                     criteria = filterCriteria,
-                    activeFilterCount = activeFilterCount,
-                    onCriteriaChange = { filterCriteria = it },
-                    onClearAll = {
-                        filterCriteria = FeedFilterCriteria(sortBy = FeedSortOption.DEPARTURE_TIME)
-                    }
+                    onCriteriaChange = { filterCriteria = it }
                 )
             }
 
@@ -371,7 +379,7 @@ fun FeedScreen(
                         FeedEmptyState(
                             title = stringResource(R.string.live_offer_empty),
                             subtitle = stringResource(R.string.live_offer_empty_hint),
-                            actionLabel = if (allowDemoFallback) "Load Sample Rides (Demo)" else null,
+                            actionLabel = if (allowDemoFallback) stringResource(R.string.feed_load_demo) else null,
                             onAction = if (allowDemoFallback) {
                                 {
                                     rawOffers = demoSampleOffers()
@@ -382,9 +390,9 @@ fun FeedScreen(
                     }
                     filteredOffers.isEmpty() && !hasMorePages -> {
                         FeedEmptyState(
-                            title = "No rides match your filters",
-                            subtitle = "Try clearing your destination or departure window filter to see all ${eligibleOffers.size} open rides.",
-                            actionLabel = "Clear Filters",
+                            title = stringResource(R.string.no_matching_rides_title),
+                            subtitle = stringResource(R.string.no_matching_rides_subtitle, eligibleOffers.size),
+                            actionLabel = stringResource(R.string.clear_filters),
                             onAction = {
                                 filterCriteria = FeedFilterCriteria(sortBy = FeedSortOption.DEPARTURE_TIME)
                             }
@@ -402,6 +410,8 @@ fun FeedScreen(
                             ) { enriched ->
                                 FeedOfferCard(
                                     item = enriched,
+                                    driverProfile = driverProfiles[enriched.offer.driverId]
+                                        ?: if (allowDemoFallback) demoDriverProfiles[enriched.offer.driverId] else null,
                                     onClick = { onOfferClicked?.invoke(enriched.offer) }
                                 )
                             }
@@ -420,8 +430,6 @@ fun FeedScreen(
                                                 color = RideInk
                                             )
                                         } else {
-                                            val remainingCount = (rawOffers.size - currentOffset).coerceAtLeast(0)
-                                            val footerText = if (remainingCount > 0) "Load more rides ($remainingCount left)" else "Load more rides"
                                             Button(
                                                 onClick = { loadNextPage() },
                                                 shape = CircleShape,
@@ -430,7 +438,7 @@ fun FeedScreen(
                                                 modifier = Modifier.heightIn(min = 48.dp)
                                             ) {
                                                 Text(
-                                                    footerText,
+                                                    stringResource(R.string.load_more_rides),
                                                     fontSize = 14.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = Color.White,
@@ -457,9 +465,7 @@ fun FeedScreen(
 @Composable
 private fun FeedFilterPanel(
     criteria: FeedFilterCriteria,
-    activeFilterCount: Int,
-    onCriteriaChange: (FeedFilterCriteria) -> Unit,
-    onClearAll: () -> Unit
+    onCriteriaChange: (FeedFilterCriteria) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -468,7 +474,11 @@ private fun FeedFilterPanel(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         LocationSelectorField(
-            label = stringResource(R.string.near_pickup_proximity),
+            label = stringResource(
+                R.string.feed_from_label,
+                stringResource(R.string.from),
+                stringResource(R.string.near_pickup_proximity)
+            ),
             selectedLocation = criteria.referenceOrigin,
             onLocationSelected = { loc ->
                 onCriteriaChange(
@@ -481,7 +491,7 @@ private fun FeedFilterPanel(
         )
 
         LocationSelectorField(
-            label = stringResource(R.string.destination_filter),
+            label = stringResource(R.string.to),
             selectedLocation = criteria.destinationLocation,
             onLocationSelected = { loc ->
                 onCriteriaChange(criteria.copy(destinationLocation = loc))
@@ -489,11 +499,8 @@ private fun FeedFilterPanel(
         )
 
         // Time window chips
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items(FeedTimeWindow.entries) { window ->
+        FeedChipRow(spacing = 8.dp) {
+            FeedTimeWindow.entries.forEach { window ->
                 val selected = criteria.timeWindow == window
                 Surface(
                     onClick = { onCriteriaChange(criteria.copy(timeWindow = window)) },
@@ -504,6 +511,8 @@ private fun FeedFilterPanel(
                 ) {
                     Text(
                         text = stringResource(window.labelRes),
+                        maxLines = 1,
+                        softWrap = false,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (selected) Color.White else RideInk,
@@ -521,14 +530,7 @@ private fun FeedFilterPanel(
             shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            FeedChipRow(spacing = 4.dp, modifier = Modifier.padding(4.dp)) {
                 FeedSortOption.entries.forEach { option ->
                     val enabled = option != FeedSortOption.PROXIMITY || criteria.referenceOrigin != null
                     val selected = criteria.sortBy == option
@@ -551,6 +553,7 @@ private fun FeedFilterPanel(
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 color = if (selected) RideInk else if (enabled) RideInk else RideMuted.copy(alpha = 0.5f),
                                 textAlign = TextAlign.Center,
+                                softWrap = false,
                                 maxLines = 1
                             )
                         }
@@ -562,19 +565,61 @@ private fun FeedFilterPanel(
 }
 
 @Composable
+private fun FeedChipRow(
+    spacing: Dp,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val scrollState = rememberScrollState()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawWithContent {
+                drawContent()
+                val scrollRange = scrollState.maxValue
+                if (scrollRange > 0 && scrollRange != Int.MAX_VALUE && size.width > 0f) {
+                    val thumbWidth = size.width * (size.width / (size.width + scrollRange))
+                    val travel = size.width - thumbWidth
+                    val position = travel * scrollState.value / scrollRange
+                    val start = if (layoutDirection == LayoutDirection.Ltr) position else travel - position
+                    val y = size.height - 1.dp.toPx()
+                    drawLine(RideMuted.copy(alpha = 0.2f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                    drawLine(RideMuted, Offset(start, y), Offset(start + thumbWidth, y), 2.dp.toPx())
+                }
+            }
+            .padding(bottom = 4.dp)
+            .horizontalScroll(scrollState),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        content()
+    }
+}
+
+@Composable
 private fun FeedOfferCard(
     item: EnrichedTripOffer,
+    driverProfile: PublicProfile?,
     onClick: () -> Unit
 ) {
     val offer = item.offer
     val co2Formatted = String.format(Locale.US, "%.1f", item.co2Estimate.totalTripCo2Kg)
     val distanceFormatted = String.format(Locale.US, "%.1f", item.estimatedDistanceKm)
-    val driverName = driverDisplayName(offer.driverId)
+    val driverName = driverProfile?.displayName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.feed_driver)
     val initials = driverInitials(driverName)
-    val rating = driverRating(offer.driverId)
-    val originShort = formatShortLocation(item.originName)
-    val destShort = formatShortLocation(item.destinationName)
-    val timeOnly = extractTimeOnly(item.formattedDeparture)
+    val rating = driverProfile?.let { profile ->
+        profile.trustRating?.let { "★ %.2f".format(Locale.getDefault(), it) }
+            ?: stringResource(R.string.feed_driver_new)
+    }
+    val originShort = formatShortLocation(
+        offer.originZone,
+        if (offer.originZone == null) stringResource(R.string.live_pickup) else item.originName
+    )
+    val destShort = formatShortLocation(
+        offer.destinationZone,
+        if (offer.destinationZone == null) stringResource(R.string.live_destination) else item.destinationName
+    )
     val costInt = offer.costPerSeat.roundToInt()
 
     Surface(
@@ -621,7 +666,12 @@ private fun FeedOfferCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "$driverName · $timeOnly · ${offer.availableSeats} seat${if (offer.availableSeats > 1) "s" else ""}",
+                    text = pluralStringResource(
+                        R.plurals.feed_driver_seats,
+                        offer.availableSeats,
+                        driverName,
+                        offer.availableSeats
+                    ),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     color = RideMuted,
@@ -629,7 +679,15 @@ private fun FeedOfferCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "-$co2Formatted kg CO2 · $distanceFormatted km away",
+                    text = item.formattedDeparture,
+                    softWrap = false,
+                    fontSize = 13.sp,
+                    color = RideMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.feed_ride_impact, co2Formatted, distanceFormatted),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1B5E20),
@@ -646,14 +704,18 @@ private fun FeedOfferCard(
                 verticalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.height(58.dp)
             ) {
+                if (rating != null) {
+                    Text(
+                        text = rating,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = RideInk
+                    )
+                } else {
+                    Spacer(Modifier)
+                }
                 Text(
-                    text = "★ $rating",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = RideInk
-                )
-                Text(
-                    text = "RM $costInt",
+                    text = stringResource(R.string.feed_ride_price, costInt),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = RideInk
@@ -663,36 +725,15 @@ private fun FeedOfferCard(
     }
 }
 
-private fun formatShortLocation(name: String): String {
-    val clean = name.split("(")[0].trim()
-    return when {
-        clean.contains("11", ignoreCase = true) || clean.contains("Kesebelas", ignoreCase = true) -> "Kolej 11"
-        clean.contains("8", ignoreCase = true) || clean.contains("Kelapan", ignoreCase = true) -> "Kolej 8"
-        clean.contains("1", ignoreCase = true) || clean.contains("Pertama", ignoreCase = true) -> "Kolej 1"
-        clean.contains("3", ignoreCase = true) || clean.contains("Ketiga", ignoreCase = true) -> "Kolej 3"
-        clean.contains("fsktm", ignoreCase = true) || clean.contains("Computer Science", ignoreCase = true) -> "FSKTM"
-        clean.contains("main_library", ignoreCase = true) || clean.contains("Main Library", ignoreCase = true) || clean.contains("Perpustakaan", ignoreCase = true) -> "Main Library"
-        clean.contains("main_gate", ignoreCase = true) || clean.contains("Main Gate", ignoreCase = true) -> "UM Main Gate"
-        clean.contains("engineering", ignoreCase = true) -> "Engineering"
-        clean.contains("vista", ignoreCase = true) -> "Vista Angkasa"
-        else -> clean.take(18)
-    }
-}
-
-private fun driverDisplayName(driverId: String): String {
-    return when (driverId) {
-        "demo-driver-1" -> "Hafiz R."
-        "demo-driver-2" -> "Nurul A."
-        "demo-driver-3" -> "Farid H."
-        "demo-driver-4" -> "Aisyah R."
-        "demo-driver-5" -> "Zain B."
-        else -> {
-            val parts = driverId.replace(Regex("""[^a-zA-Z\s]"""), " ").trim().split(Regex("""\s+"""))
-            if (parts.size >= 2) "${parts[0].replaceFirstChar { it.uppercase(Locale.US) }} ${parts[1].take(1).uppercase(Locale.US)}."
-            else if (parts.isNotEmpty() && parts[0].isNotBlank()) parts[0].replaceFirstChar { it.uppercase(Locale.US) }
-            else "Driver"
-        }
-    }
+private fun formatShortLocation(zoneId: String?, name: String): String = when (zoneId) {
+    "kk1", "kk2", "kk3", "kk4", "kk5", "kk6", "kk7", "kk8", "kk9",
+    "kk10", "kk11", "kk12", "kk13" -> "Kolej ${zoneId.removePrefix("kk")}"
+    "fsktm" -> "FSKTM"
+    "main_library" -> "Main Library"
+    "main_gate" -> "UM Main Gate"
+    "engineering" -> "Engineering"
+    "vista_angkasa" -> "Vista Angkasa"
+    else -> name.substringBefore('(').trim()
 }
 
 private fun driverInitials(name: String): String {
@@ -704,25 +745,12 @@ private fun driverInitials(name: String): String {
     } else "UM"
 }
 
-private fun driverRating(driverId: String): String {
-    return when (driverId) {
-        "demo-driver-1" -> "4.9"
-        "demo-driver-2" -> "4.8"
-        "demo-driver-3" -> "4.7"
-        "demo-driver-4" -> "4.6"
-        "demo-driver-5" -> "4.9"
-        else -> {
-            val hash = kotlin.math.abs(driverId.hashCode())
-            val rating = 4.5 + (hash % 5) * 0.1
-            String.format(Locale.US, "%.1f", rating)
-        }
-    }
-}
-
-private fun extractTimeOnly(formattedDeparture: String): String {
-    val parts = formattedDeparture.split("•", "·", " ")
-    return parts.firstOrNull { it.contains(":") } ?: formattedDeparture.take(5)
-}
+private val demoDriverProfiles = listOf(
+    PublicProfile("demo-driver-1", "Hafiz R.", 4.9),
+    PublicProfile("demo-driver-2", "Nurul A.", 4.8),
+    PublicProfile("demo-driver-3", "Farid H.", 4.7),
+    PublicProfile("demo-driver-4", "Aisyah R.", 4.6)
+).associateBy { it.userId }
 
 @Composable
 private fun FeedEmptyState(

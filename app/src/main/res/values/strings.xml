@@ -14,6 +14,8 @@
     <string name="quick_actions">Quick Actions</string>
     <string name="see_all">See All</string>
     <string name="available_rides">Available Rides</string>
+    <string name="feed_driver">Driver</string>
+    <string name="feed_driver_new">New</string>
     <string name="nearby">12 near you</string>
     <string name="where_going">Where are you going?</string>
     <string name="from">From</string>
@@ -339,6 +341,15 @@
     <string name="rides_available_count">%1$d ride(s) available</string>
 
     <!-- Available Rides Feed Filters & Controls -->
+    <string name="feed_toggle_filters">Toggle filters</string>
+    <string name="feed_from_label">%1$s · %2$s</string>
+    <string name="feed_load_demo">Load Sample Rides (Demo)</string>
+    <string name="feed_ride_impact">-%1$s kg CO₂ · %2$s km away</string>
+    <string name="feed_ride_price">RM %1$d</string>
+    <plurals name="feed_driver_seats">
+        <item quantity="one">%1$s · %2$d seat</item>
+        <item quantity="other">%1$s · %2$d seats</item>
+    </plurals>
     <string name="near_pickup_proximity">Near Pickup (Proximity)</string>
     <string name="destination_filter">Destination Filter</string>
     <string name="all_times">All Times</string>
@@ -353,7 +364,7 @@
     <string name="no_matching_rides_subtitle">Try clearing your destination or departure window filter to see all %1$d open rides.</string>
     <string name="clear_filters">Clear Filters</string>
     <string name="reset_filters">Reset (%1$d)</string>
-    <string name="load_more_rides">Load more rides</string>
+    <string name="load_more_rides">Load more rides…</string>
     <string name="load_more_rides_remaining">Load more rides (%1$d left)</string>
     <string name="per_seat">per seat</string>
 

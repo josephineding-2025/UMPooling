@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fopgang.umpooling.data.CampusLocation
 import com.fopgang.umpooling.data.CampusLocationProvider
@@ -65,15 +66,9 @@ fun LocationSelectorField(
             value = selectedLocation?.name ?: "",
             onValueChange = {},
             readOnly = true,
-            label = { Text(label) },
+            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            singleLine = true,
             placeholder = { Text("Select campus or residential zone", color = PoolDesign.Placeholder) },
-            leadingIcon = {
-                Icon(
-                    Icons.Default.Place,
-                    contentDescription = null,
-                    tint = if (selectedLocation != null) Color(0xFFF08F76) else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { showMapDialog = true }) {
@@ -97,7 +92,6 @@ fun LocationSelectorField(
                 disabledBorderColor = MaterialTheme.colorScheme.outline,
                 disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledLeadingIconColor = MaterialTheme.colorScheme.primary,
                 disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
