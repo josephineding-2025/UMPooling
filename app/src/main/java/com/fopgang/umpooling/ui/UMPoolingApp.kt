@@ -28,6 +28,8 @@ import com.fopgang.umpooling.profile.ProfileScreen
 import com.fopgang.umpooling.profile.ProfileViewModel
 import com.fopgang.umpooling.data.repository.ProfileRepository
 import com.fopgang.umpooling.safety.*
+import com.fopgang.umpooling.ui.components.CommuterNavigation
+import com.fopgang.umpooling.ui.components.CommuterTab
 import com.fopgang.umpooling.ui.components.LoadingState
 import com.fopgang.umpooling.ui.components.PeachBackground
 import com.fopgang.umpooling.ui.matching.FeedScreen
@@ -68,6 +70,9 @@ fun UMPoolingApp(authViewModel: AuthViewModel) {
 @Composable
 private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiState) {
     val nav = rememberNavController()
+    val backStackEntry by nav.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val selectedTab = CommuterTab.entries.firstOrNull { it.route == currentRoute }
     val start = when(authState.access) {
         is AuthAccess.Authenticated, AuthAccess.Demo -> "home"
         is AuthAccess.VerificationRequired -> "verify"
@@ -335,6 +340,11 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                     composable("notification_open") { if(owner!=null) LiveNotificationScreen(owner,back,navigate,link?.payload) }
                     composable("driver_offer/{id}") {entry->if(owner!=null) LiveTripsScreen(owner,back,navigate,offerId=entry.arguments?.getString("id"))}
                     composable("trip/{id}") {entry->if(owner!=null) LiveTripsScreen(owner,back,navigate,tripId=entry.arguments?.getString("id"))}
+                    composable("trip_impact/{id}") { entry ->
+                        if (owner != null) TripImpactScreen(owner, entry.arguments?.getString("id").orEmpty(), back) {
+                            navigate("dashboard")
+                        }
+                    }
                     composable(
                         "sos_trip/{id}?prepared={prepared}",
                         arguments = listOf(
@@ -391,10 +401,18 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                         else FlowDestination("SOS unavailable",back,"SOS is available during an active trip.",emptyList())
                     }
                     composable("review") { ReviewScreen(home,message,onSubmit={if(demo) home() else unavailable()}) }
-                    composable("dashboard") { SustainabilityDashboardScreen(navigate,unavailable) }
-                    composable("tier") { GreenCommuterTierScreen(back) }
+                    composable("dashboard") {
+                        SustainabilityDashboardScreen(navigate, owner = owner, demo = demo,
+                            staff = profile.profile?.usersRole == "staffAnalyst")
+                    }
+                    composable("tier") { GreenCommuterTierScreen(demo = demo, back = back) }
                     composable("notification_settings") { NotificationSettingsScreen(notificationPreferences,savePreferences,back) }
                 }
+            }
+            // The parent already applies safe drawing insets to both the host and the bar.
+            if (protected && (selectedTab != null || currentRoute == "dashboard")) {
+                CommuterNavigation(selectedTab, navigate,
+                    Modifier.widthIn(max = 600.dp).padding(horizontal = 8.dp, vertical = 4.dp))
             }
         }
     }

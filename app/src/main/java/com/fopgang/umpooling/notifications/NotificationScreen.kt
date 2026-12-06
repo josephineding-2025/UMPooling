@@ -147,8 +147,6 @@ fun NotificationScreen(
                         items(earlier, key = {it.id}) { NotificationCard(it) {open(it)} }
                     }
                 }
-                com.fopgang.umpooling.ui.components.CommuterNavigation("notifications", navigate,
-                    Modifier.padding(horizontal = 14.dp).padding(bottom = 24.dp))
             }
         }
     }

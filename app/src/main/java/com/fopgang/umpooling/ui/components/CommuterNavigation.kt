@@ -1,60 +1,230 @@
 package com.fopgang.umpooling.ui.components
 
-import androidx.compose.foundation.Image
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.*
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fopgang.umpooling.R
+import com.fopgang.umpooling.ui.theme.UMPoolingTheme
 
-/** Shared floating navigation; compact windows keep every destination accessible. */
+internal enum class CommuterTab(val route: String, val label: Int, @param:DrawableRes val icon: Int) {
+    Home("home", R.string.home, R.drawable.nav_home_outline),
+    Trips("my_trips", R.string.trips, R.drawable.home_frame12),
+    Notifications("notifications", R.string.notifications, R.drawable.home_frame13),
+    Profile("profile", R.string.profile, R.drawable.home_frame14),
+}
+
+@OptIn(ExperimentalTextApi::class)
+private val NavigationBold = FontFamily(
+    Font(R.font.plus_jakarta_sans, weight = FontWeight.Bold,
+        variationSettings = FontVariation.Settings(FontVariation.weight(FontWeight.Bold.weight)))
+)
+
+private val NavInk = Color(0xFF473544)
+private val MinimumTarget = 48.dp
+private val ItemGap = 2.dp
+private val StackedLabelSpace = 8.dp
+private val InlineLabelSpace = 38.dp
+
 @Composable
-fun CommuterNavigation(selected:String,navigate:(String)->Unit,modifier:Modifier=Modifier) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val compact=this.maxWidth<340.dp || LocalDensity.current.fontScale>1.15f
-        Surface(shape=CircleShape,color=Color(0xFFFFFBF9).copy(alpha=.96f)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
-                @Composable
-                fun item(label:String,icon:Int,route:String) {
-                    val active=route==selected
-                    Surface(onClick={navigate(route)},modifier=Modifier.weight(when {active && !compact->1.8f;route=="notifications" && !compact->1.6f;else->1f})
-                        .heightIn(min=if(active) 48.dp else 50.dp).semantics {this.selected=active;contentDescription=label},
-                        shape=CircleShape,color=if(active) Color(0xFFFBD3CE) else Color.Transparent) {
-                        if(active) Row(Modifier.padding(horizontal=8.dp,vertical=10.dp),
-                            verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
-                            FigmaIcon(icon,Modifier.size(18.dp))
-                            if(!compact) {
-                                Spacer(Modifier.width(7.dp))
-                                Text(label,fontSize=if(route=="notifications") 10.sp else 13.sp,lineHeight=16.sp,maxLines=1)
+internal fun CommuterNavigation(
+    selected: CommuterTab?,
+    navigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val normalStyle = MaterialTheme.typography.labelMedium.copy(
+        fontSize = if (selected == null) 11.sp else 12.sp, lineHeight = 15.sp,
+        fontWeight = FontWeight.Medium, letterSpacing = 0.sp)
+    val selectedStyle = normalStyle.copy(fontFamily = NavigationBold, fontSize = 13.sp,
+        lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+    val tabs = CommuterTab.entries
+    val labels = tabs.map { stringResource(it.label) }
+    val alerts = stringResource(R.string.nav_alerts)
+    val textWidths = tabs.mapIndexed { index, tab ->
+        with(density) { measurer.measure(labels[index], if (tab == selected) selectedStyle else normalStyle).size.width.toDp() }
+    }
+
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp),
+        color = Color(0xFFFCF3EF), border = BorderStroke(1.dp, Color(0xFFF3D2C9))) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+            val availableWidth = this.maxWidth
+            val micSize = if (availableWidth >= 340.dp) 58.dp else 52.dp
+            val minimumWidth = MinimumTarget * tabs.size + micSize + ItemGap * tabs.size
+            val rowWidth = availableWidth.coerceAtLeast(minimumWidth)
+            val tabSpace = rowWidth - micSize - ItemGap * tabs.size
+            val inlineWidths = tabs.mapIndexed { index, tab ->
+                (textWidths[index] + if (tab == selected) InlineLabelSpace else StackedLabelSpace)
+                    .coerceAtLeast(MinimumTarget)
+            }
+            val stackedWidths = textWidths.map { (it + StackedLabelSpace).coerceAtLeast(MinimumTarget) }
+            val inline = inlineWidths.sumOf { it.value.toDouble() } <= tabSpace.value
+            val stacked = stackedWidths.sumOf { it.value.toDouble() } <= tabSpace.value
+            val slotWidth = (rowWidth - ItemGap * tabs.size) / (tabs.size + 1)
+            val evenSpacing = selected == null && slotWidth >= micSize &&
+                textWidths.all { it + 4.dp <= slotWidth }
+
+            Box(Modifier.then(if (rowWidth > availableWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier)) {
+                Row(Modifier.width(rowWidth).heightIn(min = micSize).selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(ItemGap), verticalAlignment = Alignment.CenterVertically) {
+                    if (evenSpacing) {
+                        tabs.forEachIndexed { index, tab ->
+                            if (tab == CommuterTab.Notifications) {
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    VoiceNavigationButton(micSize, navigate)
+                                }
                             }
-                        } else Column(Modifier.padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally,
-                            verticalArrangement=Arrangement.Center) {
-                            FigmaIcon(icon,Modifier.size(19.dp))
-                            Text(if(compact && route=="notifications") stringResource(R.string.nav_alerts) else label,fontSize=11.sp,lineHeight=15.sp,maxLines=1)
+                            val label = labels[index]
+                            CommuterNavigationItem(tab, label, label, selected = false, horizontal = false,
+                                style = normalStyle, onClick = { navigate(tab.route) },
+                                modifier = Modifier.weight(1f), horizontalPadding = 2.dp)
+                        }
+                    } else if (inline || stacked) {
+                        val preferred = if (inline) inlineWidths else stackedWidths
+                        val sideWidths = preferred.chunked(2).map { side -> side.sumOf { it.value.toDouble() }.toFloat() }
+                        val balanceSides = selected == null && sideWidths.all { it <= tabSpace.value / 2 }
+                        val spare = (tabSpace.value - sideWidths.sum()) / tabs.size
+                        tabs.forEachIndexed { index, tab ->
+                            if (tab == CommuterTab.Notifications) VoiceNavigationButton(micSize, navigate)
+                            CommuterNavigationItem(tab, labels[index], labels[index], tab == selected,
+                                horizontal = inline && tab == selected,
+                                style = if (tab == selected) selectedStyle else normalStyle,
+                                onClick = { navigate(tab.route) },
+                                modifier = Modifier.weight(preferred[index].value + if (balanceSides) {
+                                    (tabSpace.value / 2 - sideWidths[index / 2]) / 2
+                                } else spare))
+                        }
+                    } else {
+                        // Give large text a wider column on each side of the voice action.
+                        val columnWidth = (rowWidth - micSize - ItemGap * 2) / 2
+                        tabs.chunked(2).forEachIndexed { groupIndex, group ->
+                            if (groupIndex > 0) VoiceNavigationButton(micSize, navigate)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ItemGap)) {
+                                group.forEach { tab ->
+                                    val index = tab.ordinal
+                                    val active = tab == selected
+                                    val style = if (active) selectedStyle.copy(fontSize = 11.sp, lineHeight = 14.sp)
+                                        else normalStyle.copy(fontSize = 11.sp, lineHeight = 14.sp)
+                                    val label = labels[index]
+                                    val fullWidth = with(density) { measurer.measure(label, style).size.width.toDp() }
+                                    val useShortLabel = selected != null && tab == CommuterTab.Notifications &&
+                                        fullWidth + StackedLabelSpace > columnWidth
+                                    val display = if (useShortLabel) alerts else label
+                                    val textWidth = if (useShortLabel) {
+                                        with(density) { measurer.measure(display, style).size.width.toDp() }
+                                    } else fullWidth
+                                    CommuterNavigationItem(tab, label, display, active,
+                                        horizontal = textWidth + InlineLabelSpace <= columnWidth,
+                                        style = style, onClick = { navigate(tab.route) },
+                                        modifier = Modifier.fillMaxWidth())
+                                }
+                            }
                         }
                     }
                 }
-                item(stringResource(R.string.home),R.drawable.profile_vector,"home")
-                item(stringResource(R.string.trips),R.drawable.home_frame12,"my_trips")
-                Box(Modifier.weight(1.1f),contentAlignment=Alignment.Center) {
-                    Surface(onClick={navigate("voice")},shape=CircleShape,color=Color.Black) {
-                        Box(Modifier.size(50.dp),contentAlignment=Alignment.Center) {
-                            Image(painterResource(R.drawable.home_group),stringResource(R.string.voice_request),Modifier.size(18.dp,26.dp))
-                        }
-                    }
-                }
-                item(stringResource(R.string.notifications),R.drawable.home_frame13,"notifications")
-                item(stringResource(R.string.profile),R.drawable.home_frame14,"profile")
             }
         }
     }
+}
+
+@Composable
+private fun VoiceNavigationButton(size: Dp, navigate: (String) -> Unit) {
+    FilledIconButton(onClick = { navigate("voice") }, modifier = Modifier.size(size),
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavInk, contentColor = Color.White),
+        shape = CircleShape) {
+        Icon(painterResource(R.drawable.home_group), stringResource(R.string.voice_request),
+            Modifier.size(26.dp, 34.dp))
+    }
+}
+
+@Composable
+private fun CommuterNavigationItem(
+    tab: CommuterTab,
+    label: String,
+    displayLabel: String,
+    selected: Boolean,
+    horizontal: Boolean,
+    style: TextStyle,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    horizontalPadding: Dp = 4.dp,
+) {
+    val itemModifier = modifier.heightIn(min = MinimumTarget)
+        .then(if (selected) Modifier.clip(CircleShape).background(Color(0xFFFAD9D3)) else Modifier)
+        .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+        .semantics { contentDescription = label }
+        .padding(horizontal = horizontalPadding, vertical = 5.dp)
+
+    val icon: @Composable () -> Unit = {
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+            // The legacy PNGs have transparent margins. The Home vector fills its viewport.
+            Icon(painterResource(tab.icon), contentDescription = null,
+                Modifier.size(if (tab == CommuterTab.Home) 16.dp else 22.dp), tint = NavInk)
+        }
+    }
+    val text: @Composable () -> Unit = {
+        Text(displayLabel, Modifier.clearAndSetSemantics {}, color = NavInk, style = style,
+            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+
+    if (horizontal) {
+        Row(itemModifier, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            icon()
+            text()
+        }
+    } else {
+        Column(itemModifier, horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
+            icon()
+            text()
+        }
+    }
+}
+
+@Preview(name = "Notifications · English", widthDp = 390)
+@Preview(name = "Notifications · English · 200% text", widthDp = 320, fontScale = 2f)
+@Preview(name = "Notifications · Malay · 200% text", widthDp = 320, fontScale = 2f, locale = "ms")
+@Composable
+private fun NotificationsNavigationPreview() {
+    UMPoolingTheme { CommuterNavigation(CommuterTab.Notifications, {}, Modifier.padding(8.dp)) }
+}
+
+@Preview(name = "Dashboard · no selected tab", widthDp = 390)
+@Composable
+private fun DashboardNavigationPreview() {
+    UMPoolingTheme { CommuterNavigation(null, {}, Modifier.padding(8.dp)) }
 }

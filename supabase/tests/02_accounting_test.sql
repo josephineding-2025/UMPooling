@@ -74,6 +74,23 @@ begin
     select count(*)into n from public.impact_reporting_cells where group_name='Four';
     if n<>0 then raise exception 'Raw-table RLS exposed a four-user group';end if;
     perform set_config('request.jwt.claim.sub',u[1]::text,true);
+    if not exists (
+        select 1 from public.community_impact_leaderboards()
+        where group_type = 'faculty' and group_name = 'Five'
+    ) then raise exception 'Commuter cannot see eligible faculty leaderboard row'; end if;
+    if not exists (
+        select 1 from public.community_impact_leaderboards()
+        where group_type = 'college' and group_name = 'College Five'
+    ) then raise exception 'Commuter cannot see eligible college leaderboard row'; end if;
+    if exists (
+        select 1 from public.community_impact_leaderboards()
+        where group_name in ('Four','College Four')
+    ) then raise exception 'Leaderboard exposed a group below the privacy threshold'; end if;
+    if has_function_privilege('anon','public.community_impact_leaderboards()','execute')
+        or has_function_privilege('anon','public.campus_impact_summary()','execute')
+    then raise exception 'Anonymous access to impact RPCs'; end if;
+    select total_co2_saved_kg into v from public.campus_impact_summary();
+    if v is null or v < 8 then raise exception 'Campus summary omitted recorded impact'; end if;
     select count(*)into n from public.staff_impact_dashboard;
     if n<>0 then raise exception 'Commuter accessed staff dashboard';end if;
     select count(*)into n from public.trip_impact_credits where user_id<>u[1];

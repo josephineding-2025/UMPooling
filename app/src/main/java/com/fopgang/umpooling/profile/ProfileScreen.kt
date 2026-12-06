@@ -110,9 +110,8 @@ fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: 
                 }
                 ProfileRow(R.drawable.profile_frame6, R.string.logout, showArrow = false, click = onLogout)
             }
-            Spacer(Modifier.height(80.dp))
+            Spacer(Modifier.height(24.dp))
         }
-        CommuterNavigation("profile", navigate, Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = 30.dp))
     }
     }
 }
