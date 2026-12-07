@@ -1,5 +1,14 @@
 package com.fopgang.umpooling.notifications
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -56,7 +65,28 @@ private val SettingsFont = FontFamily(*listOf(FontWeight.Normal, FontWeight.Medi
 }.toTypedArray())
 
 @Composable
-fun NotificationSettingsScreen(preferences: NotificationPreferences, change: (NotificationPreferences) -> Unit, back: () -> Unit) {
+fun NotificationSettingsScreen(
+    preferences: NotificationPreferences,
+    change: (NotificationPreferences) -> Unit,
+    back: () -> Unit,
+    live: Boolean = false,
+    ready: Boolean = true,
+    busy: Boolean = false,
+    failed: Boolean = false,
+    retry: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val checkAndroidSettings = live && !LocalInspectionMode.current
+    var androidAllowsPush by remember(context, checkAndroidSettings) {
+        mutableStateOf(!checkAndroidSettings || NotificationManagerCompat.from(context).areNotificationsEnabled())
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (checkAndroidSettings) {
+            androidAllowsPush = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
+    }
+    val editable = ready
+    val categoriesEnabled = editable && preferences.push
     val base = MaterialTheme.typography
     MaterialTheme(typography = base.copy(
         titleSmall = base.titleSmall.copy(fontFamily = SettingsFont, fontSize = 15.sp, fontWeight = FontWeight.Bold),
@@ -76,6 +106,31 @@ fun NotificationSettingsScreen(preferences: NotificationPreferences, change: (No
             Text(stringResource(R.string.four_notification_settings), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 fontFamily = SettingsFont, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
         }
+        if (live && busy && !ready) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(stringResource(R.string.push_settings_syncing), style = MaterialTheme.typography.bodySmall)
+        }
+        if (live && failed) {
+            Text(stringResource(R.string.push_settings_failed), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = retry, enabled = !busy) { Text(stringResource(R.string.impact_retry)) }
+        }
+        if (live && !androidAllowsPush) {
+            SettingsCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.push_android_blocked))
+                    TextButton(onClick = {
+                        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        } else {
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null))
+                        }
+                        context.startActivity(intent)
+                    }) { Text(stringResource(R.string.push_android_settings)) }
+                }
+            }
+        }
         SettingsCard(Modifier.fillMaxWidth(), dark = true) {
             Row(Modifier.padding(horizontal = 18.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,40 +139,45 @@ fun NotificationSettingsScreen(preferences: NotificationPreferences, change: (No
                 }
                 NotificationToggle(stringResource(R.string.four_push),
                     stringResource(if (preferences.push) R.string.four_push_on else R.string.four_push_off),
-                    preferences.push, { change(preferences.copy(push = it)) }, Modifier.weight(1f), dark = true)
+                    preferences.push, { change(preferences.copy(push = it)) }, Modifier.weight(1f), enabled = editable, saving = busy, dark = true)
             }
         }
         SettingsCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsSectionHeading(R.string.four_rides_groups)
                 NotificationToggle(stringResource(R.string.four_requests), stringResource(R.string.four_requests_help),
-                    preferences.requests, { change(preferences.copy(requests = it)) }, enabled = preferences.push)
-                NotificationToggle(stringResource(R.string.four_confirmations), stringResource(R.string.four_confirmations_help),
-                    preferences.confirmations, { change(preferences.copy(confirmations = it)) }, enabled = preferences.push)
-                NotificationToggle(stringResource(R.string.four_grouping), stringResource(R.string.four_grouping_help),
-                    preferences.grouping, { change(preferences.copy(grouping = it)) }, enabled = preferences.push)
-                NotificationToggle(stringResource(R.string.four_reminders), stringResource(R.string.four_reminders_help),
-                    preferences.reminders, { change(preferences.copy(reminders = it)) }, enabled = preferences.push)
+                    preferences.requests, { change(preferences.copy(requests = it)) }, enabled = categoriesEnabled, saving = busy)
+                NotificationToggle(
+                    stringResource(if (live) R.string.push_booking_title else R.string.four_confirmations),
+                    stringResource(if (live) R.string.push_booking_help else R.string.four_confirmations_help),
+                    preferences.confirmations, { change(preferences.copy(confirmations = it)) }, enabled = categoriesEnabled, saving = busy)
+                if (!live) {
+                    NotificationToggle(stringResource(R.string.four_grouping), stringResource(R.string.four_grouping_help),
+                        preferences.grouping, { change(preferences.copy(grouping = it)) }, enabled = categoriesEnabled, saving = busy)
+                    NotificationToggle(stringResource(R.string.four_reminders), stringResource(R.string.four_reminders_help),
+                        preferences.reminders, { change(preferences.copy(reminders = it)) }, enabled = categoriesEnabled, saving = busy)
+                }
             }
         }
-        SettingsCard(Modifier.fillMaxWidth()) {
+        if (!live) SettingsCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.four_remind_before), style = MaterialTheme.typography.titleSmall, color = PoolDesign.Text)
                 ReminderSelector(preferences.reminderMinutes, preferences.push && preferences.reminders) { change(preferences.copy(reminderMinutes = it)) }
             }
         }
-        SettingsCard(Modifier.fillMaxWidth().heightIn(min = 308.dp)) {
+        SettingsCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SettingsSectionHeading(R.string.four_community)
                 NotificationToggle(stringResource(R.string.four_chat_messages), stringResource(R.string.four_chat_help),
-                    preferences.chat, { change(preferences.copy(chat = it)) }, enabled = preferences.push)
-                NotificationToggle(stringResource(R.string.four_reviews), stringResource(R.string.four_reviews_help),
-                    preferences.reviews, { change(preferences.copy(reviews = it)) }, enabled = preferences.push)
-                NotificationToggle(stringResource(R.string.four_quiet), stringResource(R.string.four_quiet_help),
-                    preferences.quiet, { change(preferences.copy(quiet = it)) }, enabled = preferences.push)
+                    preferences.chat, { change(preferences.copy(chat = it)) }, enabled = categoriesEnabled, saving = busy)
+                if (!live) NotificationToggle(stringResource(R.string.four_reviews), stringResource(R.string.four_reviews_help),
+                    preferences.reviews, { change(preferences.copy(reviews = it)) }, enabled = categoriesEnabled, saving = busy)
+                NotificationToggle(stringResource(R.string.four_quiet),
+                    stringResource(if (live) R.string.push_quiet_help else R.string.four_quiet_help),
+                    preferences.quiet, { change(preferences.copy(quiet = it)) }, enabled = categoriesEnabled, saving = busy)
             }
         }
-        Text(stringResource(R.string.four_settings_demo), style = MaterialTheme.typography.bodySmall, color = PoolDesign.Secondary)
+        Text(stringResource(if (live) R.string.push_settings_account else R.string.four_settings_demo), style = MaterialTheme.typography.bodySmall, color = PoolDesign.Secondary)
     }
     }
 }
@@ -152,7 +212,7 @@ private fun ReminderSelector(minutes: Int, enabled: Boolean, select: (Int) -> Un
 @Composable
 private fun SettingsPreview() {
     var preferences by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = NotificationPreferencesSaver) { mutableStateOf(NotificationPreferences()) }
-    UMPoolingTheme { PeachBackground { NotificationSettingsScreen(preferences, { preferences = it }, {}) } }
+    UMPoolingTheme { PeachBackground { NotificationSettingsScreen(preferences, { preferences = it }, {}, live = true) } }
 }
 
 @Composable
@@ -160,15 +220,15 @@ private fun SettingsCard(modifier: Modifier = Modifier, dark: Boolean = false, c
     Surface(modifier, shape = RoundedCornerShape(30.dp), color = Color.Transparent,
         border = BorderStroke(1.dp, if (dark) Color(0xFF8E827C) else Color.White), shadowElevation = 5.dp) {
         Column(Modifier.background(if (dark) PoolDesign.DarkGradient else Brush.linearGradient(listOf(
-            Color(0xFFFFFCFA).copy(alpha = .95f), Color(0xFFFFF2EC).copy(alpha = .9f)))), content = content)
+            Color(0xFFFFFCFA), Color(0xFFFFF2EC)))), content = content)
     }
 }
 
 @Composable
 private fun NotificationToggle(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier, enabled: Boolean = true, dark: Boolean = false) {
+    modifier: Modifier = Modifier, enabled: Boolean = true, saving: Boolean = false, dark: Boolean = false) {
     Row(modifier.fillMaxWidth().heightIn(min = if (dark) 58.dp else 56.dp)
-        .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+        .toggleable(checked, enabled = enabled && !saving, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
             Text(title, fontFamily = SettingsFont, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,

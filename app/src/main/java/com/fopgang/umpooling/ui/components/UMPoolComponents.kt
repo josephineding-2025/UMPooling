@@ -49,8 +49,14 @@ fun PeachBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
 }
 
 @Composable
-fun GlassCard(modifier: Modifier = Modifier, radius: Dp = 28.dp, opacity: Float = .65f, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier, shape = RoundedCornerShape(radius), color = Color.White.copy(alpha = opacity),
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    radius: Dp = 28.dp,
+    opacity: Float = .65f,
+    containerColor: Color = Color.White.copy(alpha = opacity),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(modifier, shape = RoundedCornerShape(radius), color = containerColor,
         border = BorderStroke(1.dp, Color.White.copy(alpha = .9f)), shadowElevation = 8.dp) {
         Column(content = content)
     }

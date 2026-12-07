@@ -34,7 +34,7 @@ import com.fopgang.umpooling.ui.theme.*
 fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: (Int) -> Unit,
     notifications: Boolean = true, onNotificationsChange: (Boolean) -> Unit = {}, onLogout: () -> Unit,
     name: String? = null, role: String? = null, impact: ImpactSummary = ImpactSummary.from(null, null),
-    email: String? = null) {
+    email: String? = null, notificationsEditable: Boolean = true) {
     CompositionLocalProvider(LocalTextStyle provides TextStyle(fontFamily = FontFamily.SansSerif, color = Ink),
         LocalMinimumInteractiveComponentSize provides 0.dp) {
     Box(Modifier.fillMaxSize().background(Color(0xFFFCEAE2))) {
@@ -76,7 +76,7 @@ fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: 
                     CircleShape).padding(vertical = 7.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = Color.Black)
             }
-            GlassCard(Modifier.fillMaxWidth(), opacity = .9f) {
+            GlassCard(Modifier.fillMaxWidth(), containerColor = Color(0xFFFFFAF8)) {
                 Row(Modifier.padding(vertical = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     ProfileStat(impact.tripsText, R.string.rides, Modifier.weight(1f))
                     VerticalDivider(Modifier.height(34.dp), color = Color(0xFFF4CBBB))
@@ -90,13 +90,13 @@ fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: 
                     fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = Muted,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
-            GlassCard(Modifier.fillMaxWidth(), opacity = .85f, radius = 30.dp) {
+            GlassCard(Modifier.fillMaxWidth(), containerColor = Color(0xFFFFF8F5), radius = 30.dp) {
                 ProfileRow(R.drawable.profile_frame, R.string.personal_details) { navigate("profile_setup") }
                 ProfileRow(R.drawable.profile_frame2, R.string.my_vehicle) { navigate("profile_setup") }
                 ProfileRow(R.drawable.profile_frame3, R.string.trusted_contacts) { navigate("emergency_contacts") }
                 ProfileRow(R.drawable.profile_frame4, R.string.ride_history) { navigate("ticket") }
             }
-            GlassCard(Modifier.fillMaxWidth().offset(y = (-12).dp), opacity = .85f, radius = 30.dp) {
+            GlassCard(Modifier.fillMaxWidth().offset(y = (-12).dp), containerColor = Color(0xFFFFF8F5), radius = 30.dp) {
                 Row(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = RoundedCornerShape(13.dp), color = Color(0xFFFFE2D4),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color.White)) {
@@ -104,13 +104,13 @@ fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: 
                     }
                     Text(stringResource(R.string.notifications), Modifier.weight(1f).clickable { navigate("notification_settings") }.padding(12.dp),
                         fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Switch(notifications, onNotificationsChange, colors = SwitchDefaults.colors(
+                    Switch(notifications, onNotificationsChange, enabled = notificationsEditable, colors = SwitchDefaults.colors(
                         checkedTrackColor = Color(0xFF3D302B), checkedThumbColor = Color(0xFFFFF9F5),
                         checkedBorderColor = Color.Transparent))
                 }
                 ProfileRow(R.drawable.profile_frame6, R.string.logout, showArrow = false, click = onLogout)
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp + LocalCommuterNavigationPadding.current))
         }
     }
     }

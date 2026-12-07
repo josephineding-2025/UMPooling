@@ -625,4 +625,19 @@
     <string name="location_category_residential">Zon Kediaman Pelajar Luar Kampus</string>
     <string name="location_category_landmark">Tanda Tempat Kampus</string>
     <string name="location_category_custom">Lokasi Tersuai</string>
+    <string name="voice_hold_again">Mikrofon didayakan. Tekan dan tahan untuk bercakap semula.</string>
+    <string name="voice_permission_required">Benarkan akses mikrofon untuk menyebut permintaan anda.</string>
+    <string name="voice_unavailable">Pengecaman pertuturan tidak tersedia pada peranti ini. Anda boleh menaip permintaan anda.</string>
+    <string name="voice_no_speech">Pertuturan tidak dapat dikenal pasti. Cuba lagi atau taip permintaan anda.</string>
+    <string name="voice_parse_failed">Permintaan tidak dapat diproses. Edit dan cuba lagi.</string>
+    <string name="voice_listening">Sedang mendengar…</string>
+    <string name="voice_processing">Sedang memproses…</string>
+    <string name="push_settings_syncing">Menyegerakkan tetapan notifikasi…</string>
+    <string name="push_settings_failed">Tetapan notifikasi tidak dapat disegerakkan. Semak sambungan dan cuba lagi.</string>
+    <string name="push_android_blocked">Notifikasi Android untuk aplikasi ini dimatikan.</string>
+    <string name="push_android_settings">Buka tetapan Android</string>
+    <string name="push_settings_account">Terpakai pada penghantaran notifikasi tolak untuk akaun anda.</string>
+    <string name="push_quiet_help">Jeda notifikasi tolak bukan kecemasan dari 22:00 hingga 07:00 (waktu Malaysia).</string>
+    <string name="push_booking_title">Tempahan tempat duduk</string>
+    <string name="push_booking_help">Terima notifikasi apabila seseorang menempah tempat duduk dalam perjalanan anda.</string>
 </resources>

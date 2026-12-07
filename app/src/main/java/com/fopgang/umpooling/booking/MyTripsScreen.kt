@@ -82,7 +82,7 @@ fun MyTripsScreen(
         }) {
             Column(Modifier.fillMaxSize()) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding=PaddingValues(start=20.dp,end=20.dp,top=38.dp,bottom=24.dp),
+                    contentPadding=PaddingValues(start=20.dp,end=20.dp,top=38.dp,bottom=24.dp + LocalCommuterNavigationPadding.current),
                     verticalArrangement=Arrangement.spacedBy(10.dp)) {
                     item {
                         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -126,8 +126,20 @@ fun MyTripsScreen(
                             Column(Modifier.fillMaxWidth().padding(24.dp)) {
                                 Text(stringResource(R.string.trips_empty),fontWeight=FontWeight.Bold,fontSize=17.sp)
                                 Text(stringResource(if (filter == null) R.string.trips_empty_all else R.string.trips_empty_filter))
-                                RideAction(stringResource(R.string.find_ride), Modifier.padding(top = 12.dp)) {
-                                    navigate("find_ride")
+                                Surface(
+                                    onClick = { navigate("find_ride") },
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    shape = CircleShape,
+                                    color = Color.Black,
+                                ) {
+                                    Text(
+                                        stringResource(R.string.find_ride),
+                                        Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        lineHeight = 12.sp,
+                                    )
                                 }
                             }
                         }

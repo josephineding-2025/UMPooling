@@ -211,7 +211,7 @@ fun AuthScreen(register: Boolean, navigate: (String) -> Unit, back: () -> Unit, 
             }
             Spacer(Modifier.height(76.dp))
             Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
-                color = Color(0xFFFFE0D1).copy(alpha = .6f), border = BorderStroke(1.dp, Color.White), shadowElevation = 6.dp) {
+                color = Color(0xFFFFE8DE), border = BorderStroke(1.dp, Color.White), shadowElevation = 6.dp) {
                 Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = MaterialTheme.shapes.small, color = Ink) {
                         FigmaIcon(R.drawable.login_frame4, Modifier.padding(10.dp).size(20.dp))

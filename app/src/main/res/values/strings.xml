@@ -627,4 +627,19 @@
     <string name="location_category_residential">Off-Campus Student Residential Zones (Survey Aligned)</string>
     <string name="location_category_landmark">Campus Landmark</string>
     <string name="location_category_custom">Custom Location</string>
+    <string name="voice_hold_again">Microphone enabled. Hold to talk again.</string>
+    <string name="voice_permission_required">Allow microphone access to speak your request.</string>
+    <string name="voice_unavailable">Speech recognition is unavailable on this device. You can type your request.</string>
+    <string name="voice_no_speech">Could not recognize speech. Try again or type your request.</string>
+    <string name="voice_parse_failed">Could not process the request. Edit it and try again.</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_processing">Processing…</string>
+    <string name="push_settings_syncing">Syncing notification settings…</string>
+    <string name="push_settings_failed">Could not sync notification settings. Check your connection and try again.</string>
+    <string name="push_android_blocked">Android notifications are turned off for this app.</string>
+    <string name="push_android_settings">Open Android settings</string>
+    <string name="push_settings_account">Applies to push delivery for your account.</string>
+    <string name="push_quiet_help">Pause non-emergency push alerts from 22:00 to 07:00 (Malaysia time).</string>
+    <string name="push_booking_title">Seat bookings</string>
+    <string name="push_booking_help">Get notified when someone books a seat on your ride.</string>
 </resources>

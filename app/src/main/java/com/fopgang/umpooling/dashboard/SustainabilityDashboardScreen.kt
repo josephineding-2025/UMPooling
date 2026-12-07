@@ -189,7 +189,7 @@ fun SustainabilityDashboardScreen(
             } else if (!failed) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            Column(Modifier.padding(horizontal = PoolDesign.ScreenPadding).padding(top = 12.dp, bottom = 20.dp),
+            Column(Modifier.padding(horizontal = PoolDesign.ScreenPadding).padding(top = 12.dp, bottom = 20.dp + LocalCommuterNavigationPadding.current),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (failed || staffFailed) {
                     Text(stringResource(R.string.impact_load_error), color = MaterialTheme.colorScheme.error)

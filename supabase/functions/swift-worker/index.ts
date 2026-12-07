@@ -1,5 +1,5 @@
 // Deploy with Verify JWT OFF. The Vault x-webhook-secret authenticates requests.
-// Requires migrations 6,9,10,11 and server-only Firebase/Webhook secrets.
+// Requires migrations 6,9,10,11,14 and server-only Firebase/Webhook secrets.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.2";
 import { JWT } from "https://esm.sh/google-auth-library@9.15.1";
@@ -8,6 +8,7 @@ import {
     parseEvent,
     requestBody,
     safeEqual,
+    shouldDeliverPush,
     sourceKeys,
 } from "./notification_logic.ts";
 
@@ -228,10 +229,34 @@ async function handleRequest(req: Request): Promise<Response> {
                 (p) => [p.usersId, p.fcm_token as string],
             ),
         );
-        const ready = unique.filter((n) => tokenByUser.has(n.userId));
+        const preferences = must(
+            await db.from("push_preferences")
+                .select("user_id,push_enabled,ride_requests,booking_updates,chat_messages,quiet_hours")
+                .in("user_id", unique.map((n) => n.userId)),
+        );
+        const preferencesByUser = new Map(preferences.map((row) => [row.user_id, row]));
+        const malaysiaHour = Number(new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Kuala_Lumpur",
+            hour: "numeric",
+            hourCycle: "h23",
+        }).format(new Date()));
+        const allowed = unique.filter((n) =>
+            shouldDeliverPush(event.table, preferencesByUser.get(n.userId), malaysiaHour)
+        );
+        const ready = allowed.filter((n) => tokenByUser.has(n.userId));
+        const readyIds = new Set(ready.map((n) => n.userId));
+        const skipped = unique.filter((n) => !readyIds.has(n.userId)).map((n) => n.userId);
+        if (skipped.length) {
+            const now = new Date().toISOString();
+            const { error } = await db.from("push_deliveries").update({
+                status: "discarded",
+                updated_at: now,
+            }).eq("event_key", eventKey).in("user_id", skipped)
+                .or(`status.eq.failed,and(status.eq.sending,lease_until.lt.${now})`);
+            if (error) throw new Error("Delivery cleanup failed");
+        }
         if (!ready.length) {
-            await discard();
-            return new Response("No registered devices", { status: 200 });
+            return new Response("No eligible devices", { status: 200 });
         }
         const client = new JWT({
             email: Deno.env.get("FIREBASE_CLIENT_EMAIL"),

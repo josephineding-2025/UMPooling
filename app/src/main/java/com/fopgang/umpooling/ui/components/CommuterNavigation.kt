@@ -1,8 +1,6 @@
 package com.fopgang.umpooling.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,9 +10,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -38,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fopgang.umpooling.R
 import com.fopgang.umpooling.ui.theme.UMPoolingTheme
+
+internal val LocalCommuterNavigationPadding = compositionLocalOf { 0.dp }
 
 internal enum class CommuterTab(val route: String, val label: Int, @param:DrawableRes val icon: Int) {
     Home("home", R.string.home, R.drawable.nav_home_outline),
@@ -79,10 +84,10 @@ internal fun CommuterNavigation(
     }
 
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp),
-        color = Color(0xFFFCF3EF), border = BorderStroke(1.dp, Color(0xFFF3D2C9))) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+        color = Color.White) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)) {
             val availableWidth = this.maxWidth
-            val micSize = if (availableWidth >= 340.dp) 58.dp else 52.dp
+            val micSize = 52.dp
             val minimumWidth = MinimumTarget * tabs.size + micSize + ItemGap * tabs.size
             val rowWidth = availableWidth.coerceAtLeast(minimumWidth)
             val tabSpace = rowWidth - micSize - ItemGap * tabs.size
@@ -163,10 +168,10 @@ internal fun CommuterNavigation(
 @Composable
 private fun VoiceNavigationButton(size: Dp, navigate: (String) -> Unit) {
     FilledIconButton(onClick = { navigate("voice") }, modifier = Modifier.size(size),
-        colors = IconButtonDefaults.filledIconButtonColors(containerColor = NavInk, contentColor = Color.White),
+        colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color.Black, contentColor = Color.White),
         shape = CircleShape) {
         Icon(painterResource(R.drawable.home_group), stringResource(R.string.voice_request),
-            Modifier.size(26.dp, 34.dp))
+            Modifier.size(24.dp, 30.dp))
     }
 }
 
@@ -183,10 +188,19 @@ private fun CommuterNavigationItem(
     horizontalPadding: Dp = 4.dp,
 ) {
     val itemModifier = modifier.heightIn(min = MinimumTarget)
-        .then(if (selected) Modifier.clip(CircleShape).background(Color(0xFFFAD9D3)) else Modifier)
+        .then(if (selected) Modifier.clip(CircleShape).drawBehind {
+            val inset = if (horizontal) 5.dp.toPx() else 2.dp.toPx()
+            val pillHeight = (size.height - 2 * inset).coerceAtLeast(0f)
+            drawRoundRect(
+                color = Color(0xFFFAD9D3),
+                topLeft = Offset(0f, inset),
+                size = Size(size.width, pillHeight),
+                cornerRadius = CornerRadius(pillHeight / 2),
+            )
+        } else Modifier)
         .selectable(selected = selected, role = Role.Tab, onClick = onClick)
         .semantics { contentDescription = label }
-        .padding(horizontal = horizontalPadding, vertical = 5.dp)
+        .padding(horizontal = horizontalPadding, vertical = 3.dp)
 
     val icon: @Composable () -> Unit = {
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {

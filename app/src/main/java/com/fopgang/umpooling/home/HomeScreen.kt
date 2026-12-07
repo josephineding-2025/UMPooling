@@ -98,7 +98,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
         }) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 17.dp).padding(top = 55.dp, bottom = 24.dp)
+                    .padding(horizontal = 17.dp).padding(top = 55.dp, bottom = 24.dp + LocalCommuterNavigationPadding.current)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {

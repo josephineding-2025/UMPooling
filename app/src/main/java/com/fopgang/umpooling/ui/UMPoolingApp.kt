@@ -8,8 +8,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.fopgang.umpooling.ui.components.LocalCommuterNavigationPadding
 import com.fopgang.umpooling.R
 import com.fopgang.umpooling.ai.VoiceRequestScreen
+import com.fopgang.umpooling.data.CampusLocationProvider
+import java.time.temporal.ChronoUnit
 import com.fopgang.umpooling.auth.*
 import com.fopgang.umpooling.booking.*
 import com.fopgang.umpooling.booking.DemoRideIds
@@ -84,6 +89,8 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
     var pendingOffer by rememberSaveable(stateSaver = OfferRideDraftSaver) { mutableStateOf(OfferRideDraft()) }
     var criteria by rememberSaveable(stateSaver = FindRideCriteriaSaver) { mutableStateOf(FindRideCriteria()) }
     var transcript by rememberSaveable { mutableStateOf("") }
+    var voiceHasDate by rememberSaveable { mutableStateOf(false) }
+    var voiceHasTime by rememberSaveable { mutableStateOf(false) }
     var pendingGroups by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var activeBooking by rememberSaveable { mutableStateOf<String?>(null) }
     var completed by rememberSaveable { mutableStateOf(false) }
@@ -101,7 +108,7 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
         factory=object: androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T: androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return AccountViewModel(AccountStorage(context.applicationContext,owner ?: "demo")) as T
+                return AccountViewModel(AccountStorage(context.applicationContext,owner ?: "demo"), owner) as T
             }
         })
     val profileViewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel(viewModelStoreOwner=accountStoreOwner,key="profile/"+(owner ?: "demo"),
@@ -158,6 +165,10 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
     }
     val openOffer: (String) -> Unit = { navigate(BookingRoute.OfferDetails(it).encode()) }
     LaunchedEffect(link,owner) {if(owner!=null && link!=null) navigate("notification_open")}
+    val showNavigation = protected && (selectedTab != null || currentRoute == "dashboard")
+    var navigationHeight by remember { mutableIntStateOf(0) }
+    val navigationPadding = if (showNavigation) with(LocalDensity.current) { navigationHeight.toDp() } else 0.dp
+    CompositionLocalProvider(LocalCommuterNavigationPadding provides navigationPadding) {
     PeachBackground {
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             if(demo) Row(Modifier.fillMaxWidth().padding(horizontal=16.dp), verticalAlignment=Alignment.CenterVertically) {
@@ -165,7 +176,8 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                 TextButton(authViewModel::logout) { Text(stringResource(R.string.auth_exit_demo)) }
             }
             if(authState.busy && protected) LinearProgressIndicator(Modifier.fillMaxWidth())
-            NavHost(navController=nav, startDestination=start, modifier=Modifier.widthIn(max=600.dp).fillMaxWidth().weight(1f)) {
+            Box(Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f)) {
+            NavHost(navController=nav, startDestination=start, modifier=Modifier.fillMaxSize()) {
                 if(!protected && authState.access !is AuthAccess.VerificationRequired) {
                     composable("welcome") { WelcomeScreen(navigate) }
                     composable("login") { AuthScreen(false,navigate,back,message,authState) { authViewModel.submit(false,it) } }
@@ -238,6 +250,28 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                                 },
                             )
                         }
+                    }
+                    composable("voice_offers") {
+                        val pickup = voiceZoneIds(criteria.origin.name)
+                        val destination = voiceZoneIds(criteria.destination.name)
+                        FeedScreen(
+                            allowDemoFallback = demo,
+                            onOfferClicked = { offer -> offer.tripOfferId?.let(openOffer) },
+                            onBack = back,
+                            onNeedRide = { navigate("search_rides") },
+                            onOfferRide = { navigate("offer_ride") },
+                            offerFilter = { offer ->
+                                val departure = offer.departureInstant()?.atZone(CAMPUS_ZONE)
+                                offer.tripOfferId != null && offer.driverId != owner &&
+                                    offer.availableSeats >= criteria.seats &&
+                                    (pickup == null || offer.originZone in pickup) &&
+                                    (destination == null || offer.destinationZone in destination) &&
+                                    departure != null && (!voiceHasDate || departure.toLocalDate() == criteria.departureDate) &&
+                                    (!voiceHasTime || kotlin.math.abs(ChronoUnit.MINUTES.between(
+                                        criteria.departureTime, departure.toLocalTime()
+                                    )) <= 60)
+                            },
+                        )
                     }
                     composable("immediate_results") {
                         FlowDestination(stringResource(R.string.live_offer_feed),back,"Immediate ride results · demo listings",
@@ -372,7 +406,7 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                         ProfileScreen(navigate,unavailable,message,
                         notificationPreferences.push,{savePreferences(notificationPreferences.copy(push=it))},authViewModel::logout,
                         name=profile.profile?.displayName,role=profile.profile?.usersRole,impact=profile.impact,
-                        email=profile.profile?.usersEmail) }
+                        email=profile.profile?.usersEmail, notificationsEditable=account.pushReady && !account.pushBusy) }
                     composable("profile_setup") { ProfileEditScreen(profile,{profileViewModel.clearMessages();back()},profileViewModel::edit,profileViewModel::save,profileViewModel::load) }
                     composable("emergency_contacts") { EmergencyContactScreen(owner ?: "demo",profile,{profileViewModel.clearMessages();back()},profileViewModel::saveContact,profileViewModel::load) }
                     composable("saved") { SavedRoutesScreen(back,unavailable,onNavigate=navigate,initialRoutes=account.routes,showSamples=demo,onRoutesChanged=accountViewModel::saveRoutes) }
@@ -380,12 +414,13 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                         VoiceRequestScreen(
                             back = back,
                             unavailable = unavailable,
-                            message = message,
-                            onManual = { transcript = it; navigate("find_ride") },
-                            onConfirmCriteria = { newCriteria, query ->
+                            onManual = { transcript = it; navigate("search_rides") },
+                            onConfirmCriteria = { newCriteria, query, hasDate, hasTime ->
                                 transcript = query
                                 criteria = newCriteria
-                                navigate("find_ride")
+                                voiceHasDate = hasDate
+                                voiceHasTime = hasTime
+                                navigate("voice_offers")
                             }
                         )
                     }
@@ -406,19 +441,39 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                             staff = profile.profile?.usersRole == "staffAnalyst")
                     }
                     composable("tier") { GreenCommuterTierScreen(demo = demo, back = back) }
-                    composable("notification_settings") { NotificationSettingsScreen(notificationPreferences,savePreferences,back) }
+                    composable("notification_settings") {
+                        LaunchedEffect(Unit) { accountViewModel.refreshPushPreferences() }
+                        NotificationSettingsScreen(
+                            preferences = notificationPreferences, change = savePreferences, back = back,
+                            live = owner != null, ready = account.pushReady, busy = account.pushBusy,
+                            failed = account.pushFailed, retry = accountViewModel::refreshPushPreferences,
+                        )
+                    }
                 }
             }
-            // The parent already applies safe drawing insets to both the host and the bar.
-            if (protected && (selectedTab != null || currentRoute == "dashboard")) {
+            if (showNavigation) {
                 CommuterNavigation(selectedTab, navigate,
-                    Modifier.widthIn(max = 600.dp).padding(horizontal = 8.dp, vertical = 4.dp))
+                    Modifier.align(Alignment.BottomCenter)
+                        .onSizeChanged { navigationHeight = it.height }
+                        .padding(horizontal = 8.dp, vertical = 4.dp))
+            }
             }
         }
+    }
     }
     if(authState.issue!=null && authState.access is AuthAccess.Authenticated) AlertDialog(
         onDismissRequest=authViewModel::dismissMessage,text={Text(stringResource(authState.issue.stringId()))},
         confirmButton={TextButton(authViewModel::dismissMessage){Text(stringResource(R.string.close))}})
     if(notice!=0) AlertDialog(onDismissRequest={notice=0},title={Text(stringResource(R.string.demo_title))},
         text={Text(stringResource(notice))},confirmButton={TextButton({notice=0}){Text(stringResource(R.string.close))}})
+}
+
+private fun voiceZoneIds(name: String): Set<String>? {
+    val query = name.trim().takeIf { it.isNotEmpty() } ?: return null
+    val locations = CampusLocationProvider.allLocations
+    val exact = locations.filter {
+        it.id.equals(query, ignoreCase = true) || it.name.equals(query, ignoreCase = true) ||
+            it.name.substringBefore('(').trim().equals(query, ignoreCase = true)
+    }
+    return exact.ifEmpty { CampusLocationProvider.search(query) }.mapTo(mutableSetOf()) { it.id }
 }
