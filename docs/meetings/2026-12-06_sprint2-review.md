@@ -40,7 +40,7 @@ Reviews that led to changes before merge: #17 (time zone and filters), #18 (offe
 - Migration 13 (chat Realtime and leaderboards) is unverified on the live project. Migration 14 is applied.
 - Sample impact data (`supabase/seed_impact_data.sql`) is synthetic and must never run on the live project.
 - Lint errors listed above, and moving lint into CI.
-- Pilot user list (20 or more target): 17 names collected. The list is kept privately outside Git, because this repository is public. Only first names may be committed, never contact details.
+- Pilot user list (20 or more target): 18 names collected. The list is kept privately outside Git, because this repository is public. Only first names may be committed, never contact details.
 
 ## 5. Blockers and risks
 
