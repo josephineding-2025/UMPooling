@@ -1,5 +1,27 @@
 package com.fopgang.umpooling.ai
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -51,191 +73,305 @@ import java.time.LocalTime
 fun VoiceRequestScreen(
     back: () -> Unit,
     unavailable: () -> Unit,
-    message: (Int) -> Unit,
     onManual: (String) -> Unit = { unavailable() },
-    onConfirmCriteria: ((FindRideCriteria, String) -> Unit)? = null
+    onConfirmCriteria: ((FindRideCriteria, String, Boolean, Boolean) -> Unit)? = null
 ) {
-    val example = stringResource(R.string.ai_sample)
-    var request by rememberSaveable { mutableStateOf(example) }
-    var isParsing by rememberSaveable { mutableStateOf(false) }
+    var request by rememberSaveable { mutableStateOf("") }
+    var isParsing by remember { mutableStateOf(false) }
+    var holding by remember { mutableStateOf(false) }
+    var awaitingSpeech by remember { mutableStateOf(false) }
+    var finalSpeech by remember { mutableStateOf<String?>(null) }
+    var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     val scope = rememberCoroutineScope()
     val parserRepository = remember { RideParserRepository() }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        error = if (granted) R.string.voice_hold_again else R.string.voice_permission_required
+    }
+
+    fun submit(text: String) {
+        if (isParsing || text.isBlank()) return
+        isParsing = true
+        error = null
+        scope.launch {
+            try {
+                val parsed = parserRepository.parseRideRequest(text).getOrNull()
+                    ?: parserRepository.fallbackHeuristicParse(text)
+                val date = parsed.departureDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                val time = parsed.departureTime?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+                val criteria = FindRideCriteria(
+                    origin = RideLocation(parsed.origin.orEmpty()),
+                    destination = RideLocation(parsed.destination.orEmpty()),
+                    departureDate = date ?: LocalDate.now(CAMPUS_ZONE),
+                    departureTime = time ?: LocalTime.now(CAMPUS_ZONE),
+                    seats = parsed.seats.coerceIn(1, 4),
+                )
+                if (onConfirmCriteria == null) onManual(text)
+                else onConfirmCriteria(criteria, text, date != null, time != null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = R.string.voice_parse_failed
+            } finally {
+                isParsing = false
+            }
+        }
+    }
+
+    fun endRecognition() {
+        val current = recognizer
+        recognizer = null
+        current?.destroy()
+        holding = false
+        awaitingSpeech = false
+    }
+
+    fun finishSpeech(text: String?) {
+        endRecognition()
+        if (text.isNullOrBlank()) error = R.string.voice_no_speech
+        else {
+            request = text
+            submit(text)
+        }
+    }
+
+    fun startSpeech(): Boolean {
+        if (isParsing || recognizer != null) return false
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            error = R.string.voice_unavailable
+            return false
+        }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            permission.launch(Manifest.permission.RECORD_AUDIO)
+            return false
+        }
+        error = null
+        finalSpeech = null
+        return try {
+            val session = SpeechRecognizer.createSpeechRecognizer(context)
+            recognizer = session
+            session.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) = Unit
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+                override fun onPartialResults(partialResults: Bundle?) {
+                    if (recognizer === session) {
+                        partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            ?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { request = it }
+                    }
+                }
+
+                override fun onResults(results: Bundle?) {
+                    if (recognizer !== session) return
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    if (text.isNotBlank()) request = text
+                    if (holding) finalSpeech = text else finishSpeech(text)
+                }
+
+                override fun onError(errorCode: Int) {
+                    if (recognizer === session) finishSpeech(null)
+                }
+            })
+            holding = true
+            request = ""
+            session.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            })
+            true
+        } catch (_: RuntimeException) {
+            endRecognition()
+            error = R.string.voice_unavailable
+            false
+        }
+    }
+
+    fun releaseSpeech() {
+        if (!holding) return
+        holding = false
+        val completed = finalSpeech
+        if (completed != null) {
+            finishSpeech(completed)
+        } else {
+            awaitingSpeech = true
+            try {
+                recognizer?.stopListening()
+            } catch (_: RuntimeException) {
+                finishSpeech(null)
+            }
+        }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { endRecognition() }
+    DisposableEffect(Unit) { onDispose { endRecognition() } }
+    LaunchedEffect(awaitingSpeech) {
+        if (awaitingSpeech) {
+            delay(5_000)
+            finishSpeech(null)
+        }
+    }
     ProvideTextStyle(TextStyle(fontFamily = FontFamily.SansSerif, color = Color.White, fontSize = 15.sp)) {
         Box(Modifier.fillMaxSize().imePadding()) {
             VoiceBackdrop()
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                BoxWithConstraints(Modifier.fillMaxWidth().height(298.dp)) {
-                    Image(
-                        painterResource(R.drawable.voice_frame1), null,
-                        Modifier.offset(x = -15.dp).wrapContentSize(Alignment.TopStart, unbounded = true)
-                            .requiredSize(maxWidth * 1.04f, maxWidth * 1.095f),
-                        contentScale = ContentScale.FillBounds
-                    )
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 19.dp).padding(top = 57.dp)) {
+            Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 8.dp)) {
                         Surface(shape = CircleShape, color = Color.White.copy(alpha = .12f),
                             border = BorderStroke(.6.dp, Color.White.copy(alpha = .8f))) {
-                            IconButton(back, Modifier.size(50.dp)) {
+                            IconButton(back, Modifier.size(48.dp)) {
                                 Image(painterResource(R.drawable.login_frame), stringResource(R.string.back),
                                     Modifier.size(24.dp), colorFilter = ColorFilter.tint(Color.White))
                             }
                         }
-                        Text(stringResource(R.string.book_ride),
-                            Modifier.align(Alignment.Center).padding(start = 16.dp),
+                        Text(stringResource(R.string.book_ride), Modifier.align(Alignment.Center).padding(horizontal = 52.dp),
                             fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     }
-                    Column(
-                        Modifier.fillMaxWidth().padding(start = 158.dp, end = 19.dp).padding(top = 194.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(stringResource(R.string.voice_request), fontSize = 23.sp,
-                            lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp,
-                            maxLines = 1)
-                        Text(stringResource(R.string.ai_body), fontSize = 15.sp, lineHeight = 20.sp)
-                    }
-                }
-                Box(
-                    Modifier.fillMaxWidth().padding(horizontal = 37.dp)
-                        .heightIn(min = 177.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Brush.linearGradient(listOf(Color(0x77FFF5E7), Color(0x55FFC1B5))))
-                        .drawWithCache {
-                            val edge = Brush.radialGradient(
-                                listOf(Color.Transparent, Color.White.copy(alpha = .35f)),
-                                center = Offset(size.width / 2, size.height / 2), radius = size.width * .55f
-                            )
-                            onDrawBehind { drawRect(edge) }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Image(painterResource(R.drawable.voice_frame1), null, Modifier.size(84.dp),
+                            contentScale = ContentScale.Fit)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.voice_request), fontSize = 21.sp,
+                                lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.ai_body), fontSize = 14.sp, lineHeight = 18.sp)
                         }
-                ) {
-                    Surface(
-                        Modifier.matchParentSize(), shape = RoundedCornerShape(24.dp),
-                        color = Color.Transparent, border = BorderStroke(1.dp, Color.White.copy(alpha = .6f))
-                    ) {}
-                    Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 23.dp, bottom = 11.dp)) {
-                        val requestLabel = stringResource(R.string.voice_request)
-                        BasicTextField(
-                            request, { request = it },
-                            Modifier.fillMaxWidth().heightIn(min = 107.dp)
-                                .semantics { contentDescription = requestLabel },
-                            textStyle = TextStyle(fontFamily = FontFamily.SansSerif,
-                                fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
-                                letterSpacing = (-.65).sp, color = Color.White),
-                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White)
-                        )
-                        Spacer(Modifier.height(5.dp))
-                        Surface(Modifier.align(Alignment.End), shape = CircleShape,
-                            color = Color(0xFFCAC5C1).copy(alpha = .92f)) {
-                            IconButton(
-                                onClick = {
-                                    if (isParsing) return@IconButton
-                                    if (request.isBlank()) {
-                                        message(R.string.voice_request)
-                                        return@IconButton
+                    }
+                    Box(
+                        Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Brush.linearGradient(listOf(Color(0x77FFF5E7), Color(0x55FFC1B5))))
+                            .drawWithCache {
+                                val edge = Brush.radialGradient(
+                                    listOf(Color.Transparent, Color.White.copy(alpha = .35f)),
+                                    center = Offset(size.width / 2, size.height / 2), radius = size.width * .55f
+                                )
+                                onDrawBehind { drawRect(edge) }
+                            }
+                    ) {
+                        Surface(
+                            Modifier.matchParentSize(), shape = RoundedCornerShape(24.dp),
+                            color = Color.Transparent, border = BorderStroke(1.dp, Color.White.copy(alpha = .6f))
+                        ) {}
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val requestLabel = stringResource(R.string.voice_request)
+                            BasicTextField(
+                                request, { request = it },
+                                Modifier.weight(1f)
+                                    .semantics { contentDescription = requestLabel },
+                                textStyle = TextStyle(fontFamily = FontFamily.SansSerif,
+                                    fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-.65).sp, color = Color.White),
+                                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                                maxLines = 3,
+                                minLines = 2,
+                                readOnly = holding || awaitingSpeech || isParsing
+                            )
+                            Surface(shape = CircleShape,
+                                color = Color(0xFFCAC5C1).copy(alpha = .92f)) {
+                                IconButton(
+                                    onClick = { submit(request) },
+                                    modifier = Modifier.size(48.dp),
+                                    enabled = request.isNotBlank() && !isParsing && !holding && !awaitingSpeech
+                                ) {
+                                    if (isParsing) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            color = Color.White,
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        FigmaIcon(
+                                            R.drawable.voice_frame3, Modifier.size(22.dp),
+                                            description = stringResource(R.string.send_request)
+                                        )
                                     }
-                                    scope.launch {
-                                        isParsing = true
-                                        try {
-                                            val result = parserRepository.parseRideRequest(request)
-                                            val uiState = result.getOrNull() ?: parserRepository.fallbackHeuristicParse(request)
-
-                                            val date = uiState.departureDate?.let {
-                                                runCatching { LocalDate.parse(it) }.getOrNull()
-                                            } ?: LocalDate.now(CAMPUS_ZONE).plusDays(1)
-
-                                            val time = uiState.departureTime?.let {
-                                                runCatching { LocalTime.parse(it) }.getOrNull()
-                                            } ?: LocalTime.of(8, 15)
-
-                                            val orig = uiState.origin?.let { RideLocation(it) } ?: RideLocation("")
-                                            val dest = uiState.destination?.let { RideLocation(it) } ?: RideLocation("")
-
-                                            val parsedCriteria = FindRideCriteria(
-                                                origin = orig,
-                                                destination = dest,
-                                                departureDate = date,
-                                                departureTime = time,
-                                                seats = uiState.seats
-                                            )
-
-                                            if (onConfirmCriteria != null) {
-                                                onConfirmCriteria(parsedCriteria, request)
-                                            } else {
-                                                onManual(request)
-                                            }
-                                        } catch (_: Exception) {
-                                            onManual(request)
-                                        } finally {
-                                            isParsing = false
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.size(52.dp, 30.dp),
-                                enabled = !isParsing
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.try_example),
+                        Modifier.padding(start = 35.dp), fontSize = 16.sp,
+                        lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFF1E9))
+                    Spacer(Modifier.height(8.dp))
+                    Column(Modifier.padding(horizontal = 19.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            R.string.example1 to R.drawable.voice_frame4,
+                            R.string.example2 to R.drawable.voice_frame5,
+                            R.string.example3 to R.drawable.voice_frame6
+                        ).forEach { (text, icon) ->
+                            val value = stringResource(text)
+                            Surface(
+                                onClick = { if (!holding && !awaitingSpeech && !isParsing) request = value.trim('“', '”') },
+                                shape = CircleShape, color = Color.White.copy(alpha = .65f)
                             ) {
-                                if (isParsing) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        color = Color.White,
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    FigmaIcon(
-                                        R.drawable.voice_frame3, Modifier.size(22.dp),
-                                        description = stringResource(R.string.send_request)
-                                    )
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                                        .padding(horizontal = 18.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    FigmaIcon(icon, Modifier.size(28.dp))
+                                    Text(value, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 17.sp,
+                                        letterSpacing = (-.25).sp, color = Color(0xFF292929))
                                 }
                             }
                         }
                     }
                 }
-                Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.try_example),
-                    Modifier.padding(start = 35.dp), fontSize = 16.sp,
-                    lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFFF1E9))
-                Spacer(Modifier.height(8.dp))
-                Column(Modifier.padding(horizontal = 19.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        R.string.example1 to R.drawable.voice_frame4,
-                        R.string.example2 to R.drawable.voice_frame5,
-                        R.string.example3 to R.drawable.voice_frame6
-                    ).forEach { (text, icon) ->
-                        val value = stringResource(text)
-                        Surface(
-                            onClick = { request = value.trim('“', '”') },
-                            shape = CircleShape, color = Color.White.copy(alpha = .65f)
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                                    .padding(horizontal = 18.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                FigmaIcon(icon, Modifier.size(28.dp))
-                                Text(value, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 17.sp,
-                                    letterSpacing = (-.25).sp, color = Color(0xFF292929))
-                            }
+                VoiceWaveform(Modifier.align(Alignment.CenterHorizontally).width(142.dp).height(14.dp))
+                Spacer(Modifier.height(4.dp))
+                val canTalk = !isParsing && !awaitingSpeech
+                val start by rememberUpdatedState(::startSpeech)
+                val release by rememberUpdatedState(::releaseSpeech)
+                val cancel by rememberUpdatedState(::endRecognition)
+                val talkLabel = stringResource(R.string.hold_talk)
+                Surface(
+                    Modifier.align(Alignment.CenterHorizontally).width(224.dp).heightIn(min = 48.dp)
+                        .clip(CircleShape)
+                        .pointerInput(canTalk) {
+                            if (canTalk) detectTapGestures(onPress = {
+                                if (start()) {
+                                    if (tryAwaitRelease()) release() else cancel()
+                                }
+                            })
                         }
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Button
+                            if (!canTalk) disabled()
+                            else onClick(label = talkLabel) {
+                                if (holding) release() else start()
+                                true
+                            }
+                        },
+                    shape = CircleShape, color = Color(0xFF2C2C2C), contentColor = Color.White,
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        VoiceSparkles(Modifier.size(23.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(when {
+                            holding -> R.string.voice_listening
+                            awaitingSpeech || isParsing -> R.string.voice_processing
+                            else -> R.string.hold_talk
+                        }), fontSize = 17.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-                Spacer(Modifier.height(42.dp))
-                VoiceWaveform(Modifier.align(Alignment.CenterHorizontally).width(142.dp).height(18.dp))
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    { message(R.string.not_connected) },
-                    Modifier.align(Alignment.CenterHorizontally).width(224.dp).height(37.dp),
-                    shape = CircleShape, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2C2C2C))
-                ) {
-                    VoiceSparkles(Modifier.size(23.dp))
-                    Spacer(Modifier.width(15.dp))
-                    Text(stringResource(R.string.hold_talk), fontFamily = FontFamily.SansSerif,
-                        fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                }
+                error?.let { Text(stringResource(it), Modifier.align(Alignment.CenterHorizontally).padding(12.dp)) }
                 TextButton({onManual(request)}, Modifier.align(Alignment.CenterHorizontally).height(30.dp),
                     contentPadding = PaddingValues(0.dp)) {
                     Text(stringResource(R.string.fill_manually), fontSize = 12.sp,
                         fontWeight = FontWeight.Bold, color = Color(0xFF6F6D66))
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(4.dp))
             }
         }
     }
@@ -304,4 +440,4 @@ private fun VoiceSparkles(modifier: Modifier) {
 
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
-private fun VoicePreview() { UMPoolingTheme { VoiceRequestScreen({}, {}, {}) } }
+private fun VoicePreview() { UMPoolingTheme { VoiceRequestScreen({}, {}) } }

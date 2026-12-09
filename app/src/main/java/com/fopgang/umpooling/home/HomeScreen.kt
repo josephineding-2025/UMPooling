@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +43,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.fopgang.umpooling.R
 import com.fopgang.umpooling.booking.CAMPUS_ZONE
+import com.fopgang.umpooling.booking.RideLocation
+import com.fopgang.umpooling.data.CampusLocation
+import com.fopgang.umpooling.ui.matching.LocationPicker
 import com.fopgang.umpooling.profile.ProfileAvatar
 import java.time.Duration
 import java.time.LocalDate
@@ -67,12 +71,9 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
     showSampleRide: Boolean = true,
     profileName: String? = null,
 ) {
-    val campus = stringResource(R.string.um_campus)
-    val mall = stringResource(R.string.mid_valley)
-    var origin by rememberSaveable { mutableStateOf(campus) }
-    var destination by rememberSaveable { mutableStateOf(mall) }
-    var originIsDefault by rememberSaveable { mutableStateOf(true) }
-    var destinationIsDefault by rememberSaveable { mutableStateOf(true) }
+    var origin by rememberSaveable(stateSaver = HomeLocationSaver) { mutableStateOf<CampusLocation?>(null) }
+    var destination by rememberSaveable(stateSaver = HomeLocationSaver) { mutableStateOf<CampusLocation?>(null) }
+    val locationPrompt = stringResource(R.string.home_choose_location)
     var seats by rememberSaveable { mutableIntStateOf(1) }
     var selectedEpochDay by rememberSaveable { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
@@ -97,16 +98,19 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
         }) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 17.dp).padding(top = 55.dp, bottom = 100.dp)
+                    .padding(horizontal = 17.dp).padding(top = 55.dp, bottom = 24.dp + LocalCommuterNavigationPadding.current)
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween) {
-                    Surface(onClick = { onNavigate("saved") }, shape = CircleShape, color = HomeWhite.copy(alpha = .88f)) {
-                        Row(Modifier.width(218.dp).heightIn(min = 46.dp).padding(horizontal = 17.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            FigmaIcon(R.drawable.home_frame9, Modifier.size(19.dp))
-                            Text(campus, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 19.sp)
-                            FigmaIcon(R.drawable.home_frame10, Modifier.size(13.dp))
+                    LocationPicker(origin, { origin = it }) { chooseFromList, _ ->
+                        Surface(onClick = chooseFromList, shape = CircleShape, color = HomeWhite.copy(alpha = .88f)) {
+                            Row(Modifier.width(218.dp).heightIn(min = 46.dp).padding(horizontal = 17.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                FigmaIcon(R.drawable.home_frame9, Modifier.size(19.dp))
+                                Text(origin?.name ?: locationPrompt, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 19.sp,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                FigmaIcon(R.drawable.home_frame10, Modifier.size(13.dp))
+                            }
                         }
                     }
                     ProfileAvatar(
@@ -153,25 +157,16 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                         Spacer(Modifier.height(9.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                RouteInput(
-                                    stringResource(R.string.from), origin,
-                                    { origin = it; originIsDefault = false },
-                                    campus, R.drawable.home_frame, originIsDefault,
-                                )
-                                RouteInput(
-                                    stringResource(R.string.to), destination,
-                                    { destination = it; destinationIsDefault = false },
-                                    mall, R.drawable.home_frame1, destinationIsDefault,
-                                )
+                                RouteInput(stringResource(R.string.from), origin, { origin = it },
+                                    locationPrompt, R.drawable.home_frame)
+                                RouteInput(stringResource(R.string.to), destination, { destination = it },
+                                    locationPrompt, R.drawable.home_frame1)
                             }
                             IconButton({
                                 val previousOrigin = origin
-                                val previousOriginIsDefault = originIsDefault
                                 origin = destination
-                                originIsDefault = destinationIsDefault
                                 destination = previousOrigin
-                                destinationIsDefault = previousOriginIsDefault
-                            }, Modifier.width(44.dp)) {
+                            }, Modifier.width(44.dp), enabled = origin != null || destination != null) {
                                 FigmaIcon(R.drawable.home_swap_locations, Modifier.size(22.dp), stringResource(R.string.swap_locations))
                             }
                         }
@@ -195,9 +190,19 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                             }
                         }
                         Spacer(Modifier.height(9.dp))
-                        Button({ onSearch(com.fopgang.umpooling.booking.FindRideCriteria(
-                            origin=com.fopgang.umpooling.booking.RideLocation(origin), destination=com.fopgang.umpooling.booking.RideLocation(destination),
-                            departureDate=selectedDate, seats=seats)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp),
+                        val pickup = origin
+                        val dropOff = destination
+                        Button(
+                            onClick = {
+                                onSearch(com.fopgang.umpooling.booking.FindRideCriteria(
+                                    origin = pickup?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(""),
+                                    destination = dropOff?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(""),
+                                    departureDate = selectedDate,
+                                    seats = seats,
+                                ))
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Black)) {
                             FigmaIcon(R.drawable.home_frame5, Modifier.size(19.dp))
@@ -264,33 +269,42 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                     }
                 }
             }
-            CommuterNavigation("home", onNavigate,
-                Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = 30.dp))
         }
     }
 }
 
+private val HomeLocationSaver = listSaver<CampusLocation?, String>(
+    save = { location ->
+        location?.run {
+            listOf(id, name, category, lat?.toString().orEmpty(), lng?.toString().orEmpty(),
+                pickupName, pickupLat?.toString().orEmpty(), pickupLng?.toString().orEmpty())
+        }.orEmpty()
+    },
+    restore = { values ->
+        CampusLocation(values[0], values[1], values[2], values[3].toDoubleOrNull(), values[4].toDoubleOrNull(),
+            values[5], values[6].toDoubleOrNull(), values[7].toDoubleOrNull())
+    },
+)
+
 @Composable
 private fun RouteInput(
     label: String,
-    value: String,
-    onChange: (String) -> Unit,
+    location: CampusLocation?,
+    onLocationSelected: (CampusLocation) -> Unit,
     hint: String,
     icon: Int,
-    isDefault: Boolean,
 ) {
-    Surface(shape = RoundedCornerShape(16.dp), color = HomeWhite.copy(alpha = .88f)) {
-        Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 15.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            FigmaIcon(icon, Modifier.size(14.dp))
-            Text(label, fontSize = 14.sp, color = Color(0xFF606060))
-            BasicTextField(value, onChange, Modifier.weight(1f).semantics { contentDescription = label },
-                singleLine = true,
-                textStyle = if (isDefault) HomeText.copy(color = PoolDesign.Placeholder) else HomeText,
-                decorationBox = { inner ->
-                    if (value.isEmpty()) Text(hint, color = PoolDesign.Placeholder)
-                    inner()
-                })
+    LocationPicker(location, onLocationSelected, Modifier.fillMaxWidth()) { chooseFromList, _ ->
+        Surface(onClick = chooseFromList, modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp), color = HomeWhite.copy(alpha = .88f)) {
+            Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 15.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                FigmaIcon(icon, Modifier.size(14.dp))
+                Text(label, fontSize = 14.sp, color = Color(0xFF606060))
+                Text(location?.name ?: hint, Modifier.weight(1f),
+                    color = if (location == null) PoolDesign.Placeholder else HomeInk,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

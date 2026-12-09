@@ -62,7 +62,11 @@ fun ChatScreen(back: () -> Unit, externalAction: () -> Unit, conversationId: Str
         ChatMessage(stringResource(R.string.four_message4), "08:10", outgoing = true)
     )
     val messages = liveMessages ?: (sample + sent.mapIndexed { index, text -> ChatMessage(text, times.getOrElse(index) { "" }, outgoing = true) })
-    LaunchedEffect(sendAcknowledgement) {if(sendAcknowledgement>0) draft=""}
+    var lastAcknowledgement by rememberSaveable(conversationId) { mutableIntStateOf(0) }
+    LaunchedEffect(sendAcknowledgement) {
+        if (sendAcknowledgement > lastAcknowledgement) draft = ""
+        lastAcknowledgement = sendAcknowledgement
+    }
     val listState = rememberLazyListState()
     val send: () -> Unit = {
         if (draft.isNotBlank() && !sending) {
@@ -75,7 +79,7 @@ fun ChatScreen(back: () -> Unit, externalAction: () -> Unit, conversationId: Str
         }
     }
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex + 1)
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex + if (liveMessages == null) 1 else 0)
     }
     val base = MaterialTheme.typography
     MaterialTheme(typography = base.copy(
@@ -110,7 +114,7 @@ fun ChatScreen(back: () -> Unit, externalAction: () -> Unit, conversationId: Str
         if(liveMessages==null) PickupSummary(externalAction, Modifier.padding(horizontal = 20.dp).padding(bottom = 10.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
+            if (liveMessages == null) item {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Surface(shape = CircleShape, color = PoolDesign.CoralLight.copy(alpha = .35f), border = BorderStroke(1.dp, Color.White)) {
                         Text(stringResource(R.string.four_today), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
@@ -138,7 +142,7 @@ fun ChatScreen(back: () -> Unit, externalAction: () -> Unit, conversationId: Str
             border = BorderStroke(1.dp, Color.White)) {
             Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(externalAction, enabled = liveMessages==null) { FeatureIcon(FeatureSymbol.Pin, description = stringResource(R.string.share_location)) }
-                BasicTextField(draft, { draft = it }, Modifier.weight(1f).padding(horizontal = 6.dp).semantics { contentDescription = hint },
+                BasicTextField(draft, { if (it.length <= 4_000) draft = it }, Modifier.weight(1f).padding(horizontal = 6.dp).semantics { contentDescription = hint },
                     enabled = !sending, textStyle = MaterialTheme.typography.bodyLarge.copy(color = PoolDesign.Text), cursorBrush = SolidColor(PoolDesign.Text),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }),
                     maxLines = 4, decorationBox = { inner ->

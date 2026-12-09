@@ -133,7 +133,7 @@ private fun TicketMap(pickup:String="UM\n(Main\nCampus)",destination:String="Mid
 
 @Composable
 fun ConfirmedTripTicketScreen(bookingId: String, back: () -> Unit, messageDriver: (String) -> Unit, sos: (String) -> Unit, reservedSeats: Int = 1,
-    details: TicketDetails? = null, onTripControls: (() -> Unit)? = null, loading:Boolean=false,error:String?=null,onCancelBooking:(()->Unit)?=null) {
+    details: TicketDetails? = null, onTripControls: (() -> Unit)? = null, loading:Boolean=false,error:String?=null,onCancelBooking:(()->Unit)?=null, onImpact: (() -> Unit)? = null) {
     RidePage {
         Box(Modifier.padding(horizontal = 20.dp)) { RideHeader("Trip Details",back,true) }
         if(loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -186,6 +186,7 @@ fun ConfirmedTripTicketScreen(bookingId: String, back: () -> Unit, messageDriver
                 }
                 onCancelBooking?.let { RideAction(stringResource(R.string.booking_cancel), enabled = !loading, action = it) }
                 onTripControls?.let { RideAction("Trip controls",action=it) }
+                onImpact?.let { RideAction(stringResource(R.string.impact_view_trip), action = it) }
                 Spacer(Modifier.height(8.dp))
             }
         }
