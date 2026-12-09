@@ -687,7 +687,7 @@ private fun FeedOfferCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.feed_ride_impact, co2Formatted, distanceFormatted),
+                    text = stringResource(R.string.impact_estimate, co2Formatted, distanceFormatted),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1B5E20),

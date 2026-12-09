@@ -9,6 +9,8 @@ import com.fopgang.umpooling.data.Message
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.util.UUID
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class LiveChatState(
  val messages:List<Message> = emptyList(),val sending:Boolean=false,val loading:Boolean=false,
@@ -17,8 +19,8 @@ class ChatViewModel(private val gateway:ChatGateway,private val context:Conversa
  private val scope=scopeOverride ?: viewModelScope
  private val mutable=MutableStateFlow(LiveChatState())
  val state=mutable.asStateFlow()
- suspend fun refresh() {
-  if(mutable.value.loading) return
+ private val refreshMutex = Mutex()
+ suspend fun refresh() = refreshMutex.withLock {
   mutable.update{it.copy(loading=true)}
   try {gateway.messages(context).fold({rows->mutable.update{it.copy(messages=rows,loading=false,error=if(it.failedText==null)null else it.error)}},
    {mutable.update{it.copy(loading=false,error="Unable to refresh messages. Check your connection.")}})

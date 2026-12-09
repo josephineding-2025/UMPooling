@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.fopgang.umpooling.ui.components.LocalCommuterNavigationPadding
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,7 +83,7 @@ fun NotificationScreen(
         }) {
             Column(Modifier.fillMaxSize()) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 43.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 43.dp, bottom = 24.dp + LocalCommuterNavigationPadding.current),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
                         Box(Modifier.fillMaxWidth().heightIn(min = 46.dp), contentAlignment = Alignment.Center) {
@@ -147,8 +148,6 @@ fun NotificationScreen(
                         items(earlier, key = {it.id}) { NotificationCard(it) {open(it)} }
                     }
                 }
-                com.fopgang.umpooling.ui.components.CommuterNavigation("notifications", navigate,
-                    Modifier.padding(horizontal = 14.dp).padding(bottom = 24.dp))
             }
         }
     }

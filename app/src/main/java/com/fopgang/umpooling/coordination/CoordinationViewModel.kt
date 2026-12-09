@@ -19,13 +19,14 @@ class CoordinationViewModel(private val repository:CoordinationRepository):ViewM
     {mutable.update {it.copy(loading=false,error=R.string.trips_error_load)}})
   }
  }
- fun act(action:TripAction,id:String) {
+ fun act(action:TripAction,id:String,onSuccess:()->Unit = {}) {
   if(mutable.value.busy) return
   mutable.update {it.copy(busy=true,error=null)}
   viewModelScope.launch {
    repository.act(action,id).fold({
     mutable.update {it.copy(busy=false)}
     refresh()
+    onSuccess()
    },{mutable.update {it.copy(busy=false,error=R.string.trips_error_update)}})
   }
  }

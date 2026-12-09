@@ -55,7 +55,7 @@ internal fun AuthDesignPage(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 internal fun AuthBack(back: () -> Unit) {
-    Surface(shape = CircleShape, color = Color.White.copy(alpha = .85f),
+    Surface(shape = CircleShape, color = Color(0xFFFFF9F6),
         border = BorderStroke(1.dp, Color(0xFFF6D7CA)), shadowElevation = 3.dp) {
         IconButton(back, Modifier.size(46.dp)) {
             FigmaIcon(R.drawable.login_frame, Modifier.size(20.dp), stringResource(R.string.back))
@@ -79,7 +79,7 @@ internal fun AuthChoice(label: String, selected: Boolean, modifier: Modifier = M
 
 @Composable
 internal fun AuthTabs(register: Boolean, navigate: (String) -> Unit) {
-    Surface(Modifier.width(232.dp), shape = CircleShape, color = Color.White.copy(alpha = .7f),
+    Surface(Modifier.width(232.dp), shape = CircleShape, color = Color(0xFFFFF4EE),
         border = BorderStroke(1.dp, Color.White), shadowElevation = 6.dp) {
         Row(Modifier.padding(5.dp)) {
             AuthChoice(stringResource(R.string.login), !register, Modifier.weight(1f)) { navigate("login") }
@@ -92,7 +92,7 @@ internal fun AuthTabs(register: Boolean, navigate: (String) -> Unit) {
 internal fun AuthAction(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, secondary: Boolean = false, action: () -> Unit) {
     Button(action, modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled, shape = CircleShape,
         border = if (secondary) BorderStroke(1.dp, Color(0xFFF2CABB)) else null,
-        colors = ButtonDefaults.buttonColors(containerColor = if (secondary) Color.White.copy(alpha = .8f) else Color.Black,
+        colors = ButtonDefaults.buttonColors(containerColor = if (secondary) Color(0xFFFFF7F3) else Color.Black,
             disabledContainerColor = Color(0xFF655952), disabledContentColor = Color.White.copy(alpha = .7f)),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = if (secondary) 2.dp else 12.dp)) {
         Text(label, fontFamily = FontFamily.SansSerif, fontSize = 17.sp, fontWeight = FontWeight.Bold,
@@ -107,7 +107,7 @@ internal fun AuthInput(label: String, value: String, onChange: (String) -> Unit,
     Column {
         Text(label, Modifier.padding(start = 6.dp), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(7.dp))
-        Surface(Modifier.fillMaxWidth(), shape = CircleShape, color = Color.White.copy(alpha = .78f),
+        Surface(Modifier.fillMaxWidth(), shape = CircleShape, color = Color(0xFFFFF7F3),
             border = BorderStroke(1.dp, Color(0xFFF7CDBB)), shadowElevation = 3.dp) {
             Row(Modifier.height(if (tall) 57.dp else 53.dp).padding(start = 50.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
