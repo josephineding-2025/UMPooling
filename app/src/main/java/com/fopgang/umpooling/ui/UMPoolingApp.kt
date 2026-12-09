@@ -37,6 +37,7 @@ import com.fopgang.umpooling.dashboard.GreenCommuterTierScreen
 import com.fopgang.umpooling.dashboard.SustainabilityDashboardScreen
 import com.fopgang.umpooling.notifications.NotificationPreferences
 import com.fopgang.umpooling.notifications.NotificationSettingsScreen
+import com.fopgang.umpooling.safety.LiveRatingScreen
 
 import android.net.Uri
 import androidx.navigation.NavType
@@ -390,7 +391,55 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                         if(activeBooking==entry.arguments?.getString("id")) SosScreen(back,message)
                         else FlowDestination("SOS unavailable",back,"SOS is available during an active trip.",emptyList())
                     }
-                    composable("review") { ReviewScreen(home,message,onSubmit={if(demo) home() else unavailable()}) }
+                    composable("review") {
+                        ReviewScreen(
+                            back = home,
+                            message = message,
+                            onSubmit = { draft ->
+                                if (demo) {
+                                    home()
+                                } else {
+                                    unavailable()
+                                }
+                            }
+                        )
+                    }
+                    composable(
+                        route = "review_trip/{tripId}/{revieweeId}",
+                        arguments = listOf(
+                            navArgument("tripId") {
+                                type = NavType.StringType
+                            },
+                            navArgument("revieweeId") {
+                                type = NavType.StringType
+                            }
+                        )
+                    ) { entry ->
+                        val tripId = entry.arguments?.getString("tripId")
+                        val revieweeId = entry.arguments?.getString("revieweeId")
+
+                        if (!demo && owner != null &&
+                            !tripId.isNullOrBlank() &&
+                            !revieweeId.isNullOrBlank()
+                        ) {
+                            ReviewScreen(
+                                back = back,
+                                message = message,
+                                onSubmit = { draft ->
+                                    // Backend submission will be connected after
+                                    // eligibility and RLS verification.
+                                    unavailable()
+                                }
+                            )
+                        } else {
+                            FlowDestination(
+                                "Review unavailable",
+                                back,
+                                "A completed trip and a valid review recipient are required.",
+                                emptyList()
+                            )
+                        }
+                    }
                     composable("dashboard") { SustainabilityDashboardScreen(navigate,unavailable) }
                     composable("tier") { GreenCommuterTierScreen(back) }
                     composable("notification_settings") { NotificationSettingsScreen(notificationPreferences,savePreferences,back) }

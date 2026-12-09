@@ -581,4 +581,5 @@
     </plurals>
     <string name="tier_progress_co2">%1$s kg lagi CO₂ dijimatkan untuk mencapai %2$s</string>
     <string name="tier_progress_top">Anda telah mencapai tahap tertinggi. Terima kasih kerana berulang-alik secara hijau.</string>
+    <string name="rating_invalid_input">Sila masukkan penilaian yang sah dan pastikan ulasan tidak melebihi 1,000 aksara.</string>
 </resources>

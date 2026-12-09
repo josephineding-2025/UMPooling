@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
 import com.fopgang.umpooling.data.EmergencyContact
+import com.fopgang.umpooling.safety.RatingEligibility
 
 @Composable
 
@@ -105,6 +106,19 @@ fun LiveTripsScreen(
         enabled=!state.busy && !state.loading) {
          vm.act(action,if(action==TripAction.START) offer.tripOfferId!! else trip!!.id)
         }
+      }
+      if (trip != null && trip.status == "completed") {
+          val reviewees = RatingEligibility.eligibleReviewees(
+              currentUserId = owner,
+              trip = trip,
+              bookings = data.bookings
+          )
+
+          reviewees.forEach { revieweeId ->
+              RideAction("Rate & Review") {
+                  navigate("review_trip/${trip.id}/$revieweeId")
+              }
+          }
       }
       if(trip!=null) RideAction("Trip conversation"){navigate("chat/trip/${trip.id}")}
       else booking?.let {RideAction("Message driver"){navigate("chat/booking/${it.id}")}}

@@ -244,7 +244,13 @@ fun SosScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReviewScreen(back: () -> Unit, message: (Int) -> Unit, onSubmit: () -> Unit = {message(R.string.not_connected)}) {
+fun ReviewScreen(
+    back: () -> Unit,
+    message: (Int) -> Unit,
+    onSubmit: (RatingDraft) -> Unit = {
+        message(R.string.not_connected)
+    }
+) {
     var rating by rememberSaveable { mutableIntStateOf(4) }
     var selected by rememberSaveable { mutableStateOf(listOf(R.string.punctual, R.string.friendly, R.string.clean_car)) }
     var review by rememberSaveable { mutableStateOf("") }
@@ -335,7 +341,30 @@ fun ReviewScreen(back: () -> Unit, message: (Int) -> Unit, onSubmit: () -> Unit 
             }
             Spacer(Modifier.height(6.dp))
             Button(
-                onSubmit, Modifier.fillMaxWidth().height(47.dp),
+    onClick = {
+        val draft = RatingDraft(
+            stars = rating,
+            tags = selected.map { contextTag ->
+                // Convert selected resource IDs into stable tag identifiers.
+                when (contextTag) {
+                    R.string.punctual -> "punctual"
+                    R.string.friendly -> "friendly"
+                    R.string.safe_driving -> "safe_driving"
+                    R.string.clean_car -> "clean_car"
+                    R.string.good_conversation -> "good_conversation"
+                    R.string.fair_price -> "fair_price"
+                    else -> "unknown"
+                }
+            },
+            comment = review.trim()
+        )
+        if (draft.validate()) {
+            onSubmit(draft)
+        } else {
+            message(R.string.rating_invalid_input)
+        }
+    },
+    modifier = Modifier.fillMaxWidth().height(47.dp),
                 shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Color.Black),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 12.dp)
             ) {

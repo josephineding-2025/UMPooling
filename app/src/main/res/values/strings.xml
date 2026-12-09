@@ -583,4 +583,5 @@
     </plurals>
     <string name="tier_progress_co2">%1$s kg more CO₂ saved to reach %2$s</string>
     <string name="tier_progress_top">You have reached the top tier. Thank you for commuting green.</string>
+    <string name="rating_invalid_input">Please enter a valid rating and keep your review within 1,000 characters.</string>
 </resources>
