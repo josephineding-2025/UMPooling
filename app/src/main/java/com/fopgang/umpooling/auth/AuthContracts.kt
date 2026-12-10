@@ -20,7 +20,7 @@ sealed interface AuthAccess {
     data object Demo : AuthAccess
 }
 
-enum class AuthIssue { INVALID_EMAIL, INVALID_FORM, CREDENTIALS, UNVERIFIED, CODE, RATE_LIMIT, CONFIGURATION, SESSION, REQUEST }
+enum class AuthIssue { INVALID_EMAIL, INVALID_FORM, CREDENTIALS, UNVERIFIED, CODE, RATE_LIMIT, CONFIGURATION, SESSION, REQUEST, EMAIL_EXISTS }
 enum class AuthNotice { EMAIL_SENT, RESET_CODE_SENT, PASSWORD_UPDATED }
 class AuthFailure(val issue: AuthIssue) : Exception()
 

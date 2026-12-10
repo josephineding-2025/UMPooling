@@ -75,7 +75,7 @@
     <string name="email_invalid">Use a valid @siswa.um.edu.my or @um.edu.my address.</string>
     <string name="form_invalid">Complete all fields, use at least 8 password characters and accept the guidelines.</string>
     <string name="verify_title">Verify your UM email</string>
-    <string name="verify_body">UMPooling is for the UM community only. We sent a 6-digit code to your university address, so riders and drivers know who they are meeting.</string>
+    <string name="verify_body">UMPooling is for the UM community only. If this university address is new, we sent it a 6-digit code, so riders and drivers know who they are meeting. If you already have an account, no code is sent: tap Sign in below.</string>
     <string name="verify_step1">Open the email from UMPooling in your UM inbox.</string>
     <string name="verify_step2">Enter the code here, or tap the link. It stays valid for 30 minutes.</string>
     <string name="verify_step3">You get a Verified badge and can request or offer rides.</string>
@@ -299,6 +299,7 @@
     <string name="auth_session_error">Your session could not be restored. Please sign in again.</string>
     <string name="auth_request_error">The request could not be completed. Check your connection and try again.</string>
     <string name="auth_working">Please wait…</string>
+    <string name="auth_email_exists">This UM email is already registered. Please log in, or tap Forgot password if you cannot remember it.</string>
     <string name="auth_email_sent">If this UM email can be registered, we have sent a verification code. Already have an account? Log in, or reset your password.</string>
     <string name="forgot_title">Reset your password</string>
     <string name="forgot_body">Enter your UM email and we will send a 6-digit code.</string>
@@ -311,7 +312,7 @@
     <string name="reset_resend">Send a new code</string>
     <string name="password_updated">Password updated. Sign in with your new password.</string>
     <string name="back_to_login">Back to sign in</string>
-    <string name="auth_verified_sign_in">Already verified using the email link? Sign in</string>
+    <string name="auth_verified_sign_in">Already have an account, or already verified? Sign in</string>
     <string name="auth_demo_banner">Demo mode · Sample data</string>
     <string name="auth_exit_demo">Exit demo</string>
 

@@ -169,6 +169,16 @@ class AuthViewModelTest {
         assertNull(vm.state.value.issue)
     }
 
+    @Test fun registeringAnExistingAccountShowsTheNoteAndDoesNotAskForACode() {
+        val gateway = FakeAuth()
+        gateway.registrationResult = Result.failure(AuthFailure(AuthIssue.EMAIL_EXISTS))
+        val vm = model(gateway)
+        vm.submit(true, registration())
+        assertEquals(AuthIssue.EMAIL_EXISTS, vm.state.value.issue)
+        assertEquals(AuthAccess.SignedOut, vm.state.value.access)
+        assertFalse(vm.state.value.busy)
+    }
+
     @Test fun resetRequestRejectsNonUmEmailsBeforeAnyNetworkCall() {
         val gateway = FakeAuth()
         val vm = model(gateway)
@@ -226,6 +236,7 @@ class AuthViewModelTest {
         override val sessions = MutableStateFlow(initial)
         var user = AuthUser("user-a", "a@siswa.um.edu.my", true)
         var registered: AuthSubmission? = null
+        var registrationResult: Result<Unit> = Result.success(Unit)
         var verifiedCode: Pair<String, String>? = null
         var resentEmail: String? = null
         var loginCalls = 0
@@ -238,7 +249,7 @@ class AuthViewModelTest {
         var resetSignsInBriefly = false
         override suspend fun signUp(submission: AuthSubmission): Result<Unit> {
             registered = submission
-            return Result.success(Unit)
+            return registrationResult
         }
         override suspend fun signIn(email: String, password: String): Result<Unit> {
             loginCalls++

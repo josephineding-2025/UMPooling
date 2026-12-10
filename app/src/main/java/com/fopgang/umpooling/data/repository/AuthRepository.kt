@@ -41,7 +41,7 @@ class AuthRepository : AuthGateway {
 
     override suspend fun signUp(submission: AuthSubmission): Result<Unit> = request {
         requireUmEmail(submission.email)
-        auth.signUpWith(Email) {
+        val created = auth.signUpWith(Email) {
             email = UmEmail.normalize(submission.email)
             password = submission.password
             // These are descriptive metadata, never a privileged usersRole assignment.
@@ -51,6 +51,10 @@ class AuthRepository : AuthGateway {
                 put("affiliation", if (submission.staff) "staff" else "student")
             }
         }
+        // With email confirmation on, Supabase answers a repeat sign-up for a verified account with
+        // success but an empty identities list, and sends no email. Tell the user instead of leaving
+        // them waiting for a code. This uses Auth's own rate-limited endpoint, not a public lookup.
+        if (created?.identities?.isEmpty() == true) throw AuthFailure(AuthIssue.EMAIL_EXISTS)
     }
 
     override suspend fun signIn(email: String, password: String): Result<Unit> = request {
@@ -120,6 +124,7 @@ class AuthRepository : AuthGateway {
                 "invalid_credentials" -> AuthIssue.CREDENTIALS
                 "otp_expired", "otp_disabled" -> AuthIssue.CODE
                 "over_request_rate_limit", "over_email_send_rate_limit" -> AuthIssue.RATE_LIMIT
+                "user_already_exists", "email_exists" -> AuthIssue.EMAIL_EXISTS
                 else -> AuthIssue.REQUEST
             }
             // Do not expose backend response bodies, tokens or personal data.

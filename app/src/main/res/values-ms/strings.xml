@@ -245,6 +245,7 @@
     <string name="auth_session_error">Sesi anda tidak dapat dipulihkan. Sila log masuk semula.</string>
     <string name="auth_request_error">Permintaan tidak dapat diselesaikan. Semak sambungan anda dan cuba lagi.</string>
     <string name="auth_working">Sila tunggu…</string>
+    <string name="auth_email_exists">E-mel UM ini sudah didaftarkan. Sila log masuk, atau ketik Lupa kata laluan jika anda tidak ingat.</string>
     <string name="auth_email_sent">Jika e-mel UM ini boleh didaftarkan, kami telah menghantar kod pengesahan. Sudah ada akaun? Log masuk, atau tetapkan semula kata laluan anda.</string>
     <string name="forgot_title">Tetapkan semula kata laluan anda</string>
     <string name="forgot_body">Masukkan e-mel UM anda dan kami akan menghantar kod 6 digit.</string>
@@ -257,7 +258,7 @@
     <string name="reset_resend">Hantar kod baharu</string>
     <string name="password_updated">Kata laluan dikemas kini. Log masuk dengan kata laluan baharu.</string>
     <string name="back_to_login">Kembali ke log masuk</string>
-    <string name="auth_verified_sign_in">Sudah disahkan melalui pautan e-mel? Log masuk</string>
+    <string name="auth_verified_sign_in">Sudah ada akaun, atau sudah disahkan? Log masuk</string>
     <string name="auth_demo_banner">Mod demo · Data contoh</string>
     <string name="auth_exit_demo">Keluar demo</string>
 
@@ -374,7 +375,7 @@
     <string name="welcome_meta">Isn 08:15 · 3 tempat duduk lagi</string>
     <string name="welcome_price">RM 4 setiap tempat duduk</string>
     <string name="verified_only">Hanya akaun @siswa.um.edu.my dan @um.edu.my yang disahkan boleh menyertai.</string>
-    <string name="verify_body">UMPooling hanya untuk warga UM. Kami telah menghantar kod 6 digit ke e-mel universiti anda supaya penumpang dan pemandu tahu siapa yang akan mereka temui.</string>
+    <string name="verify_body">UMPooling hanya untuk warga UM. Jika alamat universiti ini baharu, kami menghantar kod 6 digit kepadanya supaya penumpang dan pemandu tahu siapa yang akan mereka temui. Jika anda sudah mempunyai akaun, tiada kod dihantar: ketik Log masuk di bawah.</string>
     <string name="verify_step1">Buka e-mel daripada UMPooling dalam peti masuk e-mel UM anda.</string>
     <string name="verify_step2">Masukkan kod di sini atau ketik pautan. Kod sah selama 30 minit.</string>
     <string name="verify_step3">Anda akan mendapat lencana Disahkan dan boleh meminta atau menawarkan perjalanan.</string>
