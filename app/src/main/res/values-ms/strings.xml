@@ -640,4 +640,5 @@
     <string name="push_quiet_help">Jeda notifikasi tolak bukan kecemasan dari 22:00 hingga 07:00 (waktu Malaysia).</string>
     <string name="push_booking_title">Tempahan tempat duduk</string>
     <string name="push_booking_help">Terima notifikasi apabila seseorang menempah tempat duduk dalam perjalanan anda.</string>
+    <string name="rating_invalid_input">Sila masukkan penilaian yang sah dan pastikan ulasan tidak melebihi 1,000 aksara.</string>
 </resources>
