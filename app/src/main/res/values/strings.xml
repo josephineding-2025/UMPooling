@@ -642,4 +642,5 @@
     <string name="push_quiet_help">Pause non-emergency push alerts from 22:00 to 07:00 (Malaysia time).</string>
     <string name="push_booking_title">Seat bookings</string>
     <string name="push_booking_help">Get notified when someone books a seat on your ride.</string>
+    <string name="rating_invalid_input">Please enter a valid rating and keep your review within 1,000 characters.</string>
 </resources>

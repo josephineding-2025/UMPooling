@@ -447,7 +447,53 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                         if(activeBooking==entry.arguments?.getString("id")) SosScreen(back,message)
                         else FlowDestination("SOS unavailable",back,"SOS is available during an active trip.",emptyList())
                     }
-                    composable("review") { ReviewScreen(home,message,onSubmit={if(demo) home() else unavailable()}) }
+                    
+                    composable("review") {
+                        ReviewScreen(
+                            back = home,
+                            message = message,
+                            onSubmit = { _ ->
+                                if (demo) home() else unavailable()
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = "review_trip/{tripId}/{revieweeId}",
+                        arguments = listOf(
+                            navArgument("tripId") {
+                                type = NavType.StringType
+                            },
+                            navArgument("revieweeId") {
+                                type = NavType.StringType
+                            }
+                        )
+                    ) { entry ->
+                        val tripId = entry.arguments?.getString("tripId")
+                        val revieweeId = entry.arguments?.getString("revieweeId")
+
+                        if (
+                            !demo &&
+                            owner != null &&
+                            !tripId.isNullOrBlank() &&
+                            !revieweeId.isNullOrBlank()
+                        ) {
+                            LiveRatingScreen(
+                                owner = owner,
+                                tripId = tripId,
+                                revieweeId = revieweeId,
+                                back = back,
+                                message = message
+                            )
+                        } else {
+                            FlowDestination(
+                                "Review unavailable",
+                                back,
+                                "A valid completed trip is required.",
+                                emptyList()
+                            )
+                        }
+                    }
                     composable("dashboard") {
                         SustainabilityDashboardScreen(navigate, owner = owner, demo = demo,
                             staff = profile.profile?.usersRole == "staffAnalyst")
