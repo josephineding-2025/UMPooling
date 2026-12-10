@@ -26,6 +26,7 @@ import com.fopgang.umpooling.ui.components.*
 import com.fopgang.umpooling.ui.theme.*
 
 @Composable
+<<<<<<< Updated upstream
 fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: (Int) -> Unit,
     notifications: Boolean = true, onNotificationsChange: (Boolean) -> Unit = {}, onLogout: () -> Unit,
     name: String? = null, role: String? = null,
@@ -46,6 +47,188 @@ fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: 
                 Box {
                 Surface(shape = CircleShape, color = Apricot, border = androidx.compose.foundation.BorderStroke(3.dp, Color.White.copy(alpha = .8f)), shadowElevation = 10.dp) {
                     Box(Modifier.size(94.dp), contentAlignment = Alignment.Center) { Text(initials(name), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF321C13)) }
+=======
+fun ProfileScreen(
+    navigate: (String) -> Unit,
+    unavailable: () -> Unit,
+    message: (Int) -> Unit,
+    notifications: Boolean = true,
+    onNotificationsChange: (Boolean) -> Unit = {},
+    onLogout: () -> Unit,
+    name: String? = null,
+    role: String? = null,
+    rides: String? = null,
+    rating: String? = null,
+    co2: String? = null,
+    tier: String? = null,
+    impact: ImpactSummary = ImpactSummary.from(null, null),
+    email: String? = null,
+    notificationsEditable: Boolean = true
+) {
+    CompositionLocalProvider(
+        LocalTextStyle provides TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            color = Ink
+        ),
+        LocalMinimumInteractiveComponentSize provides 0.dp
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0xFFFCEAE2))
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val base = Brush.verticalGradient(
+                            0f to Color(0xFFFF9E9B),
+                            .28f to Color(0xFFFF8D89),
+                            .43f to Color.Transparent,
+                            1f to Color.Transparent
+                        )
+
+                        val glow = Brush.radialGradient(
+                            listOf(Color(0xFFDA6952), Color.Transparent),
+                            Offset(size.width * .87f, 0f),
+                            size.width * .58f
+                        )
+
+                        val lower = Brush.radialGradient(
+                            listOf(Color(0xFFCD654E), Color.Transparent),
+                            Offset(0f, size.height * .27f),
+                            size.width * .5f
+                        )
+
+                        onDrawBehind {
+                            drawRect(base)
+                            drawRect(glow)
+                            drawRect(lower)
+                        }
+                    }
+            )
+
+            PageColumn(Modifier.padding(top = 25.dp)) {
+
+                // Profile header
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box {
+                        ProfileAvatar(name)
+
+                        Surface(
+                            Modifier.align(Alignment.BottomEnd),
+                            shape = CircleShape,
+                            color = Color(0xFFF8C4B0),
+                            border = androidx.compose.foundation.BorderStroke(
+                                2.dp,
+                                Ink
+                            )
+                        ) {
+                            FigmaIcon(
+                                R.drawable.profile_frame7,
+                                Modifier
+                                    .padding(6.dp)
+                                    .size(14.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        name?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.profile_name_unset),
+                        fontSize = 24.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        verifiedBadge(email)?.let { badge ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color.White.copy(alpha = .2f),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    Color.White.copy(alpha = .6f)
+                                )
+                            ) {
+                                Text(
+                                    stringResource(badge),
+                                    Modifier.padding(
+                                        horizontal = 14.dp,
+                                        vertical = 7.dp
+                                    ),
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    lineHeight = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = { navigate("tier") },
+                            color = Color(0xFFF9CAB3),
+                            shape = CircleShape
+                        ) {
+                            Row(
+                                Modifier.padding(
+                                    horizontal = 16.dp,
+                                    vertical = 7.dp
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                FigmaIcon(
+                                    R.drawable.profile_frame8,
+                                    Modifier.size(14.dp)
+                                )
+
+                                Text(
+                                    tier ?: stringResource(
+                                        R.string.tier_chip,
+                                        stringResource(tierName(impact.tier)),
+                                        impact.tier.level
+                                    ),
+                                    fontSize = 13.sp,
+                                    lineHeight = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF463027)
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        stringResource(roleLabel(role)),
+                        Modifier
+                            .fillMaxWidth(.76f)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        Color(0xFFFCEAE2),
+                                        Color(0xFFFCEAE2),
+                                        Color.Transparent
+                                    )
+                                ),
+                                CircleShape
+                            )
+                            .padding(vertical = 7.dp),
+                        textAlign = TextAlign.Center,
+                        fontSize = 13.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+>>>>>>> Stashed changes
                 }
                 Surface(Modifier.align(Alignment.BottomEnd), shape = CircleShape, color = Color(0xFFF8C4B0), border = androidx.compose.foundation.BorderStroke(2.dp, Ink)) {
                     FigmaIcon(R.drawable.profile_frame7, Modifier.padding(6.dp).size(14.dp))
@@ -65,6 +248,7 @@ fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: 
                         }
                     }
                 }
+<<<<<<< Updated upstream
                 Text(stringResource(roleLabel(role)), Modifier.fillMaxWidth(.76f).background(
                     Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFFCEAE2), Color(0xFFFCEAE2), Color.Transparent)),
                     CircleShape).padding(vertical = 7.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -100,6 +284,74 @@ fun ProfileScreen(navigate: (String) -> Unit, unavailable: () -> Unit, message: 
                 ProfileRow(R.drawable.profile_frame6, R.string.logout, showArrow = false, click = onLogout)
             }
             Spacer(Modifier.height(80.dp))
+=======
+
+                // Notifications and logout
+                GlassCard(
+                    Modifier
+                        .fillMaxWidth()
+                        .offset(y = (-12).dp),
+                    opacity = .85f,
+                    radius = 30.dp
+                ) {
+                    Row(
+                        Modifier.padding(
+                            horizontal = 18.dp,
+                            vertical = 13.dp
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(13.dp),
+                            color = Color(0xFFFFE2D4),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                Color.White
+                            )
+                        ) {
+                            FigmaIcon(
+                                R.drawable.profile_frame5,
+                                Modifier
+                                    .padding(10.dp)
+                                    .size(18.dp)
+                            )
+                        }
+
+                        Text(
+                            stringResource(R.string.notifications),
+                            Modifier
+                                .weight(1f)
+                                .clickable {
+                                    navigate("notification_settings")
+                                }
+                                .padding(12.dp),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Switch(
+                            checked = notifications,
+                            onCheckedChange = onNotificationsChange,
+                            enabled = notificationsEditable,
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = Color(0xFF3D302B),
+                                checkedThumbColor = Color(0xFFFFF9F5),
+                                checkedBorderColor = Color.Transparent
+                            )
+                        )
+                    }
+
+                    ProfileRow(
+                        R.drawable.profile_frame6,
+                        R.string.logout,
+                        showArrow = false,
+                        click = onLogout
+                    )
+                }
+
+                Spacer(Modifier.height(80.dp))
+            }
+>>>>>>> Stashed changes
         }
         CommuterNavigation("profile", navigate, Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = 30.dp))
     }
@@ -110,11 +362,71 @@ internal fun initials(name: String?): String =
     name.orEmpty().trim().split(' ').filter { it.isNotEmpty() }.take(2)
         .joinToString("") { it.first().uppercase() }.ifEmpty { "UM" }
 
+<<<<<<< Updated upstream
 internal fun roleLabel(role: String?): Int = when (role) {
     "drivers" -> R.string.role_drivers
     "both" -> R.string.role_both
     "staffAnalyst" -> R.string.role_staff
     else -> R.string.role_passengers
+=======
+internal fun verifiedBadge(email: String?): Int? =
+    when (UmEmail.affiliation(email)) {
+        UmAffiliation.STUDENT -> R.string.verified_student
+        UmAffiliation.STAFF -> R.string.verified_staff
+        null -> null
+    }
+
+internal fun tierName(tier: GreenCommuterTier): Int =
+    when (tier) {
+        GreenCommuterTier.NO_BADGE -> R.string.tier_name_none
+        GreenCommuterTier.SEEDLING -> R.string.tier_name_seedling
+        GreenCommuterTier.SPROUT -> R.string.tier_name_sprout
+        GreenCommuterTier.SAPLING -> R.string.tier_name_sapling
+        GreenCommuterTier.TREE -> R.string.tier_name_tree
+        GreenCommuterTier.FOREST_GUARDIAN -> R.string.tier_name_forest
+    }
+
+@Composable
+private fun tierProgressText(impact: ImpactSummary): String {
+    val next = impact.next
+        ?: return stringResource(R.string.tier_progress_top)
+
+    val nextName = stringResource(tierName(next))
+
+    return when {
+        impact.tripsToNext > 0 && impact.co2KgToNext > 0.0 ->
+            pluralStringResource(
+                R.plurals.tier_progress_both,
+                impact.tripsToNext,
+                impact.tripsToNext,
+                String.format(
+                    java.util.Locale.US,
+                    "%.1f",
+                    impact.co2KgToNext
+                ),
+                nextName
+            )
+
+        impact.tripsToNext > 0 ->
+            pluralStringResource(
+                R.plurals.tier_progress_trips,
+                impact.tripsToNext,
+                impact.tripsToNext,
+                nextName
+            )
+
+        else ->
+            stringResource(
+                R.string.tier_progress_co2,
+                String.format(
+                    java.util.Locale.US,
+                    "%.1f",
+                    impact.co2KgToNext
+                ),
+                nextName
+            )
+    }
+>>>>>>> Stashed changes
 }
 
 @Composable
@@ -126,12 +438,64 @@ private fun ProfileStat(value: String, label: Int, modifier: Modifier) {
 }
 
 @Composable
+<<<<<<< Updated upstream
 private fun ProfileRow(icon: Int, label: Int, showArrow: Boolean = true, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = click).padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(shape = RoundedCornerShape(13.dp), color = Color(0xFFFFE0D2),
             border = if (label == R.string.trusted_contacts || label == R.string.logout) null else androidx.compose.foundation.BorderStroke(1.dp, Color.White)) {
             FigmaIcon(icon, Modifier.padding(10.dp).size(18.dp))
+=======
+private fun ProfileRow(
+    icon: Int,
+    label: Int,
+    showArrow: Boolean = true,
+    click: () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = click)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(13.dp),
+            color = Color(0xFFFFE0D2),
+            border = if (
+                label == R.string.trusted_contacts ||
+                label == R.string.logout
+            ) null else androidx.compose.foundation.BorderStroke(
+                1.dp,
+                Color.White
+            )
+        ) {
+            FigmaIcon(
+                icon,
+                Modifier
+                    .padding(10.dp)
+                    .size(18.dp)
+            )
+        }
+
+        Text(
+            stringResource(label),
+            Modifier.weight(1f),
+            fontSize = 16.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (label == R.string.logout)
+                Color(0xFFA83E2A)
+            else Ink
+        )
+
+        if (showArrow) {
+            FigmaIcon(
+                R.drawable.profile_frame1,
+                Modifier.size(18.dp)
+            )
+>>>>>>> Stashed changes
         }
         Text(stringResource(label), Modifier.weight(1f), fontSize = 16.sp, lineHeight = 20.sp,
             fontWeight = FontWeight.Bold, color = if (label == R.string.logout) Color(0xFFA83E2A) else Ink)
