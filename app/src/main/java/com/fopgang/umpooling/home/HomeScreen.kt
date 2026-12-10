@@ -1,3 +1,4 @@
+
 package com.fopgang.umpooling.home
 
 import android.app.DatePickerDialog
@@ -55,15 +56,30 @@ import kotlinx.coroutines.delay
 import com.fopgang.umpooling.ui.components.*
 import com.fopgang.umpooling.ui.theme.*
 
-data class RidePreview(val initials: String, val route: String, val details: String, val price: String,
-    val offerId: String = com.fopgang.umpooling.booking.DemoRideIds.HOME_OFFER)
+data class RidePreview(
+    val initials: String,
+    val route: String,
+    val details: String,
+    val price: String,
+    val offerId: String = com.fopgang.umpooling.booking.DemoRideIds.HOME_OFFER
+)
 
 @Composable
-fun sampleRide() = RidePreview("FH", stringResource(R.string.sample_route), stringResource(R.string.sample_ride_meta), stringResource(R.string.sample_price))
+fun sampleRide() = RidePreview(
+    "FH",
+    stringResource(R.string.sample_route),
+    stringResource(R.string.sample_ride_meta),
+    stringResource(R.string.sample_price)
+)
 
 private val HomeInk = Color(0xFF212121)
 private val HomeWhite = Color(0xFFFFFBF9)
-private val HomeText = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 15.sp, lineHeight = 19.sp, color = HomeInk)
+private val HomeText = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontSize = 15.sp,
+    lineHeight = 19.sp,
+    color = HomeInk
+)
 
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier: Modifier = Modifier,
@@ -121,6 +137,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                         size = 48.dp,
                     )
                 }
+
                 Spacer(Modifier.height(22.dp))
                 val greetingRes = remember(today) {
                     val hour = ZonedDateTime.now(CAMPUS_ZONE).hour
@@ -147,13 +164,30 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                 Text(userDisplayName ?: stringResource(R.string.sample_name), Modifier.padding(start = 3.dp),
                     fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 35.sp, fontWeight = FontWeight.Black)
                 Spacer(Modifier.height(17.dp))
+
                 Surface(
-                    Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
-                    color = Color.White.copy(alpha = .38f), border = BorderStroke(1.dp, Color.White.copy(alpha = .9f))
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color.White.copy(alpha = .38f),
+                    border = BorderStroke(
+                        1.dp,
+                        Color.White.copy(alpha = .9f)
+                    )
                 ) {
-                    Column(Modifier.padding(horizontal = 18.dp).padding(top = 21.dp, bottom = 17.dp)) {
-                        Text(stringResource(R.string.where_going), fontSize = 23.sp, lineHeight = 29.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp)
+                    Column(
+                        Modifier
+                            .padding(horizontal = 18.dp)
+                            .padding(top = 21.dp, bottom = 17.dp)
+                    ) {
+
+                        Text(
+                            stringResource(R.string.where_going),
+                            fontSize = 23.sp,
+                            lineHeight = 29.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-.8).sp
+                        )
+
                         Spacer(Modifier.height(9.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -170,6 +204,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                                 FigmaIcon(R.drawable.home_swap_locations, Modifier.size(22.dp), stringResource(R.string.swap_locations))
                             }
                         }
+
                         Spacer(Modifier.height(7.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             SmallField(Modifier.weight(1.05f), R.drawable.home_frame2,
@@ -189,6 +224,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                                 seats = seats % 4 + 1
                             }
                         }
+
                         Spacer(Modifier.height(9.dp))
                         val pickup = origin
                         val dropOff = destination
@@ -207,11 +243,18 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                             colors = ButtonDefaults.buttonColors(containerColor = Color.Black)) {
                             FigmaIcon(R.drawable.home_frame5, Modifier.size(19.dp))
                             Spacer(Modifier.width(13.dp))
-                            Text(stringResource(R.string.find_carpool), fontFamily = FontFamily.SansSerif,
-                                fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color.White)
+
+                            Text(
+                                stringResource(R.string.find_carpool),
+                                fontFamily = FontFamily.SansSerif,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White
+                            )
                         }
                     }
                 }
+
                 Spacer(Modifier.height(17.dp))
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 3.dp),
@@ -255,6 +298,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                         QuickActionIcon(R.drawable.home_frame8)
                     }
                 }
+
                 Spacer(Modifier.height(22.dp))
                 if (showSampleRide) {
                     SectionTitle(stringResource(R.string.available_rides), stringResource(R.string.nearby))
@@ -310,14 +354,38 @@ private fun RouteInput(
 }
 
 @Composable
-private fun SmallField(modifier: Modifier, icon: Int, label: String, action: () -> Unit) {
-    Surface(onClick = action, modifier.heightIn(min = 42.dp), shape = RoundedCornerShape(18.dp), color = HomeWhite.copy(alpha = .88f)) {
-        Row(Modifier.padding(horizontal = 13.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun SmallField(
+    modifier: Modifier,
+    icon: Int,
+    label: String,
+    action: () -> Unit
+) {
+    Surface(
+        onClick = action,
+        modifier.heightIn(min = 42.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = HomeWhite.copy(alpha = .88f)
+    ) {
+        Row(
+            Modifier.padding(horizontal = 13.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             FigmaIcon(icon, Modifier.size(18.dp))
-            Text(label, Modifier.weight(1f), fontSize = 15.sp, lineHeight = 18.sp,
-                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            FigmaIcon(R.drawable.home_frame3, Modifier.size(11.dp))
+
+            Text(
+                label,
+                Modifier.weight(1f),
+                fontSize = 15.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+
+            FigmaIcon(
+                R.drawable.home_frame3,
+                Modifier.size(11.dp)
+            )
         }
     }
 }
@@ -414,15 +482,52 @@ fun RideCard(ride: RidePreview, onClick: () -> Unit) {
                 Box(Modifier.size(46.dp).background(Color(0xFFFDE1D4), CircleShape), contentAlignment = Alignment.Center) {
                     Text(ride.initials, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF40312B))
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(ride.route, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
-                    Text(ride.details, fontSize = 13.sp, lineHeight = 15.sp, color = Color(0xFF74635C))
+
+                Column(
+                    Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        ride.route,
+                        fontSize = 15.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-.5).sp
+                    )
+
+                    Text(
+                        ride.details,
+                        fontSize = 13.sp,
+                        lineHeight = 15.sp,
+                        color = Color(0xFF74635C)
+                    )
                 }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(ride.price, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                    Surface(shape = CircleShape, color = Color(0xFFFFE2D3)) {
-                        Text(stringResource(R.string.available), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF85412B))
+
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text(
+                        ride.price,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFFFFE2D3)
+                    ) {
+                        Text(
+                            stringResource(R.string.available),
+                            Modifier.padding(
+                                horizontal = 10.dp,
+                                vertical = 4.dp
+                            ),
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF85412B)
+                        )
                     }
                 }
             }
@@ -434,5 +539,12 @@ fun RideCard(ride: RidePreview, onClick: () -> Unit) {
 @Preview(name = "Compact", widthDp = 320, heightDp = 720)
 @Composable
 private fun HomePreview() {
-    UMPoolingTheme { PeachBackground { HomeScreen({}, {}) } }
+    UMPoolingTheme {
+        PeachBackground {
+            HomeScreen(
+                onNavigate = {},
+                onUnavailable = {}
+            )
+        }
+    }
 }

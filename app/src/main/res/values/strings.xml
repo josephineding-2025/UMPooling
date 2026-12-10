@@ -299,7 +299,7 @@
     <string name="auth_session_error">Your session could not be restored. Please sign in again.</string>
     <string name="auth_request_error">The request could not be completed. Check your connection and try again.</string>
     <string name="auth_working">Please wait…</string>
-    <string name="auth_email_sent">A verification email has been sent.</string>
+    <string name="auth_email_sent">If this UM email can be registered, we have sent a verification code. Already have an account? Log in, or reset your password.</string>
     <string name="forgot_title">Reset your password</string>
     <string name="forgot_body">Enter your UM email and we will send a 6-digit code.</string>
     <string name="reset_send_code">Send code</string>
@@ -643,4 +643,6 @@
     <string name="push_booking_title">Seat bookings</string>
     <string name="push_booking_help">Get notified when someone books a seat on your ride.</string>
     <string name="rating_invalid_input">Please enter a valid rating and keep your review within 1,000 characters.</string>
+    <string name="account_stats_unavailable">Your ride and CO₂ totals are unavailable right now. Please try again later.</string>
+    <string name="account_no_activity">No completed trips yet. Your totals will appear after your first shared ride.</string>
 </resources>

@@ -119,6 +119,18 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
             }
         })
     val profile by profileViewModel.state.collectAsState()
+    var impact by remember(owner) { mutableStateOf<com.fopgang.umpooling.data.repository.PersonalImpact?>(null) }
+    var impactLoaded by remember(owner) { mutableStateOf(false) }
+    val routeEntry by nav.currentBackStackEntryAsState()
+    LaunchedEffect(owner, routeEntry?.destination?.route) {
+        if (owner != null) {
+            profileViewModel.load()
+            impactLoaded = false
+            impact = null
+            com.fopgang.umpooling.data.repository.ImpactRepository().personal()
+                .onSuccess { impact = it; impactLoaded = true }
+        }
+    }
     val account by accountViewModel.state.collectAsState()
     val notificationPreferences=account.preferences
     val savePreferences:(NotificationPreferences)->Unit=accountViewModel::savePreferences
