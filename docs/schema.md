@@ -23,7 +23,7 @@ Source: the live Supabase project as exported on 2026-11-15, plus migrations in 
 | `bookings` | `booking_id`, `trip_offer_id`, `trip_id`, `passenger_id`, `seats_booked`, `pickup_geo`, `status`, `created_at` | Created only by `book_seat_transaction`. Unique per offer and passenger. `trip_id` is filled when the driver starts the trip. `status` values used: confirmed, completed (passenger confirmed the end), no_show, cancelled. |
 | `trips` | `trip_id`, `trip_offer_id`, `driver_id`, `status`, `start_time`, `end_time`, `origin_zone`, `destination_zone`, `distance_km`, `confirmed_passenger_count`, `co2_saved_kg`, `vehicle_plate_snapshot` | Read-only for clients. Created and changed only by the trip lifecycle functions. |
 | `messages` | `message_id`, `sender_id`, `content`, `sent_at`, `trip_id`, `booking_id` | A message must target a trip or a booking. The chat policies allow exactly one. |
-| `ratings` | `rating_id`, `trip_id`, `reviewer_id`, `reviewee_id`, `rate` (1 to 5), `comment`, `createdTime` | One rating per trip, reviewer and reviewee (`unique_trip_rating`). |
+| `ratings` | `rating_id`, `trip_id`, `reviewer_id`, `reviewee_id`, `rate` (1 to 5), `comment`, `createdTime` | One rating per trip, reviewer and reviewee (`unique_trip_rating`). Written only by `submit_trip_rating()` (migration 15), which also updates `users.trust_rating` as the average of ratings received. |
 | `sos_alerts` | `alert_id`, `trip_id` (NOT NULL), `user_id`, `location_geo`, `status`, `alert_time` | An SOS needs a trip. |
 | `user_impact_stats` | `user_id` (pk), `total_trips`, `total_distance_km`, `total_co2_saved_kg`, `updated_at` | Owner can read. Not yet populated. A `tier` column is still to be added. |
 | `impact_aggregates` | `aggregate_id`, `week_start`, `faculty`, `residential_area`, `residential_college`, `active_user_count`, `trip_count`, `total_distance_km`, `total_co2_saved_kg` | Closed to clients. Not yet populated. |
@@ -57,7 +57,7 @@ Migration 10 exposes the configured per-seat contribution cap through `max_cost_
 | `ride_requests` | Passengers manage their own. Drivers can view requests for their offers. |
 | `bookings`, `trips` | Participants can read. No client writes. |
 | `messages` | Participants of the booking or trip can read and send, and only as themselves. No edits or deletes. |
-| `ratings` | Anyone signed in can read. Insert policy exists (definition to be reviewed). |
+| `ratings` | Read only: you see ratings you gave or received. Clients cannot insert, update or delete; use `submit_trip_rating()` (migration 15). |
 | `sos_alerts`, `saved_routes` | Users manage their own. |
 | `user_impact_stats` | Owner reads. |
 | `impact_aggregates` | No client access. |
@@ -81,6 +81,6 @@ Test: `supabase/checks/01_trip_lifecycle_test.sql` runs a full trip in a transac
 ## 6. Known open points
 
 - The enum `request_status` uses uppercase labels; send them exactly.
-- The `ratings` insert policy should require that the reviewer was on the trip (to be checked).
+- The `ratings` insert policy gap is closed by migration 15: ratings go through `submit_trip_rating()`, which checks the trip is completed and both people took part. Apply it and run `supabase/tests/07_trip_rating_test.sql` on staging.
 - A passenger cannot rebook an offer after cancelling, because bookings are unique per offer and passenger.
 - `user_impact_stats` has no `tier`.

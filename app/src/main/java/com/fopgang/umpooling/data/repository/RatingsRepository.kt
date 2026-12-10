@@ -12,7 +12,7 @@ import java.util.UUID
 /**
  * Submits a rating through an authenticated, server-validated RPC.
  *
- * Requires Member 2 to implement and deploy:
+ * The function is defined in supabase/migrations/20261210000015_submit_trip_rating.sql:
  * public.submit_trip_rating(
  *   p_trip_id uuid,
  *   p_reviewee_id uuid,
@@ -28,7 +28,7 @@ class RatingsRepository {
         tripId: String,
         revieweeId: String,
         draft: RatingDraft
-    ): Result<Unit> = runCatching {
+    ): Result<Unit> = suspendRunCatching {
         val client = SupabaseClientProvider.client
 
         val reviewerId = client.auth.currentUserOrNull()?.id
