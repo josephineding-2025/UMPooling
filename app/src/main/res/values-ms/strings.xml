@@ -245,7 +245,7 @@
     <string name="auth_session_error">Sesi anda tidak dapat dipulihkan. Sila log masuk semula.</string>
     <string name="auth_request_error">Permintaan tidak dapat diselesaikan. Semak sambungan anda dan cuba lagi.</string>
     <string name="auth_working">Sila tunggu…</string>
-    <string name="auth_email_sent">E-mel pengesahan telah dihantar.</string>
+    <string name="auth_email_sent">Jika e-mel UM ini boleh didaftarkan, kami telah menghantar kod pengesahan. Sudah ada akaun? Log masuk, atau tetapkan semula kata laluan anda.</string>
     <string name="forgot_title">Tetapkan semula kata laluan anda</string>
     <string name="forgot_body">Masukkan e-mel UM anda dan kami akan menghantar kod 6 digit.</string>
     <string name="reset_send_code">Hantar kod</string>
@@ -641,4 +641,6 @@
     <string name="push_booking_title">Tempahan tempat duduk</string>
     <string name="push_booking_help">Terima notifikasi apabila seseorang menempah tempat duduk dalam perjalanan anda.</string>
     <string name="rating_invalid_input">Sila masukkan penilaian yang sah dan pastikan ulasan tidak melebihi 1,000 aksara.</string>
+    <string name="account_stats_unavailable">Jumlah perjalanan dan CO₂ anda tidak tersedia buat masa ini. Sila cuba lagi nanti.</string>
+    <string name="account_no_activity">Belum ada perjalanan selesai. Jumlah anda akan muncul selepas perjalanan kongsi pertama anda.</string>
 </resources>

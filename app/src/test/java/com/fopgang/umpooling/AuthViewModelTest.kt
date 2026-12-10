@@ -230,7 +230,6 @@ class AuthViewModelTest {
         var resentEmail: String? = null
         var loginCalls = 0
         var logoutCalls = 0
-        var registrationResult = Result.success(Unit)
         var loginResult = Result.success(Unit)
         var pendingLogin: CompletableDeferred<Result<Unit>>? = null
         var resetRequestedFor: String? = null
@@ -239,7 +238,7 @@ class AuthViewModelTest {
         var resetSignsInBriefly = false
         override suspend fun signUp(submission: AuthSubmission): Result<Unit> {
             registered = submission
-            return registrationResult
+            return Result.success(Unit)
         }
         override suspend fun signIn(email: String, password: String): Result<Unit> {
             loginCalls++
