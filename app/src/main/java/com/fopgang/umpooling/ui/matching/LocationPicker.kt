@@ -34,13 +34,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import com.fopgang.umpooling.R
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.fopgang.umpooling.data.CampusLocation
 import com.fopgang.umpooling.data.CampusLocationProvider
+import com.fopgang.umpooling.ui.theme.PoolDesign
 
 /**
  * Reusable location selector Composable backed by the 75 verified UM campus locations,
@@ -54,52 +61,55 @@ fun LocationSelectorField(
     onLocationSelected: (CampusLocation) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showSheet by remember { mutableStateOf(false) }
-    var showMapDialog by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
-    val sheetState = rememberModalBottomSheetState()
-
-    Box(modifier = modifier) {
+    LocationPicker(selectedLocation, onLocationSelected, modifier) { chooseFromList, chooseOnMap ->
         OutlinedTextField(
             value = selectedLocation?.name ?: "",
             onValueChange = {},
             readOnly = true,
-            label = { Text(label) },
-            placeholder = { Text("Select campus or residential zone") },
-            leadingIcon = {
-                Icon(
-                    Icons.Default.Place,
-                    contentDescription = null,
-                    tint = if (selectedLocation != null) Color(0xFFF08F76) else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
+            label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.location_picker_placeholder), color = PoolDesign.Placeholder) },
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { showMapDialog = true }) {
+                    IconButton(onClick = chooseOnMap) {
                         Icon(
                             Icons.Default.Place,
-                            contentDescription = "Pick on map",
+                            contentDescription = stringResource(R.string.location_picker_map_action),
                             tint = Color(0xFF8A3524)
                         )
                     }
-                    IconButton(onClick = { showSheet = true }) {
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Choose from list")
+                    IconButton(onClick = chooseFromList) {
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.location_picker_list_action))
                     }
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { showSheet = true },
+            modifier = Modifier.fillMaxWidth().clickable(onClick = chooseFromList),
             enabled = false,
             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                 disabledTextColor = MaterialTheme.colorScheme.onSurface,
                 disabledBorderColor = MaterialTheme.colorScheme.outline,
                 disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledLeadingIconColor = MaterialTheme.colorScheme.primary,
                 disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LocationPicker(
+    selectedLocation: CampusLocation?,
+    onLocationSelected: (CampusLocation) -> Unit,
+    modifier: Modifier = Modifier,
+    trigger: @Composable (chooseFromList: () -> Unit, chooseOnMap: () -> Unit) -> Unit,
+) {
+    var showSheet by rememberSaveable { mutableStateOf(false) }
+    var showMapDialog by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+
+    Box(modifier = modifier) {
+        trigger({ showSheet = true }, { showMapDialog = true })
     }
 
     // Modal Bottom Sheet with Search and Map Picker CTA
@@ -109,7 +119,7 @@ fun LocationSelectorField(
                 showSheet = false
                 searchQuery = ""
             },
-            sheetState = sheetState
+            sheetState = rememberModalBottomSheetState()
         ) {
             Column(
                 modifier = Modifier
@@ -121,6 +131,7 @@ fun LocationSelectorField(
                 OutlinedButton(
                     onClick = {
                         showSheet = false
+                        searchQuery = ""
                         showMapDialog = true
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -130,7 +141,7 @@ fun LocationSelectorField(
                 ) {
                     Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("🗺️ Pick Location on Interactive Map")
+                    Text(stringResource(R.string.location_picker_open_map))
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -138,12 +149,12 @@ fun LocationSelectorField(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search college, faculty, or area...") },
+                    placeholder = { Text(stringResource(R.string.location_picker_search), color = PoolDesign.Placeholder) },
                     singleLine = true,
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.location_picker_clear))
                             }
                         }
                     },
@@ -161,13 +172,12 @@ fun LocationSelectorField(
                         ListItem(
                             headlineContent = { Text(loc.name) },
                             supportingContent = {
-                                Text(
-                                    if (loc.lat != null && loc.lng != null) {
-                                        "${loc.category} • ${String.format("%.4f", loc.lat)}, ${String.format("%.4f", loc.lng)}"
-                                    } else {
-                                        "${loc.category} • (Select on map for coordinates)"
-                                    }
-                                )
+                                val category = LocalContext.current.locationCategoryLabel(loc.category)
+                                Text(if (loc.lat != null && loc.lng != null) {
+                                    stringResource(R.string.location_picker_coordinates, category, loc.lat, loc.lng)
+                                } else {
+                                    stringResource(R.string.location_picker_no_coordinates, category)
+                                })
                             },
                             leadingContent = {
                                 Icon(
@@ -201,4 +211,19 @@ fun LocationSelectorField(
             onDismiss = { showMapDialog = false }
         )
     }
+}
+
+internal fun Context.locationCategoryLabel(category: String): String {
+    val label = when (category) {
+        "Faculties, Academies & Academic Institutes" -> R.string.location_category_faculties
+        "Residential Colleges (Kolej Kediaman KK1 - KK13)" -> R.string.location_category_colleges
+        "Central Facilities, Landmarks & Health Services" -> R.string.location_category_facilities
+        "Campus Gates & Vehicular Access Points" -> R.string.location_category_gates
+        "Public Transit & Rail Stations (Feeder Hubs)" -> R.string.location_category_transit
+        "Off-Campus Student Residential Zones (Survey Aligned)" -> R.string.location_category_residential
+        "Campus Landmark" -> R.string.location_category_landmark
+        "Custom Location" -> R.string.location_category_custom
+        else -> return category
+    }
+    return getString(label)
 }

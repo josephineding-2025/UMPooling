@@ -5,6 +5,7 @@ import {
     parseEvent,
     requestBody,
     safeEqual,
+    shouldDeliverPush,
 } from "./notification_logic.ts";
 const id = "00000000-0000-4000-8000-000000000001";
 test("webhooks accept only supported source IDs, ignoring forged recipients", () => {
@@ -47,4 +48,23 @@ test("only explicit FCM UNREGISTERED errors invalidate tokens", () => {
 test("matching text shows requested seats, not fabricated vehicle availability", () => {
     assert.match(requestBody(2, 1.3333), /request for 2 seat/);
     assert.match(requestBody(2, 1.3333), /1.33 kg/);
+});
+
+test("push delivery respects account settings, category and Malaysia quiet hours", () => {
+    const settings = {
+        push_enabled: true,
+        ride_requests: false,
+        booking_updates: true,
+        chat_messages: false,
+        quiet_hours: true,
+    };
+    assert.equal(shouldDeliverPush("messages", undefined, 23), true);
+    assert.equal(shouldDeliverPush("ride_requests", settings, 12), false);
+    assert.equal(shouldDeliverPush("messages", settings, 12), false);
+    assert.equal(shouldDeliverPush("bookings", settings, 21), true);
+    assert.equal(shouldDeliverPush("bookings", settings, 22), false);
+    assert.equal(shouldDeliverPush("bookings", settings, 6), false);
+    assert.equal(shouldDeliverPush("bookings", settings, 7), true);
+    assert.equal(shouldDeliverPush("sos_alerts", settings, 23), true);
+    assert.equal(shouldDeliverPush("sos_alerts", { ...settings, push_enabled: false }, 12), false);
 });

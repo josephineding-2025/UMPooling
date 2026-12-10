@@ -202,7 +202,7 @@ fun AuthScreen(register: Boolean, navigate: (String) -> Unit, back: () -> Unit, 
             }
             Spacer(Modifier.height(18.dp))
         } else {
-            TextButton({ message(R.string.not_connected) }, Modifier.align(Alignment.End).height(33.dp), contentPadding = PaddingValues(0.dp)) {
+            TextButton({ navigate("forgot") }, Modifier.align(Alignment.End).heightIn(min = 33.dp), contentPadding = PaddingValues(0.dp)) {
                 Text(stringResource(R.string.forgot_password), color = AuthAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(14.dp))
@@ -223,7 +223,7 @@ fun AuthScreen(register: Boolean, navigate: (String) -> Unit, back: () -> Unit, 
             }
             Spacer(Modifier.height(76.dp))
             Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
-                color = Color(0xFFFFE0D1).copy(alpha = .6f), border = BorderStroke(1.dp, Color.White), shadowElevation = 6.dp) {
+                color = Color(0xFFFFE8DE), border = BorderStroke(1.dp, Color.White), shadowElevation = 6.dp) {
                 Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(shape = MaterialTheme.shapes.small, color = Ink) {
                         FigmaIcon(R.drawable.login_frame4, Modifier.padding(10.dp).size(20.dp))

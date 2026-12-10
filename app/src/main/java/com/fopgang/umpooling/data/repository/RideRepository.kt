@@ -5,6 +5,7 @@ import com.fopgang.umpooling.data.NewRideRequest
 import com.fopgang.umpooling.data.NewSavedRoute
 import com.fopgang.umpooling.data.NewTripOffer
 import com.fopgang.umpooling.data.OfferStatus
+import com.fopgang.umpooling.data.PublicProfile
 import com.fopgang.umpooling.data.RideRequest
 import com.fopgang.umpooling.data.SavedRoute
 import com.fopgang.umpooling.data.TripOffer
@@ -67,6 +68,15 @@ class RideRepository {
                 range(from = safeOffset.toLong(), to = (safeOffset + safeLimit - 1).toLong())
             }.decodeList<TripOffer>()
     }
+
+    suspend fun getPublicProfiles(driverIds: Set<String>): Result<Map<String, PublicProfile>> =
+        suspendRunCatching {
+            if (driverIds.isEmpty()) return@suspendRunCatching emptyMap()
+            SupabaseClientProvider.client.postgrest["public_profiles"]
+                .select(Columns.list("user_id", "display_name", "trust_rating")) {
+                    filter { isIn("user_id", driverIds.toList()) }
+                }.decodeList<PublicProfile>().associateBy { it.userId }
+        }
 
     // 3. Reserve seats through the database function, which locks the offer row so two
     // passengers cannot take the same seat (FR3.2). Returns the new booking id.

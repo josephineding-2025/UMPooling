@@ -14,10 +14,16 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fopgang.umpooling.booking.*
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 import com.fopgang.umpooling.R
 import com.fopgang.umpooling.chat.*
 import com.fopgang.umpooling.safety.LiveSosPanel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import com.fopgang.umpooling.data.CampusLocationProvider
+import com.fopgang.umpooling.data.repository.RideRepository
 import kotlinx.coroutines.launch
 import java.util.UUID
 import com.fopgang.umpooling.data.EmergencyContact
@@ -43,8 +49,10 @@ fun LiveTripsScreen(
  val lifecycle=LocalLifecycleOwner.current.lifecycle
  LaunchedEffect(lifecycle,owner,bookingId,tripId,offerId) {lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){while(true){vm.refresh();delay(10000)}}}
  val data=state.data
+ val error = state.error?.let { stringResource(it) }
  if(bookingId==null && tripId==null && offerId==null) {
-  MyTripsScreen(data?.myTripItems(owner).orEmpty(),navigate,loading=state.loading,error=state.error,refresh=vm::refresh)
+  val locale = LocalConfiguration.current.locales[0]
+  MyTripsScreen(data?.myTripItems(owner, locale).orEmpty(),navigate,loading=state.loading,error=error,refresh=vm::refresh)
   return
  }
  if(bookingId!=null && data!=null && !sos) {
@@ -53,17 +61,27 @@ fun LiveTripsScreen(
   val trip=data.trips.firstOrNull {it.id==booking?.tripId}
   if(booking!=null && offer!=null) {
    val active=trip?.status=="in_progress" && booking.status=="confirmed"
+   var driverName by remember(owner, offer.driverId) { mutableStateOf<String?>(null) }
+   LaunchedEffect(owner, offer.driverId) {
+    driverName = RideRepository().getPublicProfiles(setOf(offer.driverId)).getOrNull()
+     ?.get(offer.driverId)?.displayName?.takeIf { it.isNotBlank() }
+   }
    ConfirmedTripTicketScreen(booking.id,back,
-    {navigate(if(trip!=null) "chat/trip/${trip.id}" else "chat/booking/${booking.id}")},
+    {navigate("chat/booking/${booking.id}")},
     {if(active) navigate("sos_trip/${trip!!.id}")},reservedSeats=booking.seats,
     details=TicketDetails(
      status=trip?.status ?: booking.status,
-     departure=booking.departureSnapshot?.let(::tripDeparture) ?: "Departure snapshot unavailable",
-     pickup=booking.originSnapshot ?: "Pickup unavailable",destination=booking.destinationSnapshot ?: "Destination unavailable",
-     driverName="Driver details unavailable",vehicle=trip?.plate ?: "Vehicle details unavailable",
+     departure=booking.departureSnapshot?.let { tripDeparture(it) } ?: "Departure snapshot unavailable",
+     pickup=booking.originSnapshot?.let { CampusLocationProvider.findById(it)?.name ?: it }
+      ?: stringResource(R.string.trips_pickup_missing),
+     destination=booking.destinationSnapshot?.let { CampusLocationProvider.findById(it)?.name ?: it }
+      ?: stringResource(R.string.trips_destination_missing),
+     driverName=driverName ?: stringResource(R.string.feed_driver), vehicle=trip?.plate ?: "Vehicle details unavailable",
      passengerName=if(booking.passengerId==owner) "You" else "Passenger",
      costPerSeat=booking.costSnapshot,canSos=active,reference=booking.reference),
-    onTripControls=trip?.let {{navigate("trip/${it.id}")}},loading=state.loading || state.busy,error=state.error,
+    onTripControls=trip?.let {{navigate("trip/${it.id}")}},loading=state.loading || state.busy,error=error,
+    onImpact=trip?.takeIf { it.status == "completed" && booking.status == "completed" }
+     ?.let { finished -> { navigate("trip_impact/${finished.id}") } },
     onCancelBooking=if(booking.tripId==null && booking.status=="confirmed" && booking.passengerId==owner) {{vm.cancelBooking(booking.id)}} else null)
    return
   }
@@ -72,12 +90,13 @@ fun LiveTripsScreen(
   Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
    RideHeader("Trip Details",back)
    if(state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-   state.error?.let {Text(it,color=MaterialTheme.colorScheme.error)}
+   error?.let {Text(it,color=MaterialTheme.colorScheme.error)}
    RideAction("Refresh",enabled=!state.loading && !state.busy,action=vm::refresh)
    if(data!=null) {
     val bookings=data.bookings.filter {bookingId==null || it.id==bookingId}
     if(bookingId!=null && bookings.isEmpty()) Text("Booking not found or access denied.")
-     val booking=if(bookingId!=null) bookings.firstOrNull() else data.bookings.firstOrNull {it.tripId==tripId && it.passengerId==owner}
+     val booking = if (bookingId != null) bookings.firstOrNull()
+      else tripId?.let { id -> data.bookings.firstOrNull { it.tripId == id && it.passengerId == owner } }
      val trip=data.trips.firstOrNull {it.id==(tripId ?: booking?.tripId) || (offerId!=null && it.offerId==offerId)}
      val offer=data.offers.firstOrNull {it.tripOfferId==(trip?.offerId ?: booking?.offerId ?: offerId)}
      if(offer==null) Text("Trip context unavailable. Refresh or return to My Trips.")
@@ -100,7 +119,22 @@ fun LiveTripsScreen(
       permittedActions(owner,offer,booking,trip).forEach {action->
        RideAction(when(action){TripAction.START->"Start trip";TripAction.CONFIRM_END->"Confirm trip ended";TripAction.COMPLETE->"Finalize completed trip";TripAction.CANCEL->"Cancel active trip"},
         enabled=!state.busy && !state.loading) {
-         vm.act(action,if(action==TripAction.START) offer.tripOfferId!! else trip!!.id)
+         val actionId = if(action==TripAction.START) offer.tripOfferId!! else trip!!.id
+         vm.act(action, actionId) {
+          if (action == TripAction.COMPLETE) navigate("trip_impact/$actionId")
+         }
+        }
+      }
+      if (trip?.status == "completed" && (trip.driverId == owner || booking?.status == "completed")) {
+       RideAction(stringResource(R.string.impact_view_trip)) { navigate("trip_impact/${trip.id}") }
+      }
+      if (offer.driverId == owner) {
+       data.bookings.filter { it.offerId == offer.tripOfferId && it.status in setOf("confirmed", "completed") }
+        .forEach { passengerBooking ->
+         val reference = passengerBooking.id.take(8).uppercase()
+         RideAction(stringResource(R.string.chat_message_passenger, reference)) {
+          navigate("chat/booking/${passengerBooking.id}")
+         }
         }
       }
       if(trip!=null) RideAction("Trip conversation"){navigate("chat/trip/${trip.id}")}
@@ -128,17 +162,44 @@ fun LiveTripsScreen(
 fun LiveChatScreen(owner:String,kind:ConversationKind,id:String,back:()->Unit) {
  val context=remember(kind,id){runCatching{ConversationContext(kind,id)}.getOrNull()}
  if(context==null) {FlowDestination("Conversation",back,"Invalid conversation ID.",emptyList());return}
- val vm:ChatViewModel=viewModel(factory=object:ViewModelProvider.Factory {
-  override fun <T:ViewModel> create(modelClass:Class<T>):T {@Suppress("UNCHECKED_CAST") return ChatViewModel(CoordinationRepository(owner),context) as T}
+ val repository = remember(owner) { CoordinationRepository(owner) }
+ val vm:ChatViewModel=viewModel(key = "$owner/$kind/$id", factory=object:ViewModelProvider.Factory {
+  override fun <T:ViewModel> create(modelClass:Class<T>):T {@Suppress("UNCHECKED_CAST") return ChatViewModel(repository,context) as T}
  })
  val state by vm.state.collectAsState()
  val lifecycle=LocalLifecycleOwner.current.lifecycle
- LaunchedEffect(lifecycle,context){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){while(true){vm.refresh();delay(5000)}}}
+ LaunchedEffect(lifecycle, repository, context, vm) {
+  lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+   launch {
+    while (true) {
+     vm.refresh()
+     delay(30_000)
+    }
+   }
+   while (true) {
+    try {
+     repository.observeMessages(context, vm::refresh)
+    } catch (cancelled: CancellationException) {
+     throw cancelled
+    } catch (_: Exception) {
+     // The REST refresh continues while Realtime reconnects.
+    }
+    delay(5_000)
+   }
+  }
+ }
  Column {
   state.error?.let{Text(it,color=MaterialTheme.colorScheme.error)}
   if(state.failedText!=null) Text("Your unsent message is retained.")
   ChatScreen(back,{},conversationId=kind.name+"/"+id,
-   liveMessages=state.messages.map{ChatMessage(it.content,it.sentAt.orEmpty(),it.senderId==owner)},
+   liveMessages=state.messages.map { message ->
+    val time = message.sentAt?.let {
+     runCatching {
+      OffsetDateTime.parse(it).atZoneSameInstant(CAMPUS_ZONE).format(DateTimeFormatter.ofPattern("HH:mm"))
+     }.getOrDefault("")
+    }.orEmpty()
+    ChatMessage(message.content, time, message.senderId == owner)
+   },
    sending=state.sending,sendAcknowledgement=state.acknowledgement,onSendMessage=vm::send)
  }
 }
