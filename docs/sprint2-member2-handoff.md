@@ -174,8 +174,9 @@ account switching and refresh after completion on a device.
 
 ## Sign-up and existing accounts
 
-Sign-up does not reveal whether a UM email is already registered. After submitting, the
-screen always says: if this address can be registered we sent a verification code, and
-anyone who already has an account should log in or reset their password. A public
-"does this email exist" function was removed because it lets anyone list which UM
-students use the app. Do not add it back without a team decision and rate limiting.
+Sign-up tells a person when their UM email already has a verified account (a note under
+the form: log in or use Forgot password). The app learns this from Supabase's own sign-up
+response (an empty identities list), which is covered by Auth's rate limits and CAPTCHA.
+A public "does this email exist" database function was removed on purpose: it was callable
+by anyone without limits. Do not add one without a team decision. An existing but
+unverified account is sent a new code instead.
