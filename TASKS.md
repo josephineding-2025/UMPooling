@@ -5,27 +5,27 @@ One line per requirement. The owner ticks the box in the commit that finishes it
 ## Module 1: Authentication and Green Commuter Profile
 - [x] FR1.1 UM email domain restriction (Member 1)
 - [ ] FR1.2 Email verification, access blocked until verified (Member 1)
-- [ ] FR1.3 Commuter profile, verification badge, Green Commuter Tier (Member 1)
+- [x] FR1.3 Commuter profile, verification badge, Green Commuter Tier (Member 1)
 
 ## Module 2: Ride Matching and Location-Based Dispatch
-- [ ] FR2.1 Save frequent routes and residential zones, match notifications (Member 5)
-- [ ] FR2.2 Notify drivers with overlapping routes, with estimated CO2 (Member 5)
-- [ ] FR2.3 Filterable feed with CO2 per offer (Member 5)
+- [x] FR2.1 Save frequent routes and residential zones, match notifications (Member 5)
+- [x] FR2.2 Notify drivers with overlapping routes, with estimated CO2 (Member 5)
+- [x] FR2.3 Filterable feed with CO2 per offer (Member 5)
 
 ## Module 3: Booking, Cost-Sharing and Coordination
-- [ ] FR3.1 Capped cost-share per passenger (Member 2)
-- [ ] FR3.2 Seat reservation without double booking, ticket, trip-end passengers, distance and CO2 (Member 2)
-- [ ] FR3.3 In-app chat (Member 3)
+- [x] FR3.1 Capped cost-share per passenger (Member 2)
+- [x] FR3.2 Seat reservation without double booking, ticket, trip-end passengers, distance and CO2 (Member 2)
+- [x] FR3.3 In-app chat (Member 3)
 
 ## Module 4: Commuter Safety and Emergency
 - [ ] FR4.1 Trip record (Member 6)
-- [ ] FR4.2 SOS pre-filled message (Member 6)
-- [ ] FR4.3 Ratings and trust rating (Member 6)
+- [x] FR4.2 SOS pre-filled message (Member 6)
+- [x] FR4.3 Ratings and trust rating (Member 6)
 
 ## Module 5: AI Commuting Assistant and Climate Impact Analytics
-- [ ] FR5.1 Natural-language request parser (Member 4)
-- [ ] FR5.2 Pickup grouping and departure windows (Member 4)
-- [ ] FR5.3 Dashboard: personal CO2, community leaderboards, anonymised staff view (Member 4, UI Member 3)
+- [x] FR5.1 Natural-language request parser (Member 4)
+- [x] FR5.2 Pickup grouping and departure windows (Member 4)
+- [x] FR5.3 Dashboard: personal CO2, community leaderboards, anonymised staff view (Member 4, UI Member 3)
 
 ## Non-functional
 - [ ] NFR1 Performance: 5 s notification, 3 s screens, 100 users (tests: Member 6)
