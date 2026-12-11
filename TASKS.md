@@ -41,10 +41,12 @@ One line per requirement. The owner ticks the box in the commit that finishes it
 ## Milestones
 - [ ] Validation done, Thu 5 Nov
 - [ ] Design review, Sun 8 Nov
-- [ ] Sprint 1 demo, Sun 15 Nov
-- [ ] Sprint 2 demo, Sun 22 Nov
-- [ ] Test report, Fri 27 Nov
-- [ ] Feature freeze, Sun 29 Nov
-- [ ] Video presentation, Fri 4 Dec
+- [ ] Sprint 1 demo, Sun 22 Nov
+- [ ] Sprint 2 demo, Sun 6 Dec
+- [ ] Feature freeze, Sun 13 Dec (bug fixes only after this date)
+- [ ] Test report, functional results, Sun 13 Dec
+- [ ] Test report final (NFR tests, user tests, AI evaluation), Wed 16 Dec
+- [ ] Video final cut ready (internal deadline, two weeks early), Sun 20 Dec
+- [ ] Report final and formatted (internal deadline, two weeks early), Sun 27 Dec
 - [ ] Video submitted, 12pm Sun 3 Jan
 - [ ] Report submitted, 12pm Sun 10 Jan

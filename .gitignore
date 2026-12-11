@@ -24,3 +24,6 @@ secrets.properties
 .DS_Store
 Thumbs.db
 *.log
+
+# Course brief (not part of the repository)
+WIA2007 Mobile Application Development Group Project*.docx

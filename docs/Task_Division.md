@@ -62,10 +62,13 @@ Several features depend on each other, so these contracts must be written down i
 | 2. Requirements and design | 2 to 11 Nov | FR/NFR final, wireframes, schema, architecture, interfaces | Design review on Wed 11 Nov |
 | 3. Sprint 1: core | 9 to 22 Nov | Auth, schema, navigation shell, routes, post offers and requests, feed, CO2 stub | Demo on Sun 22 Nov |
 | 4. Sprint 2: features and AI | 23 Nov to 6 Dec | Booking, chat, notifications, trip completion, SOS, ratings, AI, dashboard | Demo on Sun 6 Dec |
-| 5. Integration and user testing | 7 to 13 Dec | End-to-end flows, 8 to 10 user tests, AI evaluation, NFR tests, prototype review by the Sustainability Centre | Test report on Sun 13 Dec |
-| 6. Hardening | 14 to 20 Dec | Bug fixes, polish, release build | **Feature freeze Sun 20 Dec** |
-| 7. Video | 21 Dec to 3 Jan | Script, record, edit | **Submit by 12pm Sun 3 Jan** |
-| 8. Report | 4 to 10 Jan | Assemble, edit to limit, AI log, evidence | **Submit by 12pm Sun 10 Jan** |
+| 5. Integration and user testing | 7 to 13 Dec | End-to-end flows on real phones, merge open pull requests, apply database migrations, functional test results | **Feature freeze Sun 13 Dec** (bug fixes only after). Functional test report on Sun 13 Dec |
+| 6. Hardening and evidence | 14 to 16 Dec | 8 to 10 user tests, NFR tests, AI evaluation, bug fixes, prototype review by the Sustainability Centre | Test report final on Wed 16 Dec |
+| 7. Video | 17 to 20 Dec | Record, edit, review | **Video final cut ready Sun 20 Dec** (internal deadline, two weeks early) |
+| 8. Report | 21 to 27 Dec | Draft from the evidence, edit to the word and page limits, AI log, appendices | **Report final and formatted Sun 27 Dec** (internal deadline, two weeks early) |
+| 9. Buffer and submission | 28 Dec to 10 Jan | Fixes only, early upload check, peer evaluation reminder | **Submit video by 12pm Sun 3 Jan. Submit report by 12pm Sun 10 Jan** |
+
+The official deadlines are 12pm Sun 3 Jan (video) and 12pm Sun 10 Jan (report). The two weeks before each are a buffer for problems, not extra working time. If a deliverable slips, the group leader emails the lecturer before the deadline (5% a day is deducted for late work without approval).
 
 Critical path: authentication (Member 1), the Supabase schema and Row Level Security policies (Member 2), and the CO2 stub (Member 4) must be usable by about 15 Nov, because every other module depends on them.
 
@@ -81,10 +84,10 @@ Each row states the job scope for that phase and what must be committed when it 
 | 2 Requirements and design (to 11 Nov) | Write the problem statement and report Section 1 from the survey results. Finalise the FR/NFR list with Member 4. Define the Green Commuter Tier names and thresholds with Member 4. Write TASKS.md (one line per FR/NFR with owner and date). Run the design review on 11 Nov | TASKS.md; docs/requirements.md; Section 1 draft |
 | 3 Sprint 1 (9 to 22 Nov) | Implement FR1.1 (UM email domain restriction) and FR1.2 (verification link, access blocked until verified), plus login, password reset and sign-out. Run sprint planning and standups. Start recruiting pilot users (target 20+) | Merged auth pull request; pilot user list (first names only) |
 | 4 Sprint 2 (23 Nov to 6 Dec) | Implement FR1.3: profile fields (faculty or department, residential area, role, vehicle type, registration number, fuel-efficiency category), verification badge, and Green Commuter Tier computed from Member 4's impactStats. Show the trust rating from Member 6. Handle emergency contact settings. Track progress and remove blockers. Reply to the Sustainability Centre and send the thank-you | Merged profile and tier pull request; sprint review notes |
-| 5 Integration and testing (7 to 13 Dec) | Organise 8 to 10 user test sessions with Member 3, including the question "did seeing CO2 saved change your willingness to carpool?". Collect the SUS form. Share the prototype with the Sustainability Centre and record the change made because of their feedback. Log bugs in BUGS.md | evidence/user-tests/; BUGS.md; stakeholder feedback note |
-| 6 Hardening (14 to 20 Dec) | Triage bugs by priority. Check every FR/NFR is covered and has a result. Confirm the feature freeze on 20 Dec | Coverage checklist in docs/ |
-| 7 Video (21 Dec to 3 Jan) | Write the storyboard and script covering every rubric part (overview, demo, design, technical, NFR, stakeholders, team, closing). Schedule recording. Present the intro, M1 and closing | docs/video-script.md |
-| 8 Report (4 to 10 Jan) | Write Sections 1, 6 and 7. Assemble the final document and check word and page limits, formatting, references and the checklist. Attach the AI log and evidence. Submit both deliverables. Remind everyone to complete the peer evaluation | Final report submitted |
+| 5 Integration and testing (7 to 16 Dec) | Organise 8 to 10 user test sessions with Member 3, including the question "did seeing CO2 saved change your willingness to carpool?". Collect the SUS form. Share the prototype with the Sustainability Centre and record the change made because of their feedback. Log bugs in BUGS.md | evidence/user-tests/; BUGS.md; stakeholder feedback note |
+| 6 Hardening and evidence (14 to 16 Dec) | Triage bugs by priority. Check every FR/NFR is covered and has a result. Confirm the feature freeze on 13 Dec | Coverage checklist in docs/ |
+| 7 Video (17 to 20 Dec) | Write the storyboard and script covering every rubric part (overview, demo, design, technical, NFR, stakeholders, team, closing). Schedule recording. Present the intro, M1 and closing | docs/video-script.md |
+| 8 Report (21 to 27 Dec) | Write Sections 1, 6 and 7. Assemble the final document and check word and page limits, formatting, references and the checklist. Attach the AI log and evidence. Submit both deliverables. Remind everyone to complete the peer evaluation | Final report submitted |
 
 ### Member 2: Lead developer / architect (backend, M3 booking and trip completion)
 
@@ -156,7 +159,7 @@ Each row states the job scope for that phase and what must be committed when it 
 - **Meetings:** two 20-minute standups per week (Mon and Thu, adjust to timetables) and a 45-minute sprint review on the Sunday that ends each sprint. Commit short meeting notes to docs/meetings/.
 - **Git:** `main` is always buildable. Work on `feature/<fr-id>-<short-name>` branches; open a pull request; one reviewer from the ring approves before merge. Commit messages: `FR2.3: add destination filter`.
 - **Definition of Done for a task in TASKS.md:** code merged, at least one test or a recorded manual test, screenshots saved to evidence/, the report paragraph drafted in the shared doc, and any AI use logged.
-- **Report drafting:** each member drafts their report section at the end of the sprint in which the feature ships, so Phase 8 is editing, not writing. Aim for the word budgets in Report_Layout.md.
+- **Report drafting:** each member drafts their report section at the end of the sprint in which the feature ships, so Phase 8 is editing, not writing. Aim for the word budgets in docs/report-draft.md.
 - **Evidence for peer evaluation:** commits, pull requests, TASKS.md history and the hour log. Commit small and often under your own identity. One huge commit at the end, or commits made on someone else's account, will not show your real contribution. If someone is blocked or behind, say so at standup and rebalance early.
 - **AI use:** log it the same day in AI_Usage_Log.md. Keep the design decisions, algorithms and analysis your own.
 - **Scope rule:** M1 to M4 and the core of M5 (parser, per-trip CO2, personal totals) are mandatory. If time is short, simplify in this order: leaderboards, the staff aggregate view, then advanced clustering. Keep every FR present in a simpler form so the three-FRs-per-module count still holds.
