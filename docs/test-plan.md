@@ -2,7 +2,7 @@
 
 Owner: Member 6 (tests), Member 1 (coordination). Status: DRAFT by Member 1 for Member 6 to review and own. Results go in `evidence/test-results.md`, bugs in `BUGS.md`, user test sessions in `evidence/user-tests/`.
 
-Feature freeze: **Sun 13 Dec** (bug fixes only after). Test results complete: **Wed 16 Dec**.
+Feature freeze: **Sun 20 Dec** (bug fixes only after). Test results complete: **Wed 23 Dec**.
 
 ## 1. Strategy
 
@@ -87,10 +87,11 @@ State the measurement setup (devices, network, project tier) in the results. The
 
 | Date | Work |
 |---|---|
-| Fri 11 to Sun 13 Dec | Merge open pull requests, apply migrations, first two-phone run of every FR, record functional results |
-| Mon 14 to Wed 16 Dec | NFR1 and NFR2 runs, user tests, AI evaluation, fix High bugs |
-| Wed 16 Dec | `evidence/test-results.md` complete |
-| Thu 17 Dec | Retest fixed bugs, then record the video |
+| Fri 11 to Sun 13 Dec | Merge open pull requests, apply migrations, first two-phone run of every FR, record the first functional results |
+| Mon 14 to Sun 20 Dec | User test sessions start, fix bugs. **Feature freeze Sun 20 Dec** |
+| Mon 21 to Wed 23 Dec | NFR1 and NFR2 runs on the frozen build, AI evaluation, finish user tests, fix High bugs |
+| Wed 23 Dec | `evidence/test-results.md` complete |
+| Thu 24 Dec | Retest fixed bugs, then record the video |
 
 ## 8. Reporting
 

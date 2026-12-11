@@ -8,7 +8,7 @@ SDG 13, Target 13.3: improve education, awareness-raising and institutional capa
 
 | Stakeholder | Interest in UMPooling | Influence | How we engage | Status |
 |---|---|---|---|---|
-| Student commuters (passengers) | Cheaper, more reliable trips to campus; safe rides with verified people | High (they decide adoption) | Survey (n = 30), user tests (8 to 10), testimonials | Survey done. User tests scheduled 14 to 16 Dec |
+| Student commuters (passengers) | Cheaper, more reliable trips to campus; safe rides with verified people | High (they decide adoption) | Survey (n = 30), user tests (8 to 10), testimonials | Survey done. User tests scheduled 14 to 23 Dec |
 | Student and staff drivers | Share fuel cost, fill empty seats, not run a commercial service | High | User tests with drivers, cost-cap feedback | [confirm how many driver testers] |
 | Academic and administrative staff | Reliable commute, parking pressure, same app with `@um.edu.my` | Medium | Include at least one staff account in user tests | [confirm] |
 | UM Sustainability Centre | Awareness and measurable campus climate action (SDG 13.3) | High for the SDG link and credibility | Email with concept summary, emission-factor question, prototype review | Email drafted in `evidence/um-unit/outreach-drafts.md`. [confirm sent date and reply] |

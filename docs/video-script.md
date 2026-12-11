@@ -2,7 +2,7 @@
 
 Owner: Member 1 (script and schedule), Member 3 (recording and editing). Status: DRAFT by Member 1. Every member reviews their own segment and replaces the notes with their own words.
 
-Brief: 10 to 15 minutes, worth 10% of the course. Internal deadline: **Sun 20 Dec** (final cut ready). Submission: **12pm Sun 3 Jan 2027**. Target length 14:00, hard limit 15:00.
+Brief: 10 to 15 minutes, worth 10% of the course. Internal deadline: **Sun 27 Dec** (final cut ready). Submission: **12pm Sun 3 Jan 2027**. Target length 14:00, hard limit 15:00.
 
 ## 1. Timeline (14:00)
 
@@ -34,7 +34,7 @@ Aina lives at Tiara Damansara, studies at FSKTM, and has an 8:30 class. Hafiz, a
 
 ## 3. Before recording
 
-- [ ] Feature freeze reached (Sun 13 Dec). High bugs closed. CI green on `main`.
+- [ ] Feature freeze reached (Sun 20 Dec). High bugs closed. CI green on `main`.
 - [ ] A release or debug build installed on two real phones, same build.
 - [ ] Migrations 1 to 15 applied, `swift-worker` deployed, push working on both phones.
 - [ ] Test accounts: passenger, driver, staff analyst (for the staff view). Passenger and driver have profiles and an emergency contact saved.
@@ -48,18 +48,18 @@ Aina lives at Tiara Damansara, studies at FSKTM, and has an 8:30 class. Hafiz, a
 
 | Date | Work |
 |---|---|
-| Mon 14 Dec | Script reviewed by all members. Segment owners write their narration |
-| Tue 15 Dec | Slide deck and architecture diagram done (Member 3 and Member 2) |
-| Wed 16 Dec | Test results final (Member 6). Stakeholder results final (Member 1) |
-| Thu 17 Dec | Record all demo scenes in one session, two phones, scripted order |
-| Fri 18 Dec | Record voice-over and talking segments, retake bad takes |
-| Sat 19 Dec | Edit: cut, subtitles, titles, audio level, music low or none |
-| Sun 20 Dec | Final review by all members, export, upload a copy to shared storage. Ready |
+| Mon 14 to Fri 18 Dec | Script reviewed by all members. Segment owners write and rehearse their narration |
+| Mon 21 Dec | Slide deck and architecture diagram done (Member 3 and Member 2) |
+| Wed 23 Dec | Test results final (Member 6). Stakeholder results final (Member 1) |
+| Thu 24 Dec | Record all demo scenes in one session, two phones, scripted order |
+| Fri 25 Dec | Record voice-over and talking segments, retake bad takes |
+| Sat 26 Dec | Edit: cut, subtitles, titles, audio level, music low or none |
+| Sun 27 Dec | Final review by all members, export, upload a copy to shared storage. Ready |
 | Sun 3 Jan, before 12pm | Submit the video (group leader). Check it plays from the submission page |
 
 ## 5. File and quality
 
-- MP4 (H.264, AAC), 1080p if the file size allows, English narration with English subtitles. Check the file-size limit and the upload place [confirm with lecturer or Spectrum before 20 Dec].
+- MP4 (H.264, AAC), 1080p if the file size allows, English narration with English subtitles. Check the file-size limit and the upload place [confirm with lecturer or Spectrum before 27 Dec].
 - Length between 10:00 and 15:00. Mono or stereo audio at a steady level. Subtitles checked for spelling.
 - No personal data on screen (emails, matric numbers, phone numbers, API keys). Blur if unavoidable.
 

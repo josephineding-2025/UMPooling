@@ -43,10 +43,10 @@ One line per requirement. The owner ticks the box in the commit that finishes it
 - [ ] Design review, Sun 8 Nov
 - [ ] Sprint 1 demo, Sun 22 Nov
 - [ ] Sprint 2 demo, Sun 6 Dec
-- [ ] Feature freeze, Sun 13 Dec (bug fixes only after this date)
-- [ ] Test report, functional results, Sun 13 Dec
-- [ ] Test report final (NFR tests, user tests, AI evaluation), Wed 16 Dec
-- [ ] Video final cut ready (internal deadline, two weeks early), Sun 20 Dec
-- [ ] Report final and formatted (internal deadline, two weeks early), Sun 27 Dec
+- [ ] First full functional test pass on real phones, Sun 13 Dec
+- [ ] Feature freeze, Sun 20 Dec (bug fixes only after this date)
+- [ ] Test report final (functional, NFR tests, user tests, AI evaluation), Wed 23 Dec
+- [ ] Video final cut ready (internal deadline, one week early), Sun 27 Dec
+- [ ] Report final and formatted (internal deadline, one week early), Sun 3 Jan
 - [ ] Video submitted, 12pm Sun 3 Jan
 - [ ] Report submitted, 12pm Sun 10 Jan

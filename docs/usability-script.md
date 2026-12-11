@@ -1,6 +1,6 @@
 # Usability test script
 
-Owner: Member 3 (with Member 1). Status: DRAFT by Member 1. Target: 8 to 10 UM users, sessions between Mon 14 and Wed 16 Dec. Record each session in `evidence/user-tests/`.
+Owner: Member 3 (with Member 1). Status: DRAFT by Member 1. Target: 8 to 10 UM users, sessions between Mon 14 and Wed 23 Dec. Record each session in `evidence/user-tests/`.
 
 ## 1. Aims
 

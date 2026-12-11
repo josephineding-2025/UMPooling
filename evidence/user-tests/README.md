@@ -1,6 +1,6 @@
 # User tests
 
-Script and tasks: `docs/usability-script.md`. Target: 8 to 10 sessions, Mon 14 to Wed 16 Dec 2026. **Rules for this folder: participants are P01, P02 and so on. No names, emails, student IDs or phone numbers, ever. This repository is public.**
+Script and tasks: `docs/usability-script.md`. Target: 8 to 10 sessions, Mon 14 to Wed 23 Dec 2026. **Rules for this folder: participants are P01, P02 and so on. No names, emails, student IDs or phone numbers, ever. This repository is public.**
 
 ## Session log
 
