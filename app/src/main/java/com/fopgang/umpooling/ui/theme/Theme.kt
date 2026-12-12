@@ -32,8 +32,8 @@ fun UMPoolingTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composa
             colorScheme = if (darkTheme) DarkColors else LightColors, typography = Typography,
             shapes = Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(22.dp), large = RoundedCornerShape(28.dp)),
             content = {
-                if (darkTheme) CompositionLocalProvider(LocalContentColor provides DarkColors.onBackground, content = content)
-                else content()
+                val contentColor = if (darkTheme) DarkColors.onBackground else LocalContentColor.current
+                CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
             }
         )
     }

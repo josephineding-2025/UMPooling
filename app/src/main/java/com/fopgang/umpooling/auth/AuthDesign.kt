@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -135,7 +136,8 @@ internal fun AuthInput(label: String, value: String, onChange: (String) -> Unit,
     val dark = LocalBrandPalette.current.dark
     var visible by rememberSaveable { mutableStateOf(false) }
     Column {
-        Text(label, Modifier.padding(start = 6.dp), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+        Text(label, Modifier.padding(start = 6.dp).clearAndSetSemantics {},
+            fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(7.dp))
         Surface(Modifier.fillMaxWidth().darkBrandGlass(CircleShape), shape = CircleShape,
             color = if (dark) Color.Transparent else Color(0xFFFFF7F3).brandSurface,
@@ -151,8 +153,9 @@ internal fun AuthInput(label: String, value: String, onChange: (String) -> Unit,
                         if (value.isEmpty()) Text(hint, fontSize = 16.sp, color = PoolDesign.Placeholder.brandInk)
                         inner()
                     })
-                if (password && showEye) IconButton({ visible = !visible }, Modifier.size(25.dp)) {
-                    FigmaIcon(R.drawable.login_frame3, Modifier.size(19.dp), stringResource(R.string.password))
+                if (password && showEye) IconButton({ visible = !visible }, Modifier.size(48.dp)) {
+                    val actionLabel = if (visible) R.string.hide_password else R.string.show_password
+                    FigmaIcon(R.drawable.login_frame3, Modifier.size(19.dp), stringResource(actionLabel))
                 }
             }
         }

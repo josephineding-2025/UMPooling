@@ -17,6 +17,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -101,7 +106,7 @@ fun ProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box {
-                        ProfileAvatar(name)
+                        ProfileAvatar(name, Modifier.clearAndSetSemantics {})
 
                         Surface(
                             Modifier.align(Alignment.BottomEnd),
@@ -121,6 +126,7 @@ fun ProfileScreen(
                     Text(
                         name?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.profile_name_unset),
+                        modifier = Modifier.semantics { heading() },
                         fontSize = 24.sp,
                         lineHeight = 28.sp,
                         fontWeight = FontWeight.Bold,
@@ -279,14 +285,18 @@ fun ProfileScreen(
                             stringResource(R.string.notifications),
                             Modifier
                                 .weight(1f)
-                                .clickable { navigate("notification_settings") }
+                                .heightIn(min = 48.dp)
+                                .clickable(role = Role.Button) { navigate("notification_settings") }
                                 .padding(12.dp),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
 
+                        val pushNotificationsLabel = stringResource(R.string.four_push)
                         Switch(
                             checked = notifications,
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .semantics { contentDescription = pushNotificationsLabel },
                             onCheckedChange = onNotificationsChange,
                             enabled = notificationsEditable,
                             colors = SwitchDefaults.colors(
@@ -392,7 +402,7 @@ internal fun roleLabel(role: String?): Int = when (role) {
 
 @Composable
 private fun ProfileStat(value: String, label: Int, modifier: Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold)
         Text(
             stringResource(label),
@@ -414,7 +424,8 @@ private fun ProfileRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = click)
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = click)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)

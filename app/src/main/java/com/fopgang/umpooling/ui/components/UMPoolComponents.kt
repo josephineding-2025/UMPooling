@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -113,7 +115,7 @@ fun ScreenHeader(title: String, back: () -> Unit, modifier: Modifier = Modifier,
         Surface(shape = CircleShape, color = Color.White.copy(alpha = .75f).brandSurface, shadowElevation = 5.dp) {
             IconButton(back) { FigmaIcon(R.drawable.login_frame, description = stringResource(R.string.back)) }
         }
-        Text(title, Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.titleMedium)
+        Text(title, Modifier.weight(1f).padding(horizontal = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         trailing?.invoke()
     }
 }

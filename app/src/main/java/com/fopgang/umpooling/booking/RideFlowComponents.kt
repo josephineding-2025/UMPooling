@@ -19,6 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -65,7 +69,7 @@ internal fun RideHeader(title: String, back: () -> Unit, centered: Boolean = fal
         Surface(modifier = Modifier.darkBrandGlass(CircleShape), shape = CircleShape, color = if (LocalBrandPalette.current.dark) Color.Transparent else Color.White.copy(alpha = .85f), border = if (LocalBrandPalette.current.dark) null else BorderStroke(1.dp, Color(0xFFF5D7CA))) {
             IconButton(back, Modifier.size(48.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = RideInk.brandInk) }
         }
-        Text(title, Modifier.weight(1f), textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start, fontSize = if (centered) 20.sp else 23.sp, fontWeight = FontWeight.ExtraBold)
+        Text(title, Modifier.weight(1f).semantics { heading() }, textAlign = if (centered) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start, fontSize = if (centered) 20.sp else 23.sp, fontWeight = FontWeight.ExtraBold)
         if (centered) Surface(shape = CircleShape, color = Color.White.copy(alpha = .85f)) { IconButton({}) { Text("•••", fontSize = 20.sp) } }
     }
 }
@@ -76,7 +80,7 @@ internal fun RideAction(label: String, modifier: Modifier = Modifier, enabled: B
     if (dark && enabled) {
         Surface(
             onClick = action,
-            modifier = buttonSize.darkBrandAction(CircleShape),
+            modifier = buttonSize.darkBrandAction(CircleShape).semantics { role = Role.Button },
             shape = CircleShape,
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onPrimary

@@ -25,7 +25,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -69,12 +73,12 @@ fun WelcomeScreen(navigate: (String) -> Unit) {
                                 shape = CircleShape, color = if (index == 0) Color(0xFFFFE2D6) else Color(0xFFF18F75),
                                 border = BorderStroke(2.dp, Color.White)) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(initials, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(initials, Modifier.clearAndSetSemantics {}, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                     }
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                         Text(stringResource(R.string.welcome_route), color = Color.White, fontSize = 15.sp,
                             lineHeight = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp)
                         Text(stringResource(R.string.welcome_meta), color = Color.White, fontSize = 13.sp, lineHeight = 16.sp)
@@ -106,18 +110,20 @@ fun WelcomeScreen(navigate: (String) -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Text(stringResource(R.string.welcome_title).replace("lighten the campus.", "lighten\nthe campus."), fontSize = 29.sp, lineHeight = 34.sp,
+                Text(stringResource(R.string.welcome_title).replace("lighten the campus.", "lighten\nthe campus."),
+                    Modifier.semantics { heading() }, fontSize = 29.sp, lineHeight = 34.sp,
                     fontWeight = FontWeight.ExtraBold, letterSpacing = (-.5).sp)
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.welcome_body), fontSize = 16.sp, lineHeight = 22.sp, color = AuthMuted.brandInk)
                 Spacer(Modifier.height(26.dp))
                 if (dark) AuthAction(stringResource(R.string.get_started)) { navigate("register") }
-                else Surface(onClick = { navigate("register") }, shape = CircleShape, color = Color.Transparent,
+                else Surface(onClick = { navigate("register") }, modifier = Modifier.semantics { role = Role.Button },
+                    shape = CircleShape, color = Color.Transparent,
                     shadowElevation = 12.dp, border = BorderStroke(1.dp, Color(0xFF887F78))) {
                     Box(Modifier.fillMaxWidth().height(56.dp).background(Brush.linearGradient(
                         listOf(Color(0xFF62564F), Color(0xFF27221F)))) , contentAlignment = Alignment.Center) {
                         Text(stringResource(R.string.get_started), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("›››", Modifier.align(Alignment.CenterEnd).padding(end = 17.dp),
+                        Text("›››", Modifier.align(Alignment.CenterEnd).padding(end = 17.dp).clearAndSetSemantics {},
                             color = Color.White, fontSize = 25.sp, letterSpacing = 1.sp)
                     }
                 }
@@ -161,6 +167,7 @@ fun AuthScreen(register: Boolean, navigate: (String) -> Unit, back: () -> Unit, 
         }
         Spacer(Modifier.height(28.dp))
         Text(stringResource(if (register) R.string.create_account else R.string.welcome_back),
+            Modifier.semantics { heading() },
             fontSize = if (register) 29.sp else 31.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.8).sp)
         Spacer(Modifier.height(6.dp))
         Text(stringResource(if (register) R.string.register_body else R.string.login_body),
