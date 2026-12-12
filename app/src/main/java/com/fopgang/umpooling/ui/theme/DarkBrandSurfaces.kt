@@ -18,23 +18,31 @@ internal fun Modifier.darkBrandBackdrop(): Modifier {
     if (!LocalBrandPalette.current.dark) return this
     val colors = MaterialTheme.colorScheme
     return drawWithCache {
-        val top = Brush.radialGradient(
-            listOf(colors.primary.copy(alpha = .19f), Color.Transparent),
-            Offset(0f, 0f), radius = (size.width * .75f).coerceAtLeast(1f),
+        val span = size.maxDimension.coerceAtLeast(1f)
+        val upper = Brush.radialGradient(
+            listOf(colors.secondary.copy(alpha = .23f), Color.Transparent),
+            Offset(size.width * .27f, size.height * .12f), radius = span * .39f,
         )
         val side = Brush.radialGradient(
-            listOf(colors.primary.copy(alpha = .22f), Color.Transparent),
-            Offset(size.width, size.height * .32f), radius = (size.width * .68f).coerceAtLeast(1f),
+            listOf(colors.primary.copy(alpha = .39f), Color.Transparent),
+            Offset(size.width * 1.03f, size.height * .41f), radius = span * .40f,
         )
         val lower = Brush.radialGradient(
-            listOf(colors.tertiary.copy(alpha = .12f), Color.Transparent),
-            Offset(0f, size.height * .8f), radius = (size.width * .72f).coerceAtLeast(1f),
+            listOf(colors.tertiary.copy(alpha = .20f), Color.Transparent),
+            Offset(size.width * .15f, size.height * .85f), radius = span * .37f,
+        )
+        val shade = Brush.verticalGradient(
+            0f to colors.background.copy(alpha = .55f),
+            .25f to Color.Transparent,
+            .75f to Color.Transparent,
+            1f to colors.background.copy(alpha = .45f),
         )
         onDrawBehind {
             drawRect(colors.background)
-            drawRect(top)
+            drawRect(upper)
             drawRect(side)
             drawRect(lower)
+            drawRect(shade)
         }
     }
 }
@@ -43,22 +51,22 @@ internal fun Modifier.darkBrandBackdrop(): Modifier {
 internal fun Modifier.darkBrandGlass(shape: Shape, highlighted: Boolean = false, outlined: Boolean = true): Modifier {
     if (!LocalBrandPalette.current.dark) return this
     val colors = MaterialTheme.colorScheme
-    val warmth = if (highlighted) .14f else .05f
+    val warmth = if (highlighted) .23f else .14f
     val fill = background(
         Brush.linearGradient(listOf(
-            lerp(colors.surfaceVariant, colors.primary, warmth),
-            colors.surface,
-            lerp(colors.surfaceVariant, colors.primary, warmth * .7f),
+            lerp(colors.surfaceVariant, colors.onSurface, warmth).copy(alpha = .84f),
+            colors.surface.copy(alpha = .86f),
+            lerp(colors.surfaceVariant, colors.primary, warmth).copy(alpha = .82f),
         )),
         shape,
     )
     if (!outlined) return fill
     return fill.border(
-        1.dp,
+        if (highlighted) 1.25.dp else 1.dp,
         Brush.linearGradient(listOf(
-            colors.primary.copy(alpha = if (highlighted) .65f else .37f),
-            colors.outline.copy(alpha = .21f),
-            colors.primary.copy(alpha = if (highlighted) .5f else .26f),
+            colors.onSurface.copy(alpha = if (highlighted) .82f else .42f),
+            colors.outline.copy(alpha = if (highlighted) .48f else .32f),
+            colors.primary.copy(alpha = if (highlighted) .82f else .46f),
         )),
         shape,
     )
@@ -68,6 +76,12 @@ internal fun Modifier.darkBrandGlass(shape: Shape, highlighted: Boolean = false,
 internal fun Modifier.darkBrandAction(shape: Shape): Modifier {
     if (!LocalBrandPalette.current.dark) return this
     val colors = MaterialTheme.colorScheme
-    return background(Brush.linearGradient(listOf(colors.tertiary, colors.primary)), shape)
-        .border(1.dp, colors.onSurface.copy(alpha = .24f), shape)
+    return background(
+        Brush.linearGradient(listOf(colors.tertiary, colors.primary, colors.secondary)),
+        shape,
+    ).border(
+        1.dp,
+        Brush.linearGradient(listOf(colors.onSurface.copy(alpha = .84f), colors.primary, colors.tertiary)),
+        shape,
+    )
 }
