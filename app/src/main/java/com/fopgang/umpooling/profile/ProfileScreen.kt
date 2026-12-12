@@ -51,22 +51,24 @@ fun ProfileScreen(
     email: String? = null,
     notificationsEditable: Boolean = true
 ) {
+    val dark = LocalBrandPalette.current.dark
+    val statsDivider = if (dark) MaterialTheme.colorScheme.primary.copy(alpha = .45f) else Color(0xFFF4CBBB)
     CompositionLocalProvider(
         LocalTextStyle provides TextStyle(
             fontFamily = FontFamily.SansSerif,
-            color = Ink
+            color = Ink.brandInk
         ),
         LocalMinimumInteractiveComponentSize provides 0.dp
     ) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFCEAE2))
+                .background(Color(0xFFFCEAE2).brandSurface).darkBrandBackdrop()
         ) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .drawWithCache {
+                    .lightBrandGlow {
                         val base = Brush.verticalGradient(
                             0f to Color(0xFFFF9E9B),
                             .28f to Color(0xFFFF8D89),
@@ -132,7 +134,7 @@ fun ProfileScreen(
                         verifiedBadge(email)?.let { badge ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = Color.White.copy(alpha = .2f),
+                                color = Color.White.copy(alpha = .2f).brandSurface,
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = .6f))
                             ) {
                                 Text(
@@ -204,20 +206,21 @@ fun ProfileScreen(
                     Modifier.fillMaxWidth(),
                     containerColor = Color(0xFFFFF8F5),
                     opacity = .85f,
-                    radius = 30.dp
+                    radius = 30.dp,
+                    highlighted = true
                 ) {
                     Row(
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().padding(top = if (dark) 10.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ProfileStat(rides ?: impact.tripsText, R.string.rides, Modifier.weight(1f))
-                        VerticalDivider(Modifier.height(34.dp), color = Color(0xFFF4CBBB))
+                        VerticalDivider(Modifier.height(34.dp), color = statsDivider)
                         ProfileStat(rating ?: impact.ratingText, R.string.rating, Modifier.weight(1f))
-                        VerticalDivider(Modifier.height(34.dp), color = Color(0xFFF4CBBB))
+                        VerticalDivider(Modifier.height(34.dp), color = statsDivider)
                         ProfileStat(co2 ?: impact.co2Text, R.string.co2_saved, Modifier.weight(1f))
                     }
 
-                    HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Color(0xFFF4CBBB))
+                    HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = statsDivider)
 
                     Text(
                         tierProgressText(impact),
@@ -228,7 +231,7 @@ fun ProfileScreen(
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Muted,
+                        color = Muted.brandInk,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -246,7 +249,7 @@ fun ProfileScreen(
                     ProfileRow(R.drawable.profile_frame4, R.string.ride_history) { navigate("ticket") }
                 }
 
-                // Notifications and logout
+                // Settings and logout
                 GlassCard(
                     Modifier
                         .fillMaxWidth()
@@ -292,6 +295,10 @@ fun ProfileScreen(
                                 checkedBorderColor = Color.Transparent
                             )
                         )
+                    }
+
+                    ProfileRow(R.drawable.profile_display, R.string.interface_and_display) {
+                        navigate("interface_display")
                     }
 
                     ProfileRow(
@@ -392,7 +399,7 @@ private fun ProfileStat(value: String, label: Int, modifier: Modifier) {
             fontSize = 12.sp,
             lineHeight = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = Muted
+            color = Muted.brandInk
         )
     }
 }
@@ -435,7 +442,7 @@ private fun ProfileRow(
             fontSize = 16.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = if (label == R.string.logout) Color(0xFFA83E2A) else Ink
+            color = if (label == R.string.logout) Color(0xFFA83E2A).brandInk else Ink.brandInk
         )
 
         if (showArrow) {
@@ -448,6 +455,7 @@ private fun ProfileRow(
 }
 
 @Preview(widthDp = 390, heightDp = 844)
+@Preview(name = "Profile dark", widthDp = 390, heightDp = 844, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun ProfilePreview() {
     UMPoolingTheme {

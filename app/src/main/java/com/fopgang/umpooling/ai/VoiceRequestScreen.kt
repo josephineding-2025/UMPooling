@@ -1,5 +1,9 @@
 package com.fopgang.umpooling.ai
 
+import com.fopgang.umpooling.ui.theme.brandSurface
+import com.fopgang.umpooling.ui.theme.brandInk
+import com.fopgang.umpooling.ui.theme.lightBrandGlow
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -246,7 +250,7 @@ fun VoiceRequestScreen(
                     Box(
                         Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 4.dp)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(Brush.linearGradient(listOf(Color(0x77FFF5E7), Color(0x55FFC1B5))))
+                            .background(Brush.linearGradient(listOf(Color(0x77FFF5E7).brandSurface, Color(0x55FFC1B5).brandSurface)))
                             .drawWithCache {
                                 val edge = Brush.radialGradient(
                                     listOf(Color.Transparent, Color.White.copy(alpha = .35f)),
@@ -311,7 +315,7 @@ fun VoiceRequestScreen(
                             val value = stringResource(text)
                             Surface(
                                 onClick = { if (!holding && !awaitingSpeech && !isParsing) request = value.trim('“', '”') },
-                                shape = CircleShape, color = Color.White.copy(alpha = .65f)
+                                shape = CircleShape, color = Color.White.copy(alpha = .65f).brandSurface
                             ) {
                                 Row(
                                     Modifier.fillMaxWidth().heightIn(min = 50.dp)
@@ -321,7 +325,7 @@ fun VoiceRequestScreen(
                                 ) {
                                     FigmaIcon(icon, Modifier.size(28.dp))
                                     Text(value, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 17.sp,
-                                        letterSpacing = (-.25).sp, color = Color(0xFF292929))
+                                        letterSpacing = (-.25).sp, color = Color(0xFF292929).brandInk)
                                 }
                             }
                         }
@@ -369,7 +373,7 @@ fun VoiceRequestScreen(
                 TextButton({onManual(request)}, Modifier.align(Alignment.CenterHorizontally).height(30.dp),
                     contentPadding = PaddingValues(0.dp)) {
                     Text(stringResource(R.string.fill_manually), fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold, color = Color(0xFF6F6D66))
+                        fontWeight = FontWeight.Bold, color = Color(0xFF6F6D66).brandInk)
                 }
                 Spacer(Modifier.height(4.dp))
             }
@@ -379,7 +383,7 @@ fun VoiceRequestScreen(
 
 @Composable
 private fun VoiceBackdrop() {
-    Box(Modifier.fillMaxSize().background(Color(0xFFC7B0AC)).drawWithCache {
+    Box(Modifier.fillMaxSize().background(Color(0xFFC7B0AC).brandSurface).lightBrandGlow {
         val rose = Brush.radialGradient(listOf(Color(0xFF8B4056), Color.Transparent),
             Offset(size.width * .72f, size.height * .26f), size.width * .8f)
         val peach = Brush.radialGradient(listOf(Color(0xFFFFA77D), Color.Transparent),
