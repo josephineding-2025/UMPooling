@@ -103,19 +103,69 @@ fun LiveTripsScreen(
      if(offer==null) Text("Trip context unavailable. Refresh or return to My Trips.")
      else {
       Glass {
-       Text("${offer.originZone ?: "Pickup"} → ${offer.destinationZone ?: "Destination"}")
+       Text("${offer.originZone ?: "Pickup"} â†’ ${offer.destinationZone ?: "Destination"}")
        Text("Departure: ${offer.departureTime}")
        Text("Status: ${trip?.status ?: booking?.status ?: offer.status}")
        booking?.let {
         if (it.costSnapshot==null) Text(stringResource(R.string.booking_snapshot_missing))
         else Text(stringResource(R.string.booking_snapshot_total,it.costSnapshot))
         Text("Booking: ${it.reference ?: it.id}")
-       }
-       trip?.let {
-        Text("Trip: ${it.id}");Text("Vehicle: ${it.plate ?: "Not available"}")
-        if (it.status=="completed" && it.distanceKm!=null && it.passengerCount!=null && it.co2SavedKg!=null)
-         Text(stringResource(R.string.booking_completed_impact,it.distanceKm,it.passengerCount,it.co2SavedKg))
-       }
+}
+trip?.let { record ->
+    HorizontalDivider()
+
+    Text(
+        text = "Trip Record",
+        style = MaterialTheme.typography.titleMedium
+    )
+
+    Text("Trip ID: ${record.id}")
+    Text("Vehicle registration: ${record.plate ?: "Not available"}")
+
+    Text("Origin zone: ${record.originZone ?: "Not recorded"}")
+    Text("Destination zone: ${record.destinationZone ?: "Not recorded"}")
+
+    Text("Driver ID: ${record.driverId}")
+
+    val passengerIds = data.bookings
+        .filter { it.tripId == record.id && it.status in setOf(
+            "confirmed", "completed", "no_show"
+        ) }
+        .map { it.passengerId }
+        .distinct()
+
+    if (passengerIds.isEmpty()) {
+        Text("Passenger IDs: Not available")
+    } else {
+        Text("Passenger IDs:")
+        passengerIds.forEach { passengerId ->
+            Text(passengerId)
+        }
+    }
+
+    Text("Start time: ${record.startTime ?: "Not recorded"}")
+    Text("End time: ${record.endTime ?: "Not yet ended"}")
+
+    Text("Status: ${record.status}")
+
+    if (
+        record.status == "completed" &&
+        record.distanceKm != null &&
+        record.passengerCount != null &&
+        record.co2SavedKg != null
+    ) {
+        HorizontalDivider()
+
+        Text(
+            stringResource(
+                R.string.booking_completed_impact,
+                record.distanceKm,
+                record.passengerCount,
+                record.co2SavedKg
+            )
+        )
+    }
+}
       }
       permittedActions(owner,offer,booking,trip).forEach {action->
        RideAction(when(action){TripAction.START->"Start trip";TripAction.CONFIRM_END->"Confirm trip ended";TripAction.COMPLETE->"Finalize completed trip";TripAction.CANCEL->"Cancel active trip"},

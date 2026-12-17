@@ -34,15 +34,43 @@ import java.util.UUID
  @SerialName("destination_zone_snapshot") val destinationSnapshot:String?=null,
  @SerialName("departure_time_snapshot") val departureSnapshot:String?=null,
 )
-@Serializable data class TripRecord(
- @SerialName("trip_id") val id:String,
- @SerialName("trip_offer_id") val offerId:String,
- @SerialName("driver_id") val driverId:String,
- val status:String,
- @SerialName("vehicle_plate_snapshot") val plate:String?=null,
- @SerialName("distance_km") val distanceKm:Double?=null,
- @SerialName("confirmed_passenger_count") val passengerCount:Int?=null,
- @SerialName("co2_saved_kg") val co2SavedKg:Double?=null,
+
+@Serializable
+data class TripRecord(
+    @SerialName("trip_id")
+    val id: String,
+
+    @SerialName("trip_offer_id")
+    val offerId: String,
+
+    @SerialName("driver_id")
+    val driverId: String,
+
+    val status: String,
+
+    @SerialName("vehicle_plate_snapshot")
+    val plate: String? = null,
+
+    @SerialName("origin_zone")
+    val originZone: String? = null,
+
+    @SerialName("destination_zone")
+    val destinationZone: String? = null,
+
+    @SerialName("start_time")
+    val startTime: String? = null,
+
+    @SerialName("end_time")
+    val endTime: String? = null,
+
+    @SerialName("distance_km")
+    val distanceKm: Double? = null,
+
+    @SerialName("confirmed_passenger_count")
+    val passengerCount: Int? = null,
+
+    @SerialName("co2_saved_kg")
+    val co2SavedKg: Double? = null,
 )
 data class CoordinationData(val bookings:List<BookingRecord>,val offers:List<TripOffer>,val trips:List<TripRecord>)
 enum class ConversationKind(val column:String) { BOOKING("booking_id"), TRIP("trip_id") }

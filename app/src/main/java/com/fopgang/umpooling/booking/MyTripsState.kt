@@ -26,30 +26,89 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
         val offer=offers.firstOrNull {it.tripOfferId==booking.offerId}
         val trip=trips.firstOrNull {it.id==booking.tripId}
         val state=status(booking.status,trip?.status,offer?.status)
-        MyTripItem(
-            id="booking/"+booking.id,status=state,
-            origin=offer?.originZone,destination=offer?.destinationZone,
-            departure=offer?.departureTime?.let { tripDeparture(it, locale) }.orEmpty(),reference=booking.id.take(8).uppercase(),
-            vehicle=trip?.plate.orEmpty(),seats=booking.seats,costPerSeat=offer?.costPerSeat,
-            statusLabelRes=if(state==MyTripStatus.Pending) R.string.trips_pending_booking else null,
-            detailRoute="confirmed_ticket/"+booking.id,
-            chatRoute=if(trip!=null) "chat/trip/"+trip.id else "chat/booking/"+booking.id,
-            sosRoute=trip?.takeIf {state==MyTripStatus.Active}?.let {"sos_trip/"+it.id},
-        )
+MyTripItem(
+    id = "booking/" + booking.id,
+    status = state,
+
+    origin = trip?.originZone
+        ?: booking.originSnapshot
+        ?: offer?.originZone,
+
+    destination = trip?.destinationZone
+        ?: booking.destinationSnapshot
+        ?: offer?.destinationZone,
+
+    departure = (
+        booking.departureSnapshot ?: offer?.departureTime
+    )?.let { tripDeparture(it, locale) }.orEmpty(),
+
+    reference = booking.reference
+        ?: booking.id.take(8).uppercase(),
+
+    vehicle = trip?.plate.orEmpty(),
+    seats = booking.seats,
+
+    costPerSeat = booking.costSnapshot ?: offer?.costPerSeat,
+
+    statusLabelRes = if (state == MyTripStatus.Pending)
+        R.string.trips_pending_booking else null,
+
+    detailRoute = if (
+        state == MyTripStatus.Completed && trip != null
+    ) {
+        "trip/${trip.id}"
+    } else {
+        "confirmed_ticket/${booking.id}"
+    },
+
+    chatRoute = if (trip != null)
+        "chat/trip/${trip.id}"
+    else
+        "chat/booking/${booking.id}",
+
+    sosRoute = trip
+        ?.takeIf { state == MyTripStatus.Active }
+        ?.let { "sos_trip/${it.id}" },
+)
     }
     val driver=offers.filter {it.driverId==owner}.mapNotNull {offer->
         val id=offer.tripOfferId ?: return@mapNotNull null
         val trip=trips.firstOrNull {it.offerId==id}
         val state=status(null,trip?.status,offer.status)
-        MyTripItem(
-            id="offer/"+id,status=state,origin=offer.originZone,
-            destination=offer.destinationZone,
-            departure=tripDeparture(offer.departureTime, locale),reference=id.take(8).uppercase(),
-            vehicle=trip?.plate.orEmpty(),statusLabelRes=if(state==MyTripStatus.Pending) R.string.trips_your_offer else R.string.trips_your_trip,
-            availableSeats=offer.availableSeats,costPerSeat=offer.costPerSeat,
-            detailRoute="driver_offer/"+id,chatRoute=trip?.let {"chat/trip/"+it.id},
-            sosRoute=trip?.takeIf {state==MyTripStatus.Active}?.let {"sos_trip/"+it.id},
-        )
+MyTripItem(
+    id = "offer/" + id,
+    status = state,
+
+    origin = trip?.originZone ?: offer.originZone,
+    destination = trip?.destinationZone ?: offer.destinationZone,
+
+    departure = tripDeparture(offer.departureTime, locale),
+
+    reference = id.take(8).uppercase(),
+    vehicle = trip?.plate.orEmpty(),
+
+    statusLabelRes = if (state == MyTripStatus.Pending)
+        R.string.trips_your_offer
+    else
+        R.string.trips_your_trip,
+
+    availableSeats = offer.availableSeats,
+    costPerSeat = offer.costPerSeat,
+
+    detailRoute = if (
+        state == MyTripStatus.Completed && trip != null
+    ) {
+        "trip/${trip.id}"
+    } else {
+        "driver_offer/$id"
+    },
+
+    chatRoute = trip?.let { "chat/trip/${it.id}" },
+
+    sosRoute = trip
+        ?.takeIf { state == MyTripStatus.Active }
+        ?.let { "sos_trip/${it.id}" },
+)
     }
     return passenger+driver
 }
