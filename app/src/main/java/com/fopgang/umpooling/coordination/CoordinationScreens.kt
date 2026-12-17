@@ -133,18 +133,37 @@ trip?.let { record ->
         ) }
         .map { it.passengerId }
         .distinct()
+Text(
+    text = "Accessible passenger IDs",
+    style = MaterialTheme.typography.titleSmall
+)
 
-    if (passengerIds.isEmpty()) {
-        Text("Passenger IDs: Not available")
-    } else {
-        Text("Passenger IDs:")
-        passengerIds.forEach { passengerId ->
-            Text(passengerId)
-        }
+if (passengerIds.isEmpty()) {
+    Text("No authorised passenger records available.")
+} else {
+    passengerIds.forEach { passengerId ->
+        Text(passengerId)
     }
+}
 
-    Text("Start time: ${record.startTime ?: "Not recorded"}")
-    Text("End time: ${record.endTime ?: "Not yet ended"}")
+Text(
+    text = "Only passenger records you are authorised to view are shown.",
+    style = MaterialTheme.typography.bodySmall
+)
+
+
+Text("Start time (MYT): ${tripRecordTime(record.startTime)}")
+
+Text(
+    "End time (MYT): " +
+        if (record.endTime == null &&
+            record.status == "in_progress"
+        ) {
+            "Trip in progress"
+        } else {
+            tripRecordTime(record.endTime)
+        }
+)
 
     Text("Status: ${record.status}")
 

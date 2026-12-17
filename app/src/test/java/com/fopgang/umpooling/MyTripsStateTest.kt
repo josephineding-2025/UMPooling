@@ -179,4 +179,26 @@ class MyTripsStateTest {
         assertEquals("2026-12-10T08:00:00Z", record.startTime)
         assertEquals("2026-12-10T08:30:00Z", record.endTime)
     }
+    @Test
+    fun tripRecordTimeConvertsUtcToMalaysiaTime() {
+        val result = tripRecordTime(
+            "2026-12-10T08:00:00Z",
+            java.util.Locale.ENGLISH
+        )
+
+        assertEquals("10 Dec 2026, 4:00 PM", result)
+    }
+
+    @Test
+    fun missingTripTimeIsNotFabricated() {
+        assertEquals("Not recorded", tripRecordTime(null))
+    }
+
+    @Test
+    fun malformedTripTimeIsHandledSafely() {
+        assertEquals(
+            "Invalid timestamp",
+            tripRecordTime("not-a-timestamp")
+        )
+    }
 }
