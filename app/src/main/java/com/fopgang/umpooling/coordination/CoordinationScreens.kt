@@ -100,8 +100,70 @@ fun LiveTripsScreen(
       else tripId?.let { id -> data.bookings.firstOrNull { it.tripId == id && it.passengerId == owner } }
      val trip=data.trips.firstOrNull {it.id==(tripId ?: booking?.tripId) || (offerId!=null && it.offerId==offerId)}
      val offer=data.offers.firstOrNull {it.tripOfferId==(trip?.offerId ?: booking?.offerId ?: offerId)}
-     if(offer==null) Text("Trip context unavailable. Refresh or return to My Trips.")
-     else {
+if (offer == null) {
+    if (trip == null) {
+        Text("Trip not found or access denied.")
+    } else {
+        // FR4.1: A stored trip record remains readable
+        // even when its original offer is unavailable.
+        Glass {
+            Text(
+                "Trip Record",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            Text("Trip ID: ${trip.id}")
+            Text("Vehicle registration: ${trip.plate ?: "Not available"}")
+            Text("Origin zone: ${trip.originZone ?: "Not recorded"}")
+            Text("Destination zone: ${trip.destinationZone ?: "Not recorded"}")
+            Text("Driver ID: ${trip.driverId}")
+
+            val passengerIds = data.bookings
+                .filter {
+                    it.tripId == trip.id &&
+                        it.status in setOf("confirmed", "completed", "no_show")
+                }
+                .map { it.passengerId }
+                .distinct()
+
+            Text(
+                "Accessible passenger IDs",
+                style = MaterialTheme.typography.titleSmall
+            )
+
+            if (passengerIds.isEmpty()) {
+                Text("No authorised passenger records available.")
+            } else {
+                passengerIds.forEach { passengerId ->
+                    Text(passengerId)
+                }
+            }
+
+            Text(
+                "Only passenger records you are authorised to view are shown.",
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            Text("Start time (MYT): ${tripRecordTime(trip.startTime)}")
+
+            val endTimeLabel = if (
+                trip.endTime == null && trip.status == "in_progress"
+            ) {
+                "Trip in progress"
+            } else {
+                tripRecordTime(trip.endTime)
+            }
+
+            Text("End time (MYT): $endTimeLabel")
+            Text("Status: ${trip.status}")
+
+            Text(
+                "Trip offer unavailable. Showing stored trip details only.",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+} else {
       Glass {
        Text("${offer.originZone ?: "Pickup"} â†’ ${offer.destinationZone ?: "Destination"}")
        Text("Departure: ${offer.departureTime}")
