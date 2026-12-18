@@ -9,7 +9,7 @@ from pathlib import Path
 import os,subprocess
 ROOT=Path(__file__).resolve().parents[2]
 ENV={k:v for k,v in os.environ.items() if k not in ('DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS','DOCKER_TLS_VERIFY','DOCKER_CERT_PATH')}
-DOCKER=['docker','--host=unix:///var/run/docker.sock']
+DOCKER=['docker']
 PSQL=DOCKER+['exec','-i','umpooling-sprint2-test','psql','-U','postgres','-d','postgres','-v','ON_ERROR_STOP=1','-X']
 def sql(text,expected=None):
     result=subprocess.run(PSQL,input=text,text=True,capture_output=True,env=ENV)
