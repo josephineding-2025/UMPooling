@@ -13,6 +13,9 @@ class MyTripsStateTest {
     private val booking=BookingRecord("booking","offer","trip","passenger",2,"confirmed")
     private val trip=TripRecord("trip","offer","driver","in_progress","WXY 1234")
 
+    @Test fun driverDetailShowsCampusTimeNotUtc() {
+        assertEquals("Mon, 21 Dec 2026, 8:15 PM", tripDepartureFull("2026-12-21T12:15:00+00:00", java.util.Locale.US))
+    }
     @Test fun activeBookingKeepsTripAndChatContext() {
         val item=CoordinationData(listOf(booking),listOf(offer),listOf(trip)).myTripItems("passenger").single()
         assertEquals(MyTripStatus.Active,item.status)
@@ -191,14 +194,25 @@ class MyTripsStateTest {
 
     @Test
     fun missingTripTimeIsNotFabricated() {
-        assertEquals("Not recorded", tripRecordTime(null))
+        assertNull(tripRecordTime(null))
+        assertNull(tripRecordTime(" "))
     }
 
     @Test
     fun malformedTripTimeIsHandledSafely() {
-        assertEquals(
-            "Invalid timestamp",
-            tripRecordTime("not-a-timestamp")
+        assertNull(tripRecordTime("not-a-timestamp"))
+    }
+
+    // FR4.1: only recorded bookings on this trip are listed, each passenger once.
+    @Test
+    fun tripRecordListsRecordedPassengersOnce() {
+        val bookings = listOf(
+            booking.copy(id = "b1", passengerId = "p1", status = "completed"),
+            booking.copy(id = "b2", passengerId = "p1", status = "confirmed"),
+            booking.copy(id = "b3", passengerId = "p2", status = "no_show"),
+            booking.copy(id = "b4", passengerId = "p3", status = "cancelled"),
+            booking.copy(id = "b5", passengerId = "p4", tripId = "other-trip", status = "completed"),
         )
+        assertEquals(listOf("p1", "p2"), tripPassengerIds(trip, bookings))
     }
 }

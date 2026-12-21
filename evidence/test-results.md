@@ -1,8 +1,8 @@
-﻿# Test results
+# Test results
 
 Owner: Member 6. Test plan: `docs/test-plan.md`.
 
-This document records the testing status of UMPooling's functional and non-functional requirements. Results are updated only where tests have been executed and supported by observable evidence. Tests conducted in Demo Mode and isolated databases are distinguished from live Android-to-Supabase integration tests. Unexecuted or blocked tests remain identified accordingly.
+This document records the testing status of UMPooling's functional and non-functional requirements. Results are updated only where tests have been executed and supported by observable evidence. Tests conducted in Demo Mode and isolated databases are distinguished from live Android-to-Supabase integration tests. Unexecuted or blocked tests remain identified accordingly. Never write a result that was not observed.
 
 Supporting evidence is stored under `evidence/screenshots/` and `evidence/test-results/`.
 Build/commit under test: [record the actual tested commit]
@@ -25,7 +25,7 @@ Live Supabase migration status: Not verified
 | FR3.1 Contribution cap | Database test and device: higher value refused | NOT RUN | | | |
 | FR3.2 Reservation and completion | Database tests and device: no double booking, ticket, completion, CO2 once | NOT RUN | | | |
 | FR3.3 Chat | Device, two phones: real time, participants only | NOT RUN | | | |
-| FR4.1 Trip record | Database and device: participant sees it, outsider does not | Isolated SQL execution evidence available; result requires verification. Live trip-record retrieval blocked. | PARTIAL — live verification outstanding | Member 6, 19 Dec 2026 | `evidence/test-results/06_trip_record_access_test.txt` |
+| FR4.1 Trip record | Database and device: participant sees it, outsider does not | Isolated SQL execution evidence available; result requires verification. Live trip-record retrieval blocked. | PARTIAL — live verification outstanding | Member 6, 19 Dec 2026 | Test: `supabase/tests/06_trip_record_access_test.sql`. Run output not saved yet: save it as `evidence/test-results/06_trip_record_access_test.txt` (UTF-8) |
 | FR4.2 SOS | Device: 3 s hold, prepared message, cancel on release | TC4.2-01/02 Demo UI checks completed. Permission-denial and missing-WhatsApp preconditions verified. Live SOS handoff not verified. | PARTIAL — Demo UI only | Member 6, 19 Dec 2026 | `evidence/test-results/member6-detailed-tests.md` |
 | FR4.3 Ratings | `07_trip_rating_test.sql` and device: rate, repeat refused, trust rating updates | INT-01–05 isolated SQL suite passed with exit code 0. Live Android integration blocked. | PARTIAL — isolated database PASS | Member 6, 19 Dec 2026 | `evidence/test-results/INT-01-to-05-rating-tests.txt` |
 | FR5.1 Parser | Unit tests, device, and `evidence/ai-evaluation.md` | NOT RUN | | | |

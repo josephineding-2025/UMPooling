@@ -8,6 +8,11 @@ import com.fopgang.umpooling.data.CampusLocation
 import com.fopgang.umpooling.data.CampusLocationProvider
 import com.fopgang.umpooling.data.Haversine
 import com.fopgang.umpooling.data.TripOffer
+import com.fopgang.umpooling.booking.CAMPUS_ZONE
+import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 enum class FeedTimeWindow(val label: String, val labelRes: Int) {
@@ -49,49 +54,27 @@ data class EnrichedTripOffer(
 object FeedFilterEngine {
 
     private const val DEFAULT_CAMPUS_TRIP_KM = 5.0
-    private val ISO_TIME_REGEX = Regex("""T(\d{2}):(\d{2})""")
     private val PLAIN_TIME_REGEX = Regex("""^(\d{2}):(\d{2})""")
-    private val ISO_DATE_REGEX = Regex("""^(\d{4})-(\d{2})-(\d{2})""")
-
-    private val MONTH_NAMES = listOf(
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    )
+    private val TIME_FORMAT = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
+    private val DATE_FORMAT = DateTimeFormatter.ofPattern("d MMM", Locale.US)
 
     /**
-     * Extracts 24-hour clock hour [0..23] from ISO-8601 or HH:mm strings without API 26 dependencies.
+     * Supabase returns timestamptz in UTC (e.g. "...T11:15:00+00:00"), so the wall-clock digits
+     * in the string are not campus time. Convert to Asia/Kuala_Lumpur, as the booking screen does.
      */
-    fun extractHour24(timestamp: String): Int? {
-        val match = ISO_TIME_REGEX.find(timestamp) ?: PLAIN_TIME_REGEX.find(timestamp.trim())
-        return match?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..23 }
-    }
+    private fun campusTime(timestamp: String): ZonedDateTime? =
+        runCatching { OffsetDateTime.parse(timestamp.trim()).atZoneSameInstant(CAMPUS_ZONE) }.getOrNull()
 
-    /**
-     * Formats an ISO-8601 departure timestamp into a readable commuter label (e.g. "08:15 AM • 20 Nov").
-     */
+    /** 24-hour campus clock hour [0..23] from an ISO-8601 timestamp or a plain HH:mm string. */
+    fun extractHour24(timestamp: String): Int? =
+        campusTime(timestamp)?.hour
+            ?: PLAIN_TIME_REGEX.find(timestamp.trim())?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 0..23 }
+
+    /** Readable campus-time label for a departure, e.g. "8:15 AM • 20 Nov". */
     fun formatDepartureDisplay(timestamp: String): String {
-        val timeMatch = ISO_TIME_REGEX.find(timestamp) ?: PLAIN_TIME_REGEX.find(timestamp.trim())
-        if (timeMatch == null) return timestamp
-
-        val hour24 = timeMatch.groupValues[1].toIntOrNull() ?: return timestamp
-        val minute = timeMatch.groupValues[2]
-        val amPm = if (hour24 < 12) "AM" else "PM"
-        val hour12 = when {
-            hour24 == 0 -> 12
-            hour24 > 12 -> hour24 - 12
-            else -> hour24
-        }
-        val formattedTime = String.format(Locale.US, "%d:%s %s", hour12, minute, amPm)
-
-        val dateMatch = ISO_DATE_REGEX.find(timestamp)
-        return if (dateMatch != null) {
-            val monthIdx = (dateMatch.groupValues[2].toIntOrNull() ?: 1) - 1
-            val day = dateMatch.groupValues[3].toIntOrNull() ?: 1
-            val monthStr = MONTH_NAMES.getOrElse(monthIdx) { "" }
-            if (monthStr.isNotEmpty()) "$formattedTime • $day $monthStr" else formattedTime
-        } else {
-            formattedTime
-        }
+        campusTime(timestamp)?.let { return "${TIME_FORMAT.format(it)} • ${DATE_FORMAT.format(it)}" }
+        val plain = runCatching { LocalTime.parse(timestamp.trim()) }.getOrNull() ?: return timestamp
+        return TIME_FORMAT.format(plain)
     }
 
     /**

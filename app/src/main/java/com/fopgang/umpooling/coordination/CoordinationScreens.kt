@@ -100,153 +100,32 @@ fun LiveTripsScreen(
       else tripId?.let { id -> data.bookings.firstOrNull { it.tripId == id && it.passengerId == owner } }
      val trip=data.trips.firstOrNull {it.id==(tripId ?: booking?.tripId) || (offerId!=null && it.offerId==offerId)}
      val offer=data.offers.firstOrNull {it.tripOfferId==(trip?.offerId ?: booking?.offerId ?: offerId)}
-if (offer == null) {
-    if (trip == null) {
-        Text("Trip not found or access denied.")
-    } else {
-        // FR4.1: A stored trip record remains readable
-        // even when its original offer is unavailable.
-        Glass {
-            Text(
-                "Trip Record",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text("Trip ID: ${trip.id}")
-            Text("Vehicle registration: ${trip.plate ?: "Not available"}")
-            Text("Origin zone: ${trip.originZone ?: "Not recorded"}")
-            Text("Destination zone: ${trip.destinationZone ?: "Not recorded"}")
-            Text("Driver ID: ${trip.driverId}")
-
-            val passengerIds = data.bookings
-                .filter {
-                    it.tripId == trip.id &&
-                        it.status in setOf("confirmed", "completed", "no_show")
-                }
-                .map { it.passengerId }
-                .distinct()
-
-            Text(
-                "Accessible passenger IDs",
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            if (passengerIds.isEmpty()) {
-                Text("No authorised passenger records available.")
-            } else {
-                passengerIds.forEach { passengerId ->
-                    Text(passengerId)
-                }
-            }
-
-            Text(
-                "Only passenger records you are authorised to view are shown.",
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            Text("Start time (MYT): ${tripRecordTime(trip.startTime)}")
-
-            val endTimeLabel = if (
-                trip.endTime == null && trip.status == "in_progress"
-            ) {
-                "Trip in progress"
-            } else {
-                tripRecordTime(trip.endTime)
-            }
-
-            Text("End time (MYT): $endTimeLabel")
-            Text("Status: ${trip.status}")
-
-            Text(
-                "Trip offer unavailable. Showing stored trip details only.",
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-    }
-} else {
+     val place = { id: String? -> id?.let { CampusLocationProvider.findById(it)?.name ?: it } }
+     if (offer == null) {
+      if (trip == null) Text(stringResource(R.string.trip_record_not_found))
+      else Glass {
+       // FR4.1: a stored trip record stays readable even when its offer is gone.
+       TripRecordCard(owner, trip, data.bookings)
+       Text(stringResource(R.string.trip_record_offer_gone), style = MaterialTheme.typography.bodySmall)
+      }
+     } else {
       Glass {
-       Text("${offer.originZone ?: "Pickup"} â†’ ${offer.destinationZone ?: "Destination"}")
-       Text("Departure: ${offer.departureTime}")
+       Text("${place(offer.originZone) ?: "Pickup"} → ${place(offer.destinationZone) ?: "Destination"}")
+       Text("Departure: ${tripDepartureFull(offer.departureTime)}")
        Text("Status: ${trip?.status ?: booking?.status ?: offer.status}")
        booking?.let {
         if (it.costSnapshot==null) Text(stringResource(R.string.booking_snapshot_missing))
         else Text(stringResource(R.string.booking_snapshot_total,it.costSnapshot))
         Text("Booking: ${it.reference ?: it.id}")
-}
-trip?.let { record ->
-    HorizontalDivider()
-
-    Text(
-        text = "Trip Record",
-        style = MaterialTheme.typography.titleMedium
-    )
-
-    Text("Trip ID: ${record.id}")
-    Text("Vehicle registration: ${record.plate ?: "Not available"}")
-
-    Text("Origin zone: ${record.originZone ?: "Not recorded"}")
-    Text("Destination zone: ${record.destinationZone ?: "Not recorded"}")
-
-    Text("Driver ID: ${record.driverId}")
-
-    val passengerIds = data.bookings
-        .filter { it.tripId == record.id && it.status in setOf(
-            "confirmed", "completed", "no_show"
-        ) }
-        .map { it.passengerId }
-        .distinct()
-Text(
-    text = "Accessible passenger IDs",
-    style = MaterialTheme.typography.titleSmall
-)
-
-if (passengerIds.isEmpty()) {
-    Text("No authorised passenger records available.")
-} else {
-    passengerIds.forEach { passengerId ->
-        Text(passengerId)
-    }
-}
-
-Text(
-    text = "Only passenger records you are authorised to view are shown.",
-    style = MaterialTheme.typography.bodySmall
-)
-
-
-Text("Start time (MYT): ${tripRecordTime(record.startTime)}")
-
-Text(
-    "End time (MYT): " +
-        if (record.endTime == null &&
-            record.status == "in_progress"
-        ) {
-            "Trip in progress"
-        } else {
-            tripRecordTime(record.endTime)
+       }
+       trip?.let { record ->
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        TripRecordCard(owner, record, data.bookings)
+        if (record.status=="completed" && record.distanceKm!=null && record.passengerCount!=null && record.co2SavedKg!=null) {
+         HorizontalDivider(Modifier.padding(vertical = 8.dp))
+         Text(stringResource(R.string.booking_completed_impact,record.distanceKm,record.passengerCount,record.co2SavedKg))
         }
-)
-
-    Text("Status: ${record.status}")
-
-    if (
-        record.status == "completed" &&
-        record.distanceKm != null &&
-        record.passengerCount != null &&
-        record.co2SavedKg != null
-    ) {
-        HorizontalDivider()
-
-        Text(
-            stringResource(
-                R.string.booking_completed_impact,
-                record.distanceKm,
-                record.passengerCount,
-                record.co2SavedKg
-            )
-        )
-    }
-}
+       }
       }
       permittedActions(owner,offer,booking,trip).forEach {action->
        RideAction(when(action){TripAction.START->"Start trip";TripAction.CONFIRM_END->"Confirm trip ended";TripAction.COMPLETE->"Finalize completed trip";TripAction.CANCEL->"Cancel active trip"},

@@ -12,24 +12,20 @@ internal fun tripDeparture(value: String, locale: Locale = Locale.getDefault()):
     OffsetDateTime.parse(value).atZoneSameInstant(CAMPUS_ZONE)
         .format(DateTimeFormatter.ofPattern("EEE h:mm a", locale))
 }.getOrDefault(value)
-/** Display a recorded trip timestamp in Malaysia time. */
-internal fun tripRecordTime(
-    value: String?,
-    locale: Locale = Locale.getDefault()
-): String {
-    if (value.isNullOrBlank()) return "Not recorded"
+/** A recorded trip timestamp in Malaysia time; null when missing or malformed, never invented. */
+internal fun tripRecordTime(value: String?, locale: Locale = Locale.getDefault()): String? =
+    value?.takeIf { it.isNotBlank() }?.let {
+        runCatching {
+            OffsetDateTime.parse(it).atZoneSameInstant(CAMPUS_ZONE)
+                .format(DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", locale))
+        }.getOrNull()
+    }
 
-    return runCatching {
-        OffsetDateTime.parse(value)
-            .atZoneSameInstant(CAMPUS_ZONE)
-            .format(
-                DateTimeFormatter.ofPattern(
-                    "d MMM yyyy, h:mm a",
-                    locale
-                )
-            )
-    }.getOrDefault("Invalid timestamp")
-}
+/** Full campus-time departure for detail screens, e.g. "Mon, 21 Dec 2026, 8:15 PM". */
+internal fun tripDepartureFull(value: String, locale: Locale = Locale.getDefault()): String = runCatching {
+    OffsetDateTime.parse(value).atZoneSameInstant(CAMPUS_ZONE)
+        .format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy, h:mm a", locale))
+}.getOrDefault(value)
 
 /** Never infer an active reservation from a cancelled booking or fabricate missing profile data. */
 internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale.getDefault()): List<MyTripItem> {
