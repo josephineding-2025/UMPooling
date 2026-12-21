@@ -117,6 +117,13 @@ class CoordinationRepository(val owner:String):ChatGateway {
   RideRepository().cancelBooking(id).getOrThrow()
   Unit
  }
+ /** Driver cancels an open or full offer before the trip starts (server function cancel_offer). */
+ suspend fun cancelOffer(id:String):Result<Unit> = suspendRunCatching {
+  checkOwner()
+  UUID.fromString(id)
+  RideRepository().cancelTripOffer(id).getOrThrow()
+  Unit
+ }
  suspend fun act(action:TripAction,id:String):Result<Unit> = suspendRunCatching {
   checkOwner()
   UUID.fromString(id)

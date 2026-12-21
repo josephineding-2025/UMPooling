@@ -11,9 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.fopgang.umpooling.R
+import com.fopgang.umpooling.booking.RideMuted
 import com.fopgang.umpooling.booking.tripRecordTime
 import com.fopgang.umpooling.data.CampusLocationProvider
 import com.fopgang.umpooling.data.repository.RideRepository
+import com.fopgang.umpooling.ui.theme.brandInk
 
 private val RECORDED_BOOKING_STATES = setOf("confirmed", "completed", "no_show")
 
@@ -25,7 +27,7 @@ internal fun tripPassengerIds(trip: TripRecord, bookings: List<BookingRecord>): 
 
 /** FR4.1 trip record: who travelled, in which vehicle, between which places and when. */
 @Composable
-internal fun TripRecordCard(owner: String, trip: TripRecord, bookings: List<BookingRecord>) {
+internal fun TripRecordCard(owner: String, trip: TripRecord, bookings: List<BookingRecord>, showRoute: Boolean = false) {
     val passengerIds = remember(trip.id, bookings) { tripPassengerIds(trip, bookings) }
     var names by remember(trip.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(trip.id, passengerIds) {
@@ -39,24 +41,28 @@ internal fun TripRecordCard(owner: String, trip: TripRecord, bookings: List<Book
     val notRecorded = stringResource(R.string.trip_record_not_recorded)
     fun place(id: String?) = id?.let { CampusLocationProvider.findById(it)?.name ?: it } ?: notRecorded
 
-    Text(stringResource(R.string.trip_record_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.trip_record_reference, trip.id.take(8).uppercase()))
-    Text(stringResource(R.string.trip_record_route, place(trip.originZone), place(trip.destinationZone)))
-    Text(stringResource(R.string.trip_record_vehicle, trip.plate ?: stringResource(R.string.trip_record_not_available)))
-    val driver = if (trip.driverId == owner) you else names[trip.driverId] ?: stringResource(R.string.feed_driver)
-    Text(stringResource(R.string.trip_record_driver, driver))
-
-    Text(stringResource(R.string.trip_record_passengers), style = MaterialTheme.typography.titleSmall)
-    if (passengerIds.isEmpty()) Text(stringResource(R.string.trip_record_no_passengers))
-    passengerIds.forEachIndexed { index, id ->
-        Text(if (id == owner) you else names[id] ?: stringResource(R.string.trip_record_passenger_n, index + 1))
+    TripCard {
+        TripSectionTitle(stringResource(R.string.trip_record_title))
+        if (showRoute) {
+            TripStop(stringResource(R.string.trip_label_pickup), place(trip.originZone), destination = false)
+            TripStop(stringResource(R.string.trip_label_destination), place(trip.destinationZone), destination = true)
+        }
+        TripInfoRow(stringResource(R.string.trip_label_status), stringResource(tripStatusLabel(trip.status)))
+        TripInfoRow(stringResource(R.string.trip_label_reference), trip.id.take(8).uppercase())
+        TripInfoRow(stringResource(R.string.trip_label_vehicle), trip.plate ?: stringResource(R.string.trip_record_not_available))
+        val driver = if (trip.driverId == owner) you else names[trip.driverId] ?: stringResource(R.string.feed_driver)
+        TripInfoRow(stringResource(R.string.trip_label_driver), driver)
+        val passengers = passengerIds.mapIndexed { index, id ->
+            if (id == owner) you else names[id] ?: stringResource(R.string.trip_record_passenger_n, index + 1)
+        }
+        TripInfoRow(stringResource(R.string.trip_record_passengers),
+            passengers.joinToString("\n").ifEmpty { stringResource(R.string.trip_record_no_passengers) })
+        TripInfoRow(stringResource(R.string.trip_label_started), tripRecordTime(trip.startTime, locale) ?: notRecorded)
+        val end = when {
+            trip.endTime == null && trip.status == "in_progress" -> stringResource(R.string.trip_record_in_progress)
+            else -> tripRecordTime(trip.endTime, locale) ?: notRecorded
+        }
+        TripInfoRow(stringResource(R.string.trip_label_ended), end)
+        Text(stringResource(R.string.trip_record_privacy), style = MaterialTheme.typography.bodySmall, color = RideMuted.brandInk)
     }
-    Text(stringResource(R.string.trip_record_privacy), style = MaterialTheme.typography.bodySmall)
-
-    Text(stringResource(R.string.trip_record_start, tripRecordTime(trip.startTime, locale) ?: notRecorded))
-    val end = when {
-        trip.endTime == null && trip.status == "in_progress" -> stringResource(R.string.trip_record_in_progress)
-        else -> tripRecordTime(trip.endTime, locale) ?: notRecorded
-    }
-    Text(stringResource(R.string.trip_record_end, end))
 }

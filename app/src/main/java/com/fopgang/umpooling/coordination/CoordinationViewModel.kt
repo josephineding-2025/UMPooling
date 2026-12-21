@@ -27,7 +27,7 @@ class CoordinationViewModel(private val repository:CoordinationRepository):ViewM
     mutable.update {it.copy(busy=false)}
     refresh()
     onSuccess()
-   },{mutable.update {it.copy(busy=false,error=R.string.trips_error_update)}})
+   },{e->mutable.update {it.copy(busy=false,error=tripErrorFor(e,R.string.trips_error_update))}})
   }
  }
  fun cancelBooking(id:String) {
@@ -36,8 +36,17 @@ class CoordinationViewModel(private val repository:CoordinationRepository):ViewM
   viewModelScope.launch {
    repository.cancelBooking(id).fold({
     mutable.update {it.copy(busy=false)};refresh()
-   },{mutable.update {it.copy(busy=false,error=R.string.trips_error_cancel)}})
+   },{e->mutable.update {it.copy(busy=false,error=tripErrorFor(e,R.string.trips_error_cancel))}})
   }
  }
 
+ fun cancelOffer(id:String) {
+  if(mutable.value.busy) return
+  mutable.update {it.copy(busy=true,error=null)}
+  viewModelScope.launch {
+   repository.cancelOffer(id).fold({
+    mutable.update {it.copy(busy=false)};refresh()
+   },{e->mutable.update {it.copy(busy=false,error=tripErrorFor(e,R.string.trip_error_cancel_offer))}})
+  }
+ }
 }

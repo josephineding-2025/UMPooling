@@ -162,7 +162,7 @@ fun ConfirmedTripTicketScreen(bookingId: String, back: () -> Unit, messageDriver
                         TicketPerson(if(details==null) "HR" else "D",details?.driverName ?: "Hafiz Rahman",details?.vehicle ?: "Driver · Grey Myvi · WXY 4821",false,verified=details==null)
                         TicketPerson(if(details==null) "AS" else "P",details?.passengerName ?: "Aina Sofea (you)",if(details==null) "Passenger · Faculty of Engineering" else "Passenger",true,verified=details==null)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Glass(Modifier.weight(1f)) { Text("Seat",color = RideMuted.brandInk,fontSize = 12.sp); Text(if(details==null && reservedSeats==1) "1 of 3 · Rear left" else "$reservedSeats seats reserved",fontSize = 16.sp,fontWeight = FontWeight.ExtraBold) }
+                            Glass(Modifier.weight(1f)) { Text("Seat",color = RideMuted.brandInk,fontSize = 12.sp); Text(if(details==null && reservedSeats==1) "1 of 3 · Rear left" else if (reservedSeats == 1) "1 seat reserved" else "$reservedSeats seats reserved",fontSize = 16.sp,fontWeight = FontWeight.ExtraBold) }
                             Glass(Modifier.weight(1f)) { Text("Suggested contribution",color = Color(0xFFA34E36),fontSize = 12.sp,fontWeight = FontWeight.Bold); if (details != null && details.costPerSeat == null) Text(stringResource(R.string.booking_snapshot_missing)) else {
                                 Text("RM ${String.format(java.util.Locale.getDefault(),"%.2f",details?.costPerSeat ?: 4.0)}",fontSize = 18.sp,fontWeight = FontWeight.ExtraBold)
                                 Text("Total RM ${String.format(java.util.Locale.getDefault(),"%.2f",reservedSeats*(details?.costPerSeat ?: 4.0))}",fontSize=12.sp)
