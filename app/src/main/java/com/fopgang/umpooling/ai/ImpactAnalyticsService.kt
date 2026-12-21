@@ -60,7 +60,8 @@ class ImpactAnalyticsService {
         generatePersonalInsights(stats.totalTrips, stats.totalCo2SavedKg)
 
     /**
-     * Daily / weekly / monthly CO2 emissions avoided for personal dashboard charts.
+     * Demo-only sample daily / weekly / monthly CO2 breakdown for demo mode dashboard charts.
+     * Authenticated routes must read real persisted rows via [com.fopgang.umpooling.data.repository.ImpactRepository.credits].
      */
     fun getPersonalDailyBreakdown(monthly: Boolean = false): List<DailyImpactBar> {
         return if (monthly) {
@@ -84,7 +85,8 @@ class ImpactAnalyticsService {
     }
 
     /**
-     * Leaderboard grouped strictly by faculty (FR5.3). Never ranks individual commuters.
+     * Demo-only sample leaderboard grouped strictly by faculty (FR5.3). Never ranks individual commuters.
+     * Authenticated routes must read real k>=5 aggregates via [com.fopgang.umpooling.data.repository.ImpactRepository.community].
      */
     fun getFacultyLeaderboard(): List<LeaderboardEntry> {
         return listOf(
@@ -97,7 +99,8 @@ class ImpactAnalyticsService {
     }
 
     /**
-     * Leaderboard grouped strictly by residential college (FR5.3). Never ranks individual commuters.
+     * Demo-only sample leaderboard grouped strictly by residential college (FR5.3). Never ranks individual commuters.
+     * Authenticated routes must read real k>=5 aggregates via [com.fopgang.umpooling.data.repository.ImpactRepository.community].
      */
     fun getCollegeLeaderboard(): List<LeaderboardEntry> {
         return listOf(

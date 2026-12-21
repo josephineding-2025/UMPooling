@@ -84,7 +84,7 @@ private val HomeText = TextStyle(
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier: Modifier = Modifier,
     onSearch: (com.fopgang.umpooling.booking.FindRideCriteria) -> Unit = { onNavigate("find_ride") },
-    showSampleRide: Boolean = true,
+    showSampleRide: Boolean = false,
     profileName: String? = null,
 ) {
     var origin by rememberSaveable(stateSaver = HomeLocationSaver) { mutableStateOf<CampusLocation?>(null) }
@@ -164,7 +164,11 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(greetingRes), Modifier.padding(start = 3.dp),
                     fontSize = 36.sp, lineHeight = 35.sp, letterSpacing = (-.3).sp, fontWeight = FontWeight.ExtraBold)
-                Text(userDisplayName ?: stringResource(R.string.sample_name), Modifier.padding(start = 3.dp),
+                Text(
+                    userDisplayName ?: stringResource(
+                        if (showSampleRide) R.string.sample_name else R.string.home_default_commuter_name
+                    ),
+                    Modifier.padding(start = 3.dp),
                     fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 35.sp, fontWeight = FontWeight.Black,
                     color = if (dark) MaterialTheme.colorScheme.primary else HomeInk)
                 Spacer(Modifier.height(17.dp))
@@ -309,7 +313,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
 
                 Spacer(Modifier.height(22.dp))
                 if (showSampleRide) {
-                    SectionTitle(stringResource(R.string.available_rides), stringResource(R.string.nearby))
+                    SectionTitle(stringResource(R.string.available_rides), stringResource(R.string.sample_data_badge))
                     Spacer(Modifier.height(10.dp))
                     RideCard(ride) { onNavigate(com.fopgang.umpooling.booking.BookingRoute.OfferDetails(ride.offerId).encode()) }
                 } else {
@@ -556,7 +560,8 @@ private fun HomePreview() {
         PeachBackground {
             HomeScreen(
                 onNavigate = {},
-                onUnavailable = {}
+                onUnavailable = {},
+                showSampleRide = true,
             )
         }
     }
