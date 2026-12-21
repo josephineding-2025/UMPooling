@@ -210,6 +210,7 @@ private fun UMPoolingContent(authViewModel: AuthViewModel, authState: AuthUiStat
                     }
                     composable("find_ride") {
                         FeedScreen(
+                            allowDemoFallback = demo,
                             onOfferClicked = { offer -> offer.tripOfferId?.let(openOffer) },
                             onBack = home,
                             onNeedRide = { navigate("search_rides") },

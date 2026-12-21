@@ -185,12 +185,28 @@ fun SustainabilityDashboardScreen(
     Column(Modifier.fillMaxSize().background(Color(0xFFFCEBE3))) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (demo || personalReady) {
-                ImpactHero(tier = { navigate("tier") }, totalCo2 = userStats.totalCo2SavedKg, insight = insight)
+                ImpactHero(
+                    tier = { navigate("tier") },
+                    totalCo2 = userStats.totalCo2SavedKg,
+                    insight = insight,
+                    isDemo = demo,
+                )
+            } else if (owner == null) {
+                DashboardCard(Modifier.fillMaxWidth().padding(horizontal = PoolDesign.ScreenPadding, vertical = 24.dp)) {
+                    Text(
+                        stringResource(R.string.impact_sign_in_required),
+                        Modifier.padding(18.dp),
+                        color = PoolDesign.Secondary,
+                    )
+                }
             } else if (!failed) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             Column(Modifier.padding(horizontal = PoolDesign.ScreenPadding).padding(top = 12.dp, bottom = 20.dp + LocalCommuterNavigationPadding.current),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (demo) {
+                    SampleImpactBanner()
+                }
                 if (failed || staffFailed) {
                     Text(stringResource(R.string.impact_load_error), color = MaterialTheme.colorScheme.error)
                     TextButton({ retry++ }) { Text(stringResource(R.string.impact_retry)) }
@@ -199,8 +215,14 @@ fun SustainabilityDashboardScreen(
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(stringResource(if (monthly) R.string.four_monthly_overview else R.string.four_weekly_overview),
-                                    style = MaterialTheme.typography.bodyMedium, color = PoolDesign.Secondary)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(stringResource(if (monthly) R.string.four_monthly_overview else R.string.four_weekly_overview),
+                                        style = MaterialTheme.typography.bodyMedium, color = PoolDesign.Secondary)
+                                    if (demo) SampleDataChip()
+                                }
                                 Text(stringResource(R.string.four_co2_saved), style = MaterialTheme.typography.titleSmall, color = PoolDesign.Text)
                             }
                             PeriodSelector(monthly) { monthly = it }
@@ -218,7 +240,14 @@ fun SustainabilityDashboardScreen(
                 campusTotals?.let { totals ->
                     DashboardCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Text(stringResource(R.string.four_campus_impact), style = MaterialTheme.typography.titleSmall)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(stringResource(R.string.four_campus_impact), style = MaterialTheme.typography.titleSmall)
+                                if (demo) SampleDataChip()
+                            }
                             DashboardPair(first = {
                                 CampusMetric(String.format(Locale.getDefault(), "%.1f kg", totals.co2Kg),
                                     stringResource(R.string.four_saved_together), it)
@@ -232,6 +261,11 @@ fun SustainabilityDashboardScreen(
                 communityRows?.let { rows ->
                     DashboardCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (demo) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                    SampleDataChip()
+                                }
+                            }
                             for ((type, heading) in listOf("faculty" to R.string.impact_faculty, "college" to R.string.impact_college)) {
                                 Text(stringResource(heading), style = MaterialTheme.typography.titleSmall)
                                 if (!demo) Text(stringResource(R.string.four_this_week), style = MaterialTheme.typography.labelSmall)
@@ -295,7 +329,8 @@ private fun logImpactFailure(source: String, failure: Throwable) {
 private fun ImpactHero(
     tier: () -> Unit,
     totalCo2: Double,
-    insight: com.fopgang.umpooling.ai.PersonalInsight
+    insight: com.fopgang.umpooling.ai.PersonalInsight,
+    isDemo: Boolean = false,
 ) {
     Column(Modifier.fillMaxWidth().background(Color(0xFFFF9E9C))
         .then(Modifier.drawWithCache {
@@ -319,6 +354,21 @@ private fun ImpactHero(
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.four_your_impact), Modifier.weight(1f), fontSize = 25.sp, fontFamily = DashboardFont, fontWeight = FontWeight.Bold, color = Color.White)
+            if (isDemo) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = .24f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = .75f)),
+                ) {
+                    Text(
+                        stringResource(R.string.four_sample_analytics),
+                        Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                }
+            }
         }
         HeroPair(first = { modifier ->
             Surface(modifier.sizeIn(maxWidth = 134.dp).aspectRatio(1f), shape = CircleShape, color = Color.White.copy(alpha = .18f),
@@ -349,6 +399,46 @@ private fun ImpactHero(
                 }
             }
         })
+    }
+}
+
+@Composable
+private fun SampleImpactBanner() {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Color(0xFFFFEBE3),
+        border = BorderStroke(1.dp, Color(0xFFF3AC95)),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.four_sample_analytics),
+                style = MaterialTheme.typography.labelLarge,
+                color = PoolDesign.Strong,
+            )
+            Text(
+                stringResource(R.string.impact_demo_banner_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = PoolDesign.Text,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SampleDataChip() {
+    Surface(
+        shape = CircleShape,
+        color = Color(0xFFFFE2D3),
+        border = BorderStroke(1.dp, Color(0xFFF3AC95)),
+    ) {
+        Text(
+            stringResource(R.string.sample_data_badge),
+            Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = PoolDesign.Strong,
+        )
     }
 }
 

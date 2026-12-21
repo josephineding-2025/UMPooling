@@ -404,6 +404,24 @@ fun FeedScreen(
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
+                            if (allowDemoFallback && filteredOffers.any { it.offer.tripOfferId?.startsWith("demo-") == true }) {
+                                item(key = "demo_banner") {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = Color(0xFFFFEBE3),
+                                        border = BorderStroke(1.dp, Color(0xFFF3AC95)),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.feed_demo_banner),
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF85412B),
+                                        )
+                                    }
+                                }
+                            }
                             items(
                                 items = filteredOffers,
                                 key = { it.offer.tripOfferId ?: it.offer.hashCode().toString() }

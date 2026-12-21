@@ -63,7 +63,7 @@ fun SavedRoutesScreen(
     onNavigate: (String) -> Unit = { unavailable() },
     initialRoutes: List<String> = emptyList(),
     onRoutesChanged: (List<String>) -> Unit = {},
-    showSamples: Boolean = true,
+    showSamples: Boolean = false,
     repository: RideRepository = remember { RideRepository() }
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -141,12 +141,27 @@ fun SavedRoutesScreen(
                     Triple(R.string.saved_route2, R.string.saved_meta2, R.drawable.saved_frame1),
                     Triple(R.string.saved_route3, R.string.saved_meta3, R.drawable.saved_frame2)
                 )
-                if (showSamples) routes.forEachIndexed { index, (title, subtitle, icon) ->
-                    SavedRouteRow(
-                        stringResource(title), stringResource(subtitle), icon,
-                        if (index == 1) stringResource(R.string.offer_ride).replace("a Ride", "ride")
-                        else stringResource(R.string.find_ride), { onNavigate(if (index == 1) "offer_ride" else "find_ride") }
-                    )
+                if (showSamples) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFFFFE2D3),
+                        border = BorderStroke(1.dp, Color(0xFFF3AC95)),
+                    ) {
+                        Text(
+                            stringResource(R.string.sample_data_badge),
+                            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF85412B),
+                        )
+                    }
+                    routes.forEachIndexed { index, (title, subtitle, icon) ->
+                        SavedRouteRow(
+                            stringResource(title), stringResource(subtitle), icon,
+                            if (index == 1) stringResource(R.string.offer_ride).replace("a Ride", "ride")
+                            else stringResource(R.string.find_ride), { onNavigate(if (index == 1) "offer_ride" else "find_ride") }
+                        )
+                    }
                 }
 
                 // Render saved routes from Supabase backend
@@ -437,4 +452,4 @@ private fun SavedPlus(color: Color, modifier: Modifier) {
 
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
-private fun SavedPreview() { UMPoolingTheme { SavedRoutesScreen({}, {}) } }
+private fun SavedPreview() { UMPoolingTheme { SavedRoutesScreen({}, {}, showSamples = true) } }

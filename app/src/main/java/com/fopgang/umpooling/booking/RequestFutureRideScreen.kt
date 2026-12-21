@@ -36,16 +36,25 @@ private val FutureFont = FontFamily(*listOf(FontWeight.Normal, FontWeight.Medium
 }.toTypedArray())
 
 @Composable
-fun RequestFutureRideScreen(back: () -> Unit, onViewOffer: (String) -> Unit, criteria: FindRideCriteria? = null, onPendingGroup: (String) -> Unit = {}) {
-    val originArea = criteria?.origin?.name?.takeIf { it.isNotBlank() } ?: "Kolej Kediaman 11"
+fun RequestFutureRideScreen(
+    back: () -> Unit,
+    onViewOffer: (String) -> Unit,
+    criteria: FindRideCriteria? = null,
+    onPendingGroup: (String) -> Unit = {},
+    demo: Boolean = false,
+    groups: List<com.fopgang.umpooling.ai.PickupGroupRecommendation> = emptyList(),
+) {
+    val originArea = criteria?.origin?.name?.takeIf { it.isNotBlank() } ?: if (demo) "Kolej Kediaman 11" else ""
     val groupingService = androidx.compose.runtime.remember { com.fopgang.umpooling.ai.CommuterGroupingService.instance }
-    val sampleGroups = androidx.compose.runtime.remember(originArea) { groupingService.getSamplePickupGroups(originArea) }
-    val bestGroup = sampleGroups.firstOrNull()
-    val ridersCount = bestGroup?.riderCount?.let { (it + 3).toString() } ?: "6"
-    val bestWindow = bestGroup?.recommendedWindowLabel ?: "08:05–\n08:25"
-    val bestCost = bestGroup?.let { "RM " + String.format(java.util.Locale.US, "%.2f", it.estimatedCostPerRiderSen / 100.0) } ?: "RM 2.60"
-    val pickupName = bestGroup?.clusterPickupName ?: "$originArea, main lobby"
-    val destName = criteria?.destination?.name?.takeIf { it.isNotBlank() } ?: bestGroup?.destinationName ?: "FSKTM, Block A"
+    val effectiveGroups = androidx.compose.runtime.remember(demo, originArea, groups) {
+        if (demo && groups.isEmpty()) groupingService.getSamplePickupGroups(originArea) else groups
+    }
+    val bestGroup = effectiveGroups.firstOrNull()
+    val ridersCount = bestGroup?.riderCount?.toString() ?: "0"
+    val bestWindow = bestGroup?.recommendedWindowLabel ?: "—"
+    val bestCost = bestGroup?.let { "RM " + String.format(java.util.Locale.US, "%.2f", it.estimatedCostPerRiderSen / 100.0) } ?: "—"
+    val pickupName = bestGroup?.clusterPickupName ?: originArea
+    val destName = criteria?.destination?.name?.takeIf { it.isNotBlank() } ?: bestGroup?.destinationName ?: ""
 
     ProvideTextStyle(TextStyle(fontFamily = FutureFont, fontSize = 14.sp, lineHeight = 19.sp, color = FutureInk)) {
         Column(Modifier.fillMaxSize().background(Color(0xFFFCEBE3)).drawWithCache {
@@ -61,22 +70,50 @@ fun RequestFutureRideScreen(back: () -> Unit, onViewOffer: (String) -> Unit, cri
                     IconButton(back, Modifier.size(46.dp)) { FeatureIcon(FeatureSymbol.Back, Modifier.size(20.dp), description = "Back") }
                 }
                 Text("Pickup groups", fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
-            }
-            Spacer(Modifier.height(18.dp))
-            Surface(Modifier.padding(start = 4.dp), shape = CircleShape, color = Color(0xFFFFB7B0).copy(alpha = .65f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = .7f)), shadowElevation = 7.dp) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FeatureIcon(FeatureSymbol.Pin, Modifier.size(16.dp), tint = Color.White)
-                    Text("Your area: $originArea", color = Color.White, fontWeight = FontWeight.Bold)
+                if (demo) {
+                    Spacer(Modifier.weight(1f))
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFFFFE2D3),
+                        border = BorderStroke(1.dp, Color(0xFFF3AC95)),
+                    ) {
+                        Text(
+                            androidx.compose.ui.res.stringResource(R.string.sample_data_badge),
+                            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF973D29),
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(11.dp))
+            Spacer(Modifier.height(18.dp))
+            if (originArea.isNotBlank()) {
+                Surface(Modifier.padding(start = 4.dp), shape = CircleShape, color = Color(0xFFFFB7B0).copy(alpha = .65f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = .7f)), shadowElevation = 7.dp) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FeatureIcon(FeatureSymbol.Pin, Modifier.size(16.dp), tint = Color.White)
+                        Text("Your area: $originArea", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.height(11.dp))
+            }
             Text(if (criteria == null) "Same residential area, nearby pickup points and compatible times, grouped into one car."
                 else androidx.compose.ui.res.stringResource(R.string.ride_search_summary, criteria.origin.name, criteria.destination.name,
                     criteria.departureDate.rideLabel(), criteria.departureTime.rideLabel(), criteria.seats),
                 Modifier.padding(horizontal = 4.dp), fontSize = 15.sp, lineHeight = 20.sp, color = Color.Black)
             Spacer(Modifier.height(15.dp))
+            if (bestGroup == null) {
+                FutureCard {
+                    Text(
+                        androidx.compose.ui.res.stringResource(R.string.pickup_groups_empty),
+                        Modifier.padding(18.dp),
+                        color = FutureMuted,
+                    )
+                }
+                return@Column
+            }
             FutureCard {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
                     FutureStat(ridersCount, "riders nearby", Modifier.weight(1f))
@@ -97,7 +134,7 @@ fun RequestFutureRideScreen(back: () -> Unit, onViewOffer: (String) -> Unit, cri
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Surface(shape = CircleShape, color = Color.Transparent) {
-                            val matchScore = bestGroup?.matchScorePercentage ?: 92
+                            val matchScore = bestGroup.matchScorePercentage
                             Text("Best match · $matchScore%", Modifier.background(Brush.verticalGradient(listOf(Color(0xFFF9B7A1), Color(0xFFF18D72))))
                                 .padding(horizontal = 12.dp, vertical = 5.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
@@ -121,7 +158,7 @@ fun RequestFutureRideScreen(back: () -> Unit, onViewOffer: (String) -> Unit, cri
                     Spacer(Modifier.height(15.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Departure window", color = FutureMuted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(bestGroup?.recommendedWindowLabel ?: "08:05 – 08:25", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF973D29))
+                        Text(bestGroup.recommendedWindowLabel, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF973D29))
                     }
                     Spacer(Modifier.height(7.dp))
                     Row(Modifier.fillMaxWidth().height(10.dp).background(Color(0xFFF6DFD3), CircleShape)) {
@@ -135,29 +172,41 @@ fun RequestFutureRideScreen(back: () -> Unit, onViewOffer: (String) -> Unit, cri
                         listOf("07:30", "08:15", "09:00").forEach { Text(it, fontSize = 11.sp, color = FutureMuted) }
                     }
                     Spacer(Modifier.height(12.dp))
+                    val seatsFilled = bestGroup.totalSeatsRequested.coerceAtMost(4)
+                    val seatsLeft = (4 - seatsFilled).coerceAtLeast(0)
+                    val initials = bestGroup.members.take(3).map { member ->
+                        member.userName.split(" ").filter { it.isNotBlank() }.take(2)
+                            .joinToString("") { it.first().uppercase() }.ifBlank { "UM" }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FuturePeople(listOf("HR", "NA", "KW"), addSeat = true)
-                        Text("3 of 4 seats filled · 1 left", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        FuturePeople(initials, addSeat = seatsLeft > 0)
+                        Text("$seatsFilled of 4 seats filled · $seatsLeft left", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(14.dp))
-                    FutureJoin("Join this group", Modifier.fillMaxWidth(), { onViewOffer(DemoRideIds.PICKUP_GROUP) })
+                    FutureJoin(
+                        "Join this group",
+                        Modifier.fillMaxWidth(),
+                        { if (demo) onViewOffer(DemoRideIds.PICKUP_GROUP) else onPendingGroup(bestGroup.groupId) }
+                    )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            FutureCard {
-                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Kolej 3 → Main Library", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                        Surface(shape = CircleShape, color = Color(0xFFFFE1D1)) {
-                            Text("Available", Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8B432C))
+            if (demo) {
+                Spacer(Modifier.height(12.dp))
+                FutureCard {
+                    Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Kolej 3 → Main Library", Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                            Surface(shape = CircleShape, color = Color(0xFFFFE1D1)) {
+                                Text(androidx.compose.ui.res.stringResource(R.string.sample_data_badge), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8B432C))
+                            }
                         }
-                    }
-                    Text("Pickup: Kolej 3 bus stop · Window 08:40 – 09:00", fontSize = 13.sp, color = FutureMuted)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FuturePeople(listOf("FH", "SL"))
-                        Text("2 riders waiting · No driver", Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        FutureJoin("Join", Modifier.width(61.dp), { onPendingGroup(DemoRideIds.OTHER_GROUP) }, small = true)
+                        Text("Pickup: Kolej 3 bus stop · Window 08:40 – 09:00", fontSize = 13.sp, color = FutureMuted)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FuturePeople(listOf("FH", "SL"))
+                            Text("2 riders waiting · No driver", Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            FutureJoin("Join", Modifier.width(61.dp), { onPendingGroup(DemoRideIds.OTHER_GROUP) }, small = true)
+                        }
                     }
                 }
             }
@@ -225,4 +274,4 @@ private fun FutureJoin(label: String, modifier: Modifier, action: () -> Unit, sm
 }
 @Preview
 @Composable
-private fun FutureRidePreview() { UMPoolingTheme { RequestFutureRideScreen({}, {}) } }
+private fun FutureRidePreview() { UMPoolingTheme { RequestFutureRideScreen({}, {}, demo = true) } }

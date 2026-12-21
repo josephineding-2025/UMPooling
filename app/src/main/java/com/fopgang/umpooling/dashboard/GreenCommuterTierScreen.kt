@@ -79,6 +79,22 @@ fun GreenCommuterTierScreen(demo: Boolean = false, back: () -> Unit) {
                     fontWeight = FontWeight.ExtraBold, letterSpacing = (-.6).sp)
             }
             Spacer(Modifier.height(15.dp))
+            if (demo) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFFFE2D3),
+                    border = BorderStroke(1.dp, Color(0xFFF3AC95)),
+                ) {
+                    Text(
+                        stringResource(R.string.four_sample_analytics),
+                        Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PoolDesign.Strong,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
             if (!demo && result?.isSuccess != true) {
                 if (result == null) LinearProgressIndicator(Modifier.fillMaxWidth())
                 else {
