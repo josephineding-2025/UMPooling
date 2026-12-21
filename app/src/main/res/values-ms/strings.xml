@@ -658,4 +658,21 @@
     <string name="home_default_commuter_name">Pengguna UM!</string>
     <string name="feed_demo_banner">Mod demo · Tawaran perjalanan contoh dipaparkan untuk pratonton</string>
     <string name="pickup_groups_empty">Tiada kumpulan ambil penumpang tersedia buat masa ini. Hantar atau jadualkan perjalanan untuk mula memadan.</string>
+    <string name="trip_record_title">Rekod perjalanan</string>
+    <string name="trip_record_reference">Rujukan: %1$s</string>
+    <string name="trip_record_route">Laluan: %1$s → %2$s</string>
+    <string name="trip_record_vehicle">Kenderaan: %1$s</string>
+    <string name="trip_record_driver">Pemandu: %1$s</string>
+    <string name="trip_record_passengers">Penumpang</string>
+    <string name="trip_record_passenger_n">Penumpang %1$d</string>
+    <string name="trip_record_no_passengers">Tiada rekod penumpang yang boleh anda lihat.</string>
+    <string name="trip_record_privacy">Hanya penumpang yang anda dibenarkan lihat disenaraikan.</string>
+    <string name="trip_record_start">Bermula: %1$s</string>
+    <string name="trip_record_end">Tamat: %1$s</string>
+    <string name="trip_record_in_progress">Perjalanan sedang berlangsung</string>
+    <string name="trip_record_not_recorded">Tidak direkodkan</string>
+    <string name="trip_record_not_available">Tiada</string>
+    <string name="trip_record_you">Anda</string>
+    <string name="trip_record_not_found">Perjalanan tidak ditemui atau akses ditolak.</string>
+    <string name="trip_record_offer_gone">Tawaran perjalanan asal tidak lagi tersedia. Rekod perjalanan yang disimpan dipaparkan.</string>
 </resources>

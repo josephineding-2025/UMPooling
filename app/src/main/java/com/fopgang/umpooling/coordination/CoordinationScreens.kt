@@ -100,21 +100,31 @@ fun LiveTripsScreen(
       else tripId?.let { id -> data.bookings.firstOrNull { it.tripId == id && it.passengerId == owner } }
      val trip=data.trips.firstOrNull {it.id==(tripId ?: booking?.tripId) || (offerId!=null && it.offerId==offerId)}
      val offer=data.offers.firstOrNull {it.tripOfferId==(trip?.offerId ?: booking?.offerId ?: offerId)}
-     if(offer==null) Text("Trip context unavailable. Refresh or return to My Trips.")
-     else {
+     val place = { id: String? -> id?.let { CampusLocationProvider.findById(it)?.name ?: it } }
+     if (offer == null) {
+      if (trip == null) Text(stringResource(R.string.trip_record_not_found))
+      else Glass {
+       // FR4.1: a stored trip record stays readable even when its offer is gone.
+       TripRecordCard(owner, trip, data.bookings)
+       Text(stringResource(R.string.trip_record_offer_gone), style = MaterialTheme.typography.bodySmall)
+      }
+     } else {
       Glass {
-       Text("${offer.originZone ?: "Pickup"} → ${offer.destinationZone ?: "Destination"}")
-       Text("Departure: ${offer.departureTime}")
+       Text("${place(offer.originZone) ?: "Pickup"} → ${place(offer.destinationZone) ?: "Destination"}")
+       Text("Departure: ${tripDepartureFull(offer.departureTime)}")
        Text("Status: ${trip?.status ?: booking?.status ?: offer.status}")
        booking?.let {
         if (it.costSnapshot==null) Text(stringResource(R.string.booking_snapshot_missing))
         else Text(stringResource(R.string.booking_snapshot_total,it.costSnapshot))
         Text("Booking: ${it.reference ?: it.id}")
        }
-       trip?.let {
-        Text("Trip: ${it.id}");Text("Vehicle: ${it.plate ?: "Not available"}")
-        if (it.status=="completed" && it.distanceKm!=null && it.passengerCount!=null && it.co2SavedKg!=null)
-         Text(stringResource(R.string.booking_completed_impact,it.distanceKm,it.passengerCount,it.co2SavedKg))
+       trip?.let { record ->
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        TripRecordCard(owner, record, data.bookings)
+        if (record.status=="completed" && record.distanceKm!=null && record.passengerCount!=null && record.co2SavedKg!=null) {
+         HorizontalDivider(Modifier.padding(vertical = 8.dp))
+         Text(stringResource(R.string.booking_completed_impact,record.distanceKm,record.passengerCount,record.co2SavedKg))
+        }
        }
       }
       permittedActions(owner,offer,booking,trip).forEach {action->
