@@ -168,9 +168,19 @@ private fun UMPoolingContent(
             prefix + "/" + Uri.encode(booking.resourceId)
         } else legacy
         val gated = authState.access.destinationFor(destination)
+        // Home is the root of every tab, so it is never "restored". With restoreState, the Navigation
+        // library can file a popped non-tab screen (e.g. the Offer form after posting) under Home's
+        // saved slot and bring it back when Home is tapped, so Home could not be reached (B-16).
+        val root = nav.graph.findStartDestination()
+        if (gated == root.route) {
+            if (nav.currentDestination?.id != root.id && !nav.popBackStack(root.id, inclusive = false)) {
+                nav.navigate(gated) { popUpTo(nav.graph.id) { inclusive = true }; launchSingleTop = true }
+            }
+            return@navigate
+        }
         nav.navigate(gated) {
             launchSingleTop = true
-            if(gated in setOf("home","my_trips","notifications","profile","dashboard")) {
+            if(gated in setOf("my_trips","notifications","profile","dashboard")) {
                 popUpTo(nav.graph.findStartDestination().id) { saveState = true }
                 restoreState = true
             } else if(gated in setOf("find_ride","offer_ride","search_rides") &&
@@ -181,11 +191,7 @@ private fun UMPoolingContent(
         }
     }
     val back: () -> Unit = { nav.popBackStack(); Unit }
-    val home: () -> Unit = {
-        if (!nav.popBackStack("home", inclusive = false)) {
-            navigate("home")
-        }
-    }
+    val home: () -> Unit = { navigate("home") }
     val openOffer: (String) -> Unit = { navigate(BookingRoute.OfferDetails(it).encode()) }
     LaunchedEffect(link,owner) {if(owner!=null && link!=null) navigate("notification_open")}
     val showNavigation = protected && (selectedTab != null || currentRoute == "dashboard")
