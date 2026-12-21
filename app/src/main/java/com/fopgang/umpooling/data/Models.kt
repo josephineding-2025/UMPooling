@@ -54,6 +54,14 @@ data class UserProfile(
     @SerialName("emergency_contact") val emergencyContact: EmergencyContact? = null
 )
 
+// View: public_profiles (visible to signed-in users)
+@Serializable
+data class PublicProfile(
+    @SerialName("user_id") val userId: String,
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("trust_rating") val trustRating: Double? = null
+)
+
 // Stored in users.emergency_contact (jsonb). Used by the SOS flow (FR4.2).
 @Serializable
 data class EmergencyContact(

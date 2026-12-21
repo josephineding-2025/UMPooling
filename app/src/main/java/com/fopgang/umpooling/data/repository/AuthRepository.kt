@@ -4,7 +4,6 @@ import com.fopgang.umpooling.BuildConfig
 import com.fopgang.umpooling.SupabaseClientProvider
 import com.fopgang.umpooling.auth.*
 import com.fopgang.umpooling.data.UmEmail
-import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.exception.AuthRestException
@@ -42,11 +41,7 @@ class AuthRepository : AuthGateway {
 
     override suspend fun signUp(submission: AuthSubmission): Result<Unit> = request {
         requireUmEmail(submission.email)
-        val exists = SupabaseClientProvider.client.postgrest.rpc(
-            "registration_email_exists", buildJsonObject { put("p_email", UmEmail.normalize(submission.email)) }
-        ).decodeAs<Boolean>()
-        if (exists) throw AuthFailure(AuthIssue.EMAIL_EXISTS)
-        auth.signUpWith(Email) {
+        val created = auth.signUpWith(Email) {
             email = UmEmail.normalize(submission.email)
             password = submission.password
             // These are descriptive metadata, never a privileged usersRole assignment.
@@ -56,6 +51,10 @@ class AuthRepository : AuthGateway {
                 put("affiliation", if (submission.staff) "staff" else "student")
             }
         }
+        // With email confirmation on, Supabase answers a repeat sign-up for a verified account with
+        // success but an empty identities list, and sends no email. Tell the user instead of leaving
+        // them waiting for a code. This uses Auth's own rate-limited endpoint, not a public lookup.
+        if (created?.identities?.isEmpty() == true) throw AuthFailure(AuthIssue.EMAIL_EXISTS)
     }
 
     override suspend fun signIn(email: String, password: String): Result<Unit> = request {
@@ -71,6 +70,30 @@ class AuthRepository : AuthGateway {
     override suspend fun resend(email: String): Result<Unit> = request {
         requireUmEmail(email)
         auth.resendEmail(OtpType.Email.SIGNUP, UmEmail.normalize(email))
+    }
+
+    override suspend fun requestPasswordReset(email: String): Result<Unit> = request {
+        requireUmEmail(email)
+        // The result is the same whether or not the account exists, so this never reveals who is registered.
+        auth.resetPasswordForEmail(UmEmail.normalize(email))
+    }
+
+    override suspend fun resetPassword(email: String, code: String, newPassword: String): Result<Unit> = request {
+        requireUmEmail(email)
+        auth.verifyEmailOtp(OtpType.Email.RECOVERY, UmEmail.normalize(email), code)
+        try {
+            auth.updateUser { password = newPassword }
+        } finally {
+            // The recovery code signs the user in. End that session so a normal sign-in is required,
+            // whether or not the password change worked.
+            try {
+                auth.signOut()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                auth.clearSession()
+            }
+        }
     }
 
     override suspend fun refreshUser(): Result<AuthUser> = request {
@@ -97,11 +120,11 @@ class AuthRepository : AuthGateway {
         catch (failure: AuthFailure) { Result.failure(failure) }
         catch (error: Exception) {
             val issue = when ((error as? AuthRestException)?.let { it.errorCode?.value ?: it.error }) {
-                "user_already_exists", "email_exists", "user_already_registered" -> AuthIssue.EMAIL_EXISTS
                 "email_not_confirmed" -> AuthIssue.UNVERIFIED
                 "invalid_credentials" -> AuthIssue.CREDENTIALS
                 "otp_expired", "otp_disabled" -> AuthIssue.CODE
                 "over_request_rate_limit", "over_email_send_rate_limit" -> AuthIssue.RATE_LIMIT
+                "user_already_exists", "email_exists" -> AuthIssue.EMAIL_EXISTS
                 else -> AuthIssue.REQUEST
             }
             // Do not expose backend response bodies, tokens or personal data.

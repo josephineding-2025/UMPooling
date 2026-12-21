@@ -1,0 +1,6 @@
+
+Test Case,Device,Android Version,Run 1 ms,Run 2 ms,Run 3 ms,Average ms,Acceptance Threshold,Result,Notes
+App launch,Android emulator,Not recorded,N/A,N/A,N/A,N/A,Not confirmed,BLOCKED,Emulator slow or unresponsive; runtime measurements not collected
+My Trips load,Android emulator,Not recorded,N/A,N/A,N/A,N/A,Not confirmed,BLOCKED,Runtime loading time not measured
+Rating screen load,Android emulator,Not recorded,N/A,N/A,N/A,N/A,Not confirmed,BLOCKED,Only UI testing attempted; loading time not measured
+SOS screen response,Android emulator,Not recorded,N/A,N/A,N/A,N/A,Not confirmed,BLOCKED,Demo SOS warning observed; response latency not measured

@@ -40,6 +40,30 @@ export function isUnregistered(response: unknown): boolean {
         detail.errorCode === "UNREGISTERED"
     ) === true;
 }
+export type PushPreferences = {
+    push_enabled: boolean;
+    ride_requests: boolean;
+    booking_updates: boolean;
+    chat_messages: boolean;
+    quiet_hours: boolean;
+};
+
+export function shouldDeliverPush(
+    table: SourceTable,
+    preferences: PushPreferences | undefined,
+    malaysiaHour: number,
+): boolean {
+    if (!preferences) return true;
+    if (!preferences.push_enabled) return false;
+    if (table === "sos_alerts") return true;
+    if (preferences.quiet_hours && (malaysiaHour >= 22 || malaysiaHour < 7)) return false;
+    return {
+        bookings: preferences.booking_updates,
+        messages: preferences.chat_messages,
+        ride_requests: preferences.ride_requests,
+    }[table];
+}
+
 export function requestBody(seats: number, estimatedCo2: number): string {
     return `A request for ${seats} seat(s) matches your route. Estimated CO2 saved: ${
         estimatedCo2.toFixed(2)

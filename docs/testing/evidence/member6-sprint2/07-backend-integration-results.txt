@@ -1,0 +1,120 @@
+
+UMPOOLING — MEMBER 6 SPRINT 2
+FR4.3: RATINGS & REVIEWS BACKEND INTEGRATION
+
+Branch: feature/member6-sprint2
+Feature: FR4.3 Ratings & Reviews
+
+1. ANDROID IMPLEMENTATION
+
+RatingDraft.kt
+- Rating data model and input validation implemented.
+
+RatingEligibility.kt
+- Completed-trip participant eligibility checks implemented.
+
+RatingsRepository.kt
+- Supabase rating submission repository implemented.
+- Calls proposed submit_trip_rating RPC.
+
+LiveRatingScreen.kt
+- Live rating submission screen implemented.
+
+UMPoolingApp.kt
+- Trip-specific rating navigation implemented.
+
+2. AUTOMATED VERIFICATION
+
+Command:
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+Actual result:
+BUILD SUCCESSFUL
+
+Status: PASS — Compilation and JVM tests.
+
+3. BACKEND CONTRACT
+
+Expected RPC:
+submit_trip_rating
+
+Expected parameters:
+p_trip_id
+p_reviewee_id
+p_rate
+p_comment
+
+Deployed RPC availability:
+NOT YET CONFIRMED
+
+Backend ownership:
+Requires confirmation with Member 2.
+
+4. INTEGRATION TEST CASES
+
+INT-01: Eligible user submits rating after completed trip
+Expected: Rating saved successfully.
+Actual: Not tested.
+Status: BLOCKED — Backend not confirmed.
+
+INT-02: Rating stored with correct reviewer and reviewee
+Expected: Correct database record created.
+Actual: Not tested.
+Status: BLOCKED — Backend not confirmed.
+
+INT-03: Duplicate rating submission
+Expected: Rejected.
+Actual: Not tested.
+Status: BLOCKED — Backend not confirmed.
+
+INT-04: Unrelated user submits rating
+Expected: Rejected.
+Actual: Not tested.
+Status: BLOCKED — Backend not confirmed.
+
+INT-05: Recipient trust_rating updated
+Expected: Trust rating recalculated using approved formula.
+Actual: Not tested.
+Status: BLOCKED — Backend not confirmed.
+
+5. TEST ENVIRONMENT LIMITATIONS
+
+Normal authentication was unavailable in the Android
+test build.
+
+Demo Mode does not perform real Supabase rating
+submissions.
+
+Live backend integration therefore remains unverified.
+
+6. OVERALL RESULT
+
+Android implementation: PASS — Build and JVM tests.
+
+Live backend integration: BLOCKED / NOT VERIFIED.
+
+Next action:
+Confirm the deployed rating RPC and its parameters
+with Member 2, then execute integration tests.
+
+**FR4.3 — Backend Verification Update**
+
+Repository inspection completed.
+
+Command:
+`git grep -n -i -E "submit_trip_rating|create.*function.*rating|ratings" -- supabase/migrations`
+
+Finding:
+No `submit_trip_rating` implementation was identified in the searched migration files.
+
+Android repository:
+Configured to call the proposed `submit_trip_rating` RPC.
+
+Backend availability:
+Not confirmed.
+
+Integration status:
+BLOCKED — awaiting confirmation of the deployed backend contract.
+
+Next action:
+Coordinate with Member 2 and verify the RPC, rating persistence, eligibility restrictions and trust-rating calculation.

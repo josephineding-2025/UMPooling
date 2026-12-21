@@ -1,5 +1,13 @@
 package com.fopgang.umpooling.ui.matching
 
+import com.fopgang.umpooling.ui.theme.brandSurface
+import com.fopgang.umpooling.ui.theme.brandInk
+import com.fopgang.umpooling.ui.theme.LocalBrandPalette
+import com.fopgang.umpooling.ui.theme.darkBrandBackdrop
+import com.fopgang.umpooling.ui.theme.darkBrandGlass
+import com.fopgang.umpooling.ui.theme.darkBrandAction
+import androidx.compose.ui.graphics.toArgb
+
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.view.ViewGroup
@@ -54,6 +62,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
+import com.fopgang.umpooling.R
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -83,9 +95,11 @@ fun MapPickerScreen(
     onDismiss: () -> Unit
 ) {
     val isPreview = LocalInspectionMode.current
+    val context = LocalContext.current
+    val campusCenter = stringResource(R.string.map_picker_center)
     var selectedLat by remember { mutableDoubleStateOf(initialLocation?.lat ?: UM_CENTER_LAT) }
     var selectedLng by remember { mutableDoubleStateOf(initialLocation?.lng ?: UM_CENTER_LNG) }
-    var selectedName by remember { mutableStateOf(initialLocation?.name ?: "UM Campus Center") }
+    var selectedName by remember { mutableStateOf(initialLocation?.name ?: campusCenter) }
     var selectedCategory by remember { mutableStateOf(initialLocation?.category ?: "Campus Landmark") }
     var isCustomPin by remember { mutableStateOf(initialLocation?.id?.startsWith("custom_") == true) }
     var isMapLoading by remember { mutableStateOf(true) }
@@ -105,26 +119,34 @@ fun MapPickerScreen(
         }
     }
 
+    val dark = LocalBrandPalette.current.dark
+    val colors = MaterialTheme.colorScheme
+    val mapBackground = if (dark) colors.background else Color(0xFFF5F3EF)
+    val cssBackground = "#%06X".format(mapBackground.toArgb() and 0xFFFFFF)
+    val cardShape = RoundedCornerShape(if (dark) 26.dp else 16.dp)
+    val confirmShape = if (dark) CircleShape else RoundedCornerShape(12.dp)
     Scaffold(
+        modifier = Modifier.darkBrandBackdrop(),
+        containerColor = if (dark) Color.Transparent else colors.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Pick Location on Map", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.map_picker_title), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "OpenStreetMap • Tap landmark or drop custom pin",
+                            stringResource(R.string.map_picker_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    IconButton(onClick = onDismiss, modifier = Modifier.padding(start = 4.dp).darkBrandGlass(CircleShape)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFFFDEBE3)
+                    containerColor = if (dark) Color.Transparent else Color(0xFFFDEBE3)
                 )
             )
         }
@@ -133,12 +155,12 @@ fun MapPickerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(Color(0xFFF5F3EF))
+                .background(Color(0xFFF5F3EF).brandSurface)
         ) {
             if (isPreview) {
                 // Static visual mock for Android Studio Compose Preview
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(color = Color(0xFFE8ECE9))
+                    drawRect(color = if (dark) colors.surfaceVariant else Color(0xFFE8ECE9))
                     drawCircle(color = Color(0xFFF08F76), radius = 18f, center = Offset(size.width / 2f, size.height / 2f))
                 }
             } else {
@@ -147,14 +169,19 @@ fun MapPickerScreen(
                 val initLng = initialLocation?.lng ?: UM_CENTER_LNG
 
                 // Serialize verified locations into lightweight JSON for Leaflet
-                val locationsJson = remember {
-                    CampusLocationProvider.allLocations
-                        .filter { it.lat != null && it.lng != null }
-                        .joinToString(prefix = "[", postfix = "]") { loc ->
-                            val cleanName = loc.name.replace("\"", "\\\"").replace("'", "\\'")
-                            val cleanCat = loc.category.replace("\"", "\\\"").replace("'", "\\'")
-                            """{"id":"${loc.id}","name":"$cleanName","category":"$cleanCat","lat":${loc.lat},"lng":${loc.lng}}"""
+                val locationsJson = remember(context) {
+                    JSONArray().apply {
+                        CampusLocationProvider.allLocations.filter { it.lat != null && it.lng != null }.forEach { loc ->
+                            put(JSONObject().apply {
+                                put("id", loc.id)
+                                put("name", loc.name)
+                                put("category", loc.category)
+                                put("categoryLabel", context.locationCategoryLabel(loc.category))
+                                put("lat", loc.lat)
+                                put("lng", loc.lng)
+                            })
                         }
+                    }.toString()
                 }
 
                 AndroidView(
@@ -165,6 +192,7 @@ fun MapPickerScreen(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
+                            setBackgroundColor(mapBackground.toArgb())
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.loadWithOverviewMode = true
@@ -188,7 +216,7 @@ fun MapPickerScreen(
                                     post {
                                         selectedLat = lat
                                         selectedLng = lng
-                                        selectedName = "Custom Pin (${String.format("%.4f", lat)}, ${String.format("%.4f", lng)})"
+                                        selectedName = ctx.getString(R.string.map_picker_custom_pin, lat, lng)
                                         selectedCategory = "Custom Location"
                                         isCustomPin = true
                                     }
@@ -211,15 +239,16 @@ fun MapPickerScreen(
                                     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
                                     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
                                     <style>
-                                        html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #eae6df; }
+                                        html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: $cssBackground; }
                                         .leaflet-control-attribution { font-size: 9px; opacity: 0.7; }
+                                        .dark-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.55) brightness(.82); }
                                     </style>
                                 </head>
                                 <body>
-                                    <div id="map"></div>
+                                    <div id="map" class="${if (dark) "dark-map" else ""}"></div>
                                     <script>
                                         var map = L.map('map', { zoomControl: true }).setView([$initLat, $initLng], 14.5);
-                                        
+
                                         // Standard High-Resolution OpenStreetMap Tiles (100% Free)
                                         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                                             maxZoom: 19,
@@ -245,7 +274,7 @@ fun MapPickerScreen(
                                                 fillOpacity: 0.95
                                             }).addTo(map);
 
-                                            marker.bindPopup('<b>' + loc.name + '</b><br><small>' + loc.category + '</small>');
+                                            marker.bindPopup('<b>' + loc.name + '</b><br><small>' + loc.categoryLabel + '</small>');
                                             marker.bindTooltip(loc.name, { direction: 'top', offset: [0, -8] });
                                             marker.on('click', function() {
                                                 if (window.AndroidMapBridge) {
@@ -298,10 +327,11 @@ fun MapPickerScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .padding(16.dp).darkBrandGlass(cardShape, highlighted = true),
+                colors = CardDefaults.cardColors(containerColor = if (dark) Color.Transparent else Color.White,
+                    contentColor = colors.onSurface),
+                elevation = CardDefaults.cardElevation(defaultElevation = if (dark) 0.dp else 8.dp),
+                shape = cardShape
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -312,13 +342,13 @@ fun MapPickerScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFFDE3D7)),
+                                .background(if (dark) colors.primaryContainer else Color(0xFFFDE3D7)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 Icons.Default.Place,
                                 contentDescription = null,
-                                tint = Color(0xFF8A3524)
+                                tint = if (dark) colors.onPrimaryContainer else Color(0xFF8A3524)
                             )
                         }
 
@@ -326,14 +356,14 @@ fun MapPickerScreen(
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = selectedName,
+                                text = if (isCustomPin) stringResource(R.string.map_picker_custom_pin, selectedLat, selectedLng) else selectedName,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "$selectedCategory • ${String.format("%.4f", selectedLat)}, ${String.format("%.4f", selectedLng)}",
+                                text = stringResource(R.string.location_picker_coordinates, context.locationCategoryLabel(selectedCategory), selectedLat, selectedLng),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF6B5C57)
+                                color = Color(0xFF6B5C57).brandInk
                             )
                         }
                     }
@@ -342,9 +372,9 @@ fun MapPickerScreen(
                         Spacer(modifier = Modifier.height(6.dp))
                         val distanceMeters = (distanceToNearestKm * 1000).roundToInt()
                         Text(
-                            text = "📍 ~$distanceMeters m from ${nearestLandmark.name}",
+                            text = stringResource(R.string.map_picker_near_landmark, distanceMeters, nearestLandmark.name),
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF2E7D32)
+                            color = Color(0xFF2E7D32).brandInk
                         )
                     }
 
@@ -374,13 +404,15 @@ fun MapPickerScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF08F76)),
-                        shape = RoundedCornerShape(12.dp)
+                            .height(48.dp).darkBrandAction(confirmShape),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (dark) Color.Transparent else Color(0xFFF08F76),
+                            contentColor = if (dark) colors.onPrimary else Color.White),
+                        shape = confirmShape
                     ) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = Color.White)
+                        Icon(Icons.Default.Check, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Confirm Location", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.map_picker_confirm), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -415,6 +447,7 @@ fun MapPickerDialog(
 }
 
 @Preview(showBackground = true)
+@Preview(name = "Map picker dark", widthDp = 390, heightDp = 844, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 fun MapPickerScreenPreview() {
     UMPoolingTheme {

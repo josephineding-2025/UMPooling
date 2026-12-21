@@ -5,6 +5,19 @@ import com.fopgang.umpooling.data.*
 import com.fopgang.umpooling.data.repository.*
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.RealtimeChannel
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
+import io.github.jan.supabase.realtime.realtime
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.*
 import java.util.UUID
 
@@ -21,15 +34,43 @@ import java.util.UUID
  @SerialName("destination_zone_snapshot") val destinationSnapshot:String?=null,
  @SerialName("departure_time_snapshot") val departureSnapshot:String?=null,
 )
-@Serializable data class TripRecord(
- @SerialName("trip_id") val id:String,
- @SerialName("trip_offer_id") val offerId:String,
- @SerialName("driver_id") val driverId:String,
- val status:String,
- @SerialName("vehicle_plate_snapshot") val plate:String?=null,
- @SerialName("distance_km") val distanceKm:Double?=null,
- @SerialName("confirmed_passenger_count") val passengerCount:Int?=null,
- @SerialName("co2_saved_kg") val co2SavedKg:Double?=null,
+
+@Serializable
+data class TripRecord(
+    @SerialName("trip_id")
+    val id: String,
+
+    @SerialName("trip_offer_id")
+    val offerId: String,
+
+    @SerialName("driver_id")
+    val driverId: String,
+
+    val status: String,
+
+    @SerialName("vehicle_plate_snapshot")
+    val plate: String? = null,
+
+    @SerialName("origin_zone")
+    val originZone: String? = null,
+
+    @SerialName("destination_zone")
+    val destinationZone: String? = null,
+
+    @SerialName("start_time")
+    val startTime: String? = null,
+
+    @SerialName("end_time")
+    val endTime: String? = null,
+
+    @SerialName("distance_km")
+    val distanceKm: Double? = null,
+
+    @SerialName("confirmed_passenger_count")
+    val passengerCount: Int? = null,
+
+    @SerialName("co2_saved_kg")
+    val co2SavedKg: Double? = null,
 )
 data class CoordinationData(val bookings:List<BookingRecord>,val offers:List<TripOffer>,val trips:List<TripRecord>)
 enum class ConversationKind(val column:String) { BOOKING("booking_id"), TRIP("trip_id") }
@@ -95,9 +136,30 @@ class CoordinationRepository(val owner:String):ChatGateway {
    ConversationKind.TRIP -> client.postgrest["trips"].select {filter {eq("trip_id",context.id)}}.decodeSingle<TripRecord>()
   }
  }
+ suspend fun observeMessages(context: ConversationContext, refresh: suspend () -> Unit): Unit = coroutineScope {
+  checkConversation(context)
+  val channel = client.channel("chat:${context.kind.column}:${context.id}:${UUID.randomUUID()}")
+  try {
+   val changes = channel.postgresChangeFlow<PostgresAction.Insert>("public") {
+    table = "messages"
+    filter(context.kind.column, FilterOperator.EQ, context.id)
+   }
+   launch { changes.collect { refresh() } }
+   // Postgres Changes does not replay messages missed while disconnected.
+   launch { channel.status.filter { it == RealtimeChannel.Status.SUBSCRIBED }.collect { refresh() } }
+   channel.subscribe(blockUntilSubscribed = true)
+   awaitCancellation()
+  } finally {
+   withContext(NonCancellable) { client.realtime.removeChannel(channel) }
+  }
+ }
  override suspend fun messages(context:ConversationContext):Result<List<Message>> = suspendRunCatching {
   checkConversation(context)
-  client.postgrest["messages"].select {filter {eq(context.kind.column,context.id)}}.decodeList<Message>().sortedBy {it.sentAt}
+  client.postgrest["messages"].select {
+   filter { eq(context.kind.column, context.id) }
+   order("sent_at", Order.DESCENDING)
+   order("message_id", Order.DESCENDING)
+  }.decodeList<Message>().asReversed()
  }
  override suspend fun send(context:ConversationContext,id:String,text:String):Result<Unit> = suspendRunCatching {
   checkConversation(context); UUID.fromString(id); require(text.isNotBlank() && text.length<=4000)

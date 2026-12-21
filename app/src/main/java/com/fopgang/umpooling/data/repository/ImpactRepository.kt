@@ -2,6 +2,9 @@ package com.fopgang.umpooling.data.repository
 
 import com.fopgang.umpooling.SupabaseClientProvider
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
+import java.time.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -24,12 +27,66 @@ data class StaffImpactCell(
     @SerialName("total_distance_km") val distanceKm: Double,
     @SerialName("total_co2_saved_kg") val co2Kg: Double,
 )
+@Serializable
+data class ImpactCredit(
+    @SerialName("trip_day") val day: String,
+    @SerialName("co2_kg") val co2Kg: Double,
+    val credited: Boolean
+)
+
+@Serializable
+data class CommunityImpactRow(
+    @SerialName("group_type") val groupType: String,
+    @SerialName("group_name") val groupName: String,
+    @SerialName("total_co2_saved_kg") val co2Kg: Double,
+)
+
+@Serializable
+data class CampusImpactTotals(
+    @SerialName("trip_count") val trips: Long,
+    @SerialName("total_co2_saved_kg") val co2Kg: Double,
+)
+
 /** Both raw-table and view access are independently protected by database RLS. */
 class ImpactRepository {
     suspend fun personal(): Result<PersonalImpact?> = suspendRunCatching {
         SupabaseClientProvider.client.postgrest["user_impact_stats"].select().decodeList<PersonalImpact>().singleOrNull()
     }
-    suspend fun staffCells(): Result<List<StaffImpactCell>> = suspendRunCatching {
-        SupabaseClientProvider.client.postgrest["staff_impact_dashboard"].select().decodeList<StaffImpactCell>()
+    suspend fun credits(owner: String, start: LocalDate, end: LocalDate): Result<List<ImpactCredit>> =
+        suspendRunCatching {
+            SupabaseClientProvider.client.postgrest["trip_impact_credits"]
+                .select(Columns.list("trip_day", "co2_kg", "credited")) {
+                    filter {
+                        eq("user_id", owner)
+                        eq("credited", true)
+                        gte("trip_day", start.toString())
+                        lte("trip_day", end.toString())
+                    }
+                }.decodeList<ImpactCredit>()
+        }
+
+    suspend fun tripCredit(owner: String, tripId: String): Result<ImpactCredit?> = suspendRunCatching {
+        SupabaseClientProvider.client.postgrest["trip_impact_credits"]
+            .select(Columns.list("trip_day", "co2_kg", "credited")) {
+                filter { eq("user_id", owner); eq("trip_id", tripId) }
+            }.decodeList<ImpactCredit>().singleOrNull()
+    }
+
+    suspend fun community(): Result<List<CommunityImpactRow>> = suspendRunCatching {
+        SupabaseClientProvider.client.postgrest.rpc("community_impact_leaderboards")
+            .decodeList<CommunityImpactRow>()
+    }
+
+    suspend fun campus(): Result<CampusImpactTotals?> = suspendRunCatching {
+        SupabaseClientProvider.client.postgrest.rpc("campus_impact_summary")
+            .decodeList<CampusImpactTotals>().singleOrNull()
+    }
+
+    suspend fun staffCells(weekStart: LocalDate): Result<List<StaffImpactCell>> = suspendRunCatching {
+        SupabaseClientProvider.client.postgrest["staff_impact_dashboard"].select {
+            filter { eq("week_start", weekStart.toString()) }
+            order("group_type", Order.ASCENDING)
+            order("group_name", Order.ASCENDING)
+        }.decodeList<StaffImpactCell>()
     }
 }

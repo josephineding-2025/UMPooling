@@ -24,10 +24,16 @@ This is the team's shared space for ideas, notes and planning documents. **If yo
 
 | File | Purpose |
 |---|---|
+| [User flow](design/User_Flow.md) | Target navigation, matching, booking and trip coordination |
 | [UMPooling.md](UMPooling.md) | Project proposal: problem, modules, requirements, SDG 13.3 mapping, risks |
 | [Task_Division.md](Task_Division.md) | Who does what in each phase |
 | [Survey_Interview_Kit.md](Survey_Interview_Kit.md) | Survey form and UM unit email |
-| [Report_Layout.md](Report_Layout.md) | Final report outline and word budget |
+| [report-draft.md](report-draft.md) | Final report draft with section word targets |
+| [test-plan.md](test-plan.md) | Test strategy, acceptance criteria per requirement, NFR methods |
+| [usability-script.md](usability-script.md) | User test tasks, consent text, SUS questionnaire |
+| [video-script.md](video-script.md) | Video storyboard, timings, speakers and recording plan |
+| [stakeholders.md](stakeholders.md) | Stakeholder map, personas and how needs became requirements |
+| [trip-lifecycle.md](trip-lifecycle.md) | States and rules for offers, bookings, trips and ratings |
 
 ## Rules
 

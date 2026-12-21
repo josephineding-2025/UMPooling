@@ -9,7 +9,6 @@ import android.content.pm.PackageManager
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.fopgang.umpooling.SupabaseClientProvider
-import com.fopgang.umpooling.coordination.AccountStorage
 import io.github.jan.supabase.auth.auth
 
 class UMPoolingMessagingService : FirebaseMessagingService() {
@@ -19,8 +18,6 @@ class UMPoolingMessagingService : FirebaseMessagingService() {
   val payload=message.data.filterKeys {it in setOf("booking_id","trip_id","trip_offer_id","message_id","alert_id","request_id")}
   if(payload.isEmpty()) return
   runCatching {NotificationInbox.record(this,owner,payload)}
-  val settings=AccountStorage(this,owner).preferences()
-  if(!settings.push || (payload.containsKey("message_id") && !settings.chat)) return
   if(Build.VERSION.SDK_INT>=33 && ContextCompat.checkSelfPermission(this,android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) return
   val manager=getSystemService(NotificationManager::class.java)
   if(Build.VERSION.SDK_INT>=26) manager.createNotificationChannel(NotificationChannel("coordination","Trip coordination",NotificationManager.IMPORTANCE_DEFAULT))
@@ -28,7 +25,8 @@ class UMPoolingMessagingService : FirebaseMessagingService() {
   payload.forEach { (key,value)->intent.putExtra(key,value) }
   val pending=PendingIntent.getActivity(this,payload.hashCode(),intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   manager.notify(payload.hashCode(),NotificationCompat.Builder(this,"coordination")
-   .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("UMPooling update")
-   .setContentText("Open to view your booking or trip.").setAutoCancel(true).setContentIntent(pending).build())
+   .setSmallIcon(android.R.drawable.ic_dialog_info)
+   .setContentTitle(message.notification?.title ?: getString(com.fopgang.umpooling.R.string.app_name))
+   .setContentText(message.notification?.body).setAutoCancel(true).setContentIntent(pending).build())
  }
 }

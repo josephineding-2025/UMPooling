@@ -1,0 +1,11 @@
+BEGIN
+docker : psql:/tmp/member6-ratings.sql:180: NOTICE:  TRIP RATING TESTS PASSED (rolled back)
+At line:6 char:1
++ docker exec umpooling-sprint2-test `
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (psql:/tmp/membe...D (rolled back):String) [], RemoteExcept 
+   ion
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DO
+ROLLBACK

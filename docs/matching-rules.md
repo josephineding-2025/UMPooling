@@ -30,7 +30,7 @@ $$\text{haversine}(P_{\text{passenger}}, P_{\text{driver}}) \le R_{\text{zone}}$
 * **Appropriate for Campus Scale:** UM campus covers ~920 acres (~3.7 km²). A 500 m origin radius covers typical walking distances within off-campus condo clusters (e.g. Tiara/Astana Damansara, Vista Angkasa/KL Gateway), while a 300 m destination radius isolates specific faculty blocks.
 
 ### 2.3 Zone Dataset
-All locations are maintained in [`docs/locations.json`](file:///Users/shaoern/Downloads/UMPooling/docs/locations.json) (73 locations aligned with the team's commuter survey options):
+All locations are maintained in [`docs/locations.json`](file:///Users/shaoern/Downloads/UMPooling/docs/locations.json) (80 locations aligned with the team's commuter survey options):
 1. **On-Campus Residential Colleges (KK1 to KK13):** 13 colleges with official names and student acronyms.
 2. **Faculties & Academies (18):** FSKTM, Engineering, Science, Medicine, Dentistry, Pharmacy, FBEc, Law, FASS, Languages, Built Environment, Education, Creative Arts, APIUM, APM, IPS, AEI, PASUM.
 3. **Central Facilities & Landmarks (10):** Main Library, Za'ba Memorial Library, DTC, Examination Building, KPS, Pusat Sukan / UM Arena, UMMC (PPUM), UMSC, Masjid Ar-Rahman, Wisma R&D.
@@ -141,8 +141,12 @@ Edge Function reads fcm_token from public.users and dispatches FCM payload
 }
 ```
 
+### Passenger match notifications
+
+The target passenger flow checks new offers against saved recurring routes and pending schedule requests using pickup, destination, departure and sufficient seats where requested. Respect push preferences and include the offer ID plus the request ID when there is one. Opening a notification takes the passenger to RideMatchScreen, where current availability is rechecked before offer review. See the [user flow](design/User_Flow.md).
+
 ### 4.3 FR2.3 — Filterable Feed
-The feed presents open trip offers to passengers, sorted by route proximity and departure time:
+The feed presents open, upcoming offers from other drivers. When the passenger submits criteria, apply pickup, destination, departure and requested-seat filters and sort the eligible offers by route proximity and departure time. Schedule results can also show compatible pickup groups. If the search returns no match, save a pending request only when the passenger chooses **Continue**.
 
 * **Database Filter:** 
   ```kotlin

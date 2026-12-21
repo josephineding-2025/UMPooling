@@ -1,0 +1,68 @@
+
+UMPOOLING — MEMBER 6 SPRINT 2
+NFR2: DATABASE SECURITY AND REGRESSION VERIFICATION
+
+Environment:
+Disposable PostgreSQL 16 / PostGIS Docker container
+Container: umpooling-sprint2-test
+Network: Disabled
+Database fixture: supabase/tests/fixtures/base_schema.sql
+
+1. STATIC SECURITY REVIEW
+Status: COMPLETED
+
+Source:
+supabase/migrations/20261115000004_access_controls.sql
+
+Identified controls:
+- Participant-only trip and booking read policies.
+- Owner-only private profile read policy.
+- Participant-based message access restrictions.
+- Direct client updates to trust_rating revoked.
+- Direct client writes to trips and bookings restricted.
+
+2. AUTOMATED DATABASE TESTS
+Status: PASS — EXECUTED
+
+All 14 migrations applied successfully.
+
+Tests passed:
+- Trip lifecycle regression suite
+- 02_accounting_test.sql
+- 03_booking_matching_test.sql
+- 04_legacy_balance_test.sql
+- 05_snapshot_test.sql
+- Two passengers racing for final seat
+- Concurrent reservation retries and cancellation
+- Concurrent completions and daily cap
+
+3. VERIFIED SECURITY-RELATED ASSERTIONS
+
+Based on 02_accounting_test.sql:
+- Reporting privacy threshold enforced.
+- Unauthorised staff dashboard access restricted.
+- Other users' impact credits not exposed.
+- Client self-promotion to staff rejected.
+- Anonymous execution of selected impact RPCs denied.
+
+4. LIMITATIONS
+
+The tests were executed against an isolated local
+PostgreSQL fixture with stubbed authentication and
+network behaviour.
+
+The successful regression run does not establish:
+- Deployment of policies to production Supabase.
+- Complete participant-only trip/booking RLS coverage.
+- Rating submission or trust_rating recalculation.
+- Live Android authentication and integration.
+
+5. OVERALL RESULT
+
+Static access-control review: COMPLETED.
+Existing database regression suite: PASS.
+Selected security/privacy assertions: PASS.
+Full NFR2 compliance: PARTIALLY VERIFIED.
+
+Evidence:
+06-database-test-output.txt
