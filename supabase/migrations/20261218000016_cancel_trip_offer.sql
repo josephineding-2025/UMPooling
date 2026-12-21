@@ -1,4 +1,7 @@
-
+-- FR3.2: a driver cancels an open or full offer before the trip starts.
+-- The app calls public.cancel_offer() (RideRepository.cancelTripOffer). Clients cannot update
+-- trip_offers.status directly (see 20261115000007). Confirmed bookings on the offer are cancelled too.
+-- Run after 20261210000015_submit_trip_rating.sql.
 begin;
 
 create or replace function public.cancel_offer(p_trip_offer_id uuid)
