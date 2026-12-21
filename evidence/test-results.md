@@ -70,6 +70,7 @@ NFR1 and NFR2 test procedures and evidence templates have been prepared in docs/
 | Database tests | `supabase/tests/run_local.py` or staging | NOT RUN | |
 | Push worker tests | `deno test` in `supabase/functions/swift-worker` | NOT RUN | |
 | Ratings regression — INT-01–05 | `supabase/tests/07_trip_rating_test.sql` (isolated Docker database) | PASS — success notice, ROLLBACK, exit code 0 | 19 Dec 2026 |
+| Cancel offer regression (FR3.2) | `08_cancel_offer_test.sql` via `python supabase/tests/run_local.py` (isolated Docker database, migrations through 20261218000016): only the driver can cancel, confirmed bookings are cancelled, repeat cancel refused, started trip refused, signed-out refused | PASS reported in PR #32 by its author; run output not saved yet (save it as `evidence/test-results/08_cancel_offer_test.txt`, UTF-8) | 18 Dec 2026 |
 | Android lint | `.\gradlew.bat :app:lintDebug` | PASS — BUILD SUCCESSFUL; 128 warnings, no lint errors reported | 19 Dec 2026 |
 
 ## Devices and accessibility

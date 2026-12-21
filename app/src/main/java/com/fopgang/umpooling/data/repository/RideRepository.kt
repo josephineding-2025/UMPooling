@@ -147,12 +147,9 @@ class RideRepository {
         Unit
     }
 
-    // 9. Cancel an open trip offer (FR2.2)
+    // 9. Cancel an open or full trip offer before it starts (FR3.2). Server checks driver and status.
     suspend fun cancelTripOffer(tripOfferId: String): Result<Unit> = suspendRunCatching {
-        SupabaseClientProvider.client.postgrest["trip_offers"]
-            .update({ set("status", OfferStatus.CANCELLED) }) {
-                filter { eq("trip_offer_id", tripOfferId) }
-            }
+        SupabaseClientProvider.client.postgrest.rpc("cancel_offer", buildJsonObject { put("p_trip_offer_id", tripOfferId) })
         Unit
     }
 
