@@ -28,6 +28,14 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import com.fopgang.umpooling.data.EmergencyContact
 import com.fopgang.umpooling.safety.RatingEligibility
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import com.fopgang.umpooling.data.OfferStatus
+import com.fopgang.umpooling.ui.theme.brandInk
 
 @Composable
 
@@ -71,7 +79,7 @@ fun LiveTripsScreen(
     {navigate("chat/booking/${booking.id}")},
     {if(active) navigate("sos_trip/${trip!!.id}")},reservedSeats=booking.seats,
     details=TicketDetails(
-     status=trip?.status ?: booking.status,
+     status=stringResource(tripStatusLabel(trip?.status ?: booking.status)),
      departure=booking.departureSnapshot?.let { tripDeparture(it) } ?: "Departure snapshot unavailable",
      pickup=booking.originSnapshot?.let { CampusLocationProvider.findById(it)?.name ?: it }
       ?: stringResource(R.string.trips_pickup_missing),
@@ -79,7 +87,7 @@ fun LiveTripsScreen(
       ?: stringResource(R.string.trips_destination_missing),
      driverName=driverName ?: stringResource(R.string.feed_driver), vehicle=trip?.plate ?: "Vehicle details unavailable",
      passengerName=if(booking.passengerId==owner) "You" else "Passenger",
-     costPerSeat=booking.costSnapshot,canSos=active,reference=booking.reference),
+     costPerSeat=booking.costSnapshot,canSos=active,reference=shortReference(booking.reference,booking.id)),
     onTripControls=trip?.let {{navigate("trip/${it.id}")}},loading=state.loading || state.busy,error=error,
     onImpact=trip?.takeIf { it.status == "completed" && booking.status == "completed" }
      ?.let { finished -> { navigate("trip_impact/${finished.id}") } },
@@ -88,85 +96,120 @@ fun LiveTripsScreen(
   }
  }
  RidePage {
-  Column(Modifier.padding(24.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-   RideHeader("Trip Details",back)
-   if(state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-   error?.let {Text(it,color=MaterialTheme.colorScheme.error)}
-   RideAction("Refresh",enabled=!state.loading && !state.busy,action=vm::refresh)
-   if(data!=null) {
-    val bookings=data.bookings.filter {bookingId==null || it.id==bookingId}
-    if(bookingId!=null && bookings.isEmpty()) Text("Booking not found or access denied.")
-     val booking = if (bookingId != null) bookings.firstOrNull()
-      else tripId?.let { id -> data.bookings.firstOrNull { it.tripId == id && it.passengerId == owner } }
-     val trip=data.trips.firstOrNull {it.id==(tripId ?: booking?.tripId) || (offerId!=null && it.offerId==offerId)}
-     val offer=data.offers.firstOrNull {it.tripOfferId==(trip?.offerId ?: booking?.offerId ?: offerId)}
-     if(offer==null) Text("Trip context unavailable. Refresh or return to My Trips.")
+  Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+   Row(verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.weight(1f)) { RideHeader(stringResource(R.string.trip_details_title), back) }
+    IconButton(vm::refresh, Modifier.padding(top = 38.dp), enabled = !state.loading && !state.busy) {
+     Icon(Icons.Default.Refresh, stringResource(R.string.trip_refresh), tint = RideInk.brandInk)
+    }
+   }
+   if (state.loading || state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+   error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
+   if (data != null) {
+    val bookings = data.bookings.filter { bookingId == null || it.id == bookingId }
+    if (bookingId != null && bookings.isEmpty()) Text(stringResource(R.string.trip_booking_not_found))
+    val booking = if (bookingId != null) bookings.firstOrNull()
+     else tripId?.let { id -> data.bookings.firstOrNull { it.tripId == id && it.passengerId == owner } }
+    val trip = data.trips.firstOrNull { it.id == (tripId ?: booking?.tripId) || (offerId != null && it.offerId == offerId) }
+    val offer = data.offers.firstOrNull { it.tripOfferId == (trip?.offerId ?: booking?.offerId ?: offerId) }
+    val dash = stringResource(R.string.trip_record_not_recorded)
+    val place = { id: String? -> id?.let { CampusLocationProvider.findById(it)?.name ?: it } ?: dash }
+    val money = { value: Double -> String.format(java.util.Locale.getDefault(), "RM %.2f", value) }
+    if (offer == null) {
+     if (trip == null) Text(stringResource(R.string.trip_record_not_found))
      else {
-      Glass {
-       Text("${offer.originZone ?: "Pickup"} → ${offer.destinationZone ?: "Destination"}")
-       Text("Departure: ${offer.departureTime}")
-       Text("Status: ${trip?.status ?: booking?.status ?: offer.status}")
-       booking?.let {
-        if (it.costSnapshot==null) Text(stringResource(R.string.booking_snapshot_missing))
-        else Text(stringResource(R.string.booking_snapshot_total,it.costSnapshot))
-        Text("Booking: ${it.reference ?: it.id}")
-       }
-       trip?.let {
-        Text("Trip: ${it.id}");Text("Vehicle: ${it.plate ?: "Not available"}")
-        if (it.status=="completed" && it.distanceKm!=null && it.passengerCount!=null && it.co2SavedKg!=null)
-         Text(stringResource(R.string.booking_completed_impact,it.distanceKm,it.passengerCount,it.co2SavedKg))
-       }
-      }
-      permittedActions(owner,offer,booking,trip).forEach {action->
-       RideAction(when(action){TripAction.START->"Start trip";TripAction.CONFIRM_END->"Confirm trip ended";TripAction.COMPLETE->"Finalize completed trip";TripAction.CANCEL->"Cancel active trip"},
-        enabled=!state.busy && !state.loading) {
-         val actionId = if(action==TripAction.START) offer.tripOfferId!! else trip!!.id
-         vm.act(action, actionId) {
-          if (action == TripAction.COMPLETE) navigate("trip_impact/$actionId")
-         }
-        }
-      }
-      if (trip?.status == "completed" && (trip.driverId == owner || booking?.status == "completed")) {
-       RideAction(stringResource(R.string.impact_view_trip)) { navigate("trip_impact/${trip.id}") }
-      }
-      if (offer.driverId == owner) {
-       data.bookings.filter { it.offerId == offer.tripOfferId && it.status in setOf("confirmed", "completed") }
-        .forEach { passengerBooking ->
-         val reference = passengerBooking.id.take(8).uppercase()
-         RideAction(stringResource(R.string.chat_message_passenger, reference)) {
-          navigate("chat/booking/${passengerBooking.id}")
-         }
-        }
-      }
-      if (trip != null && trip.status == "completed") {
-          val reviewees = RatingEligibility.eligibleReviewees(
-              currentUserId = owner,
-              trip = trip,
-              bookings = data.bookings
-          )
-
-          reviewees.forEach { revieweeId ->
-              RideAction("Rate & Review") {
-                  navigate("review_trip/${trip.id}/$revieweeId")
-              }
-          }
-      }
-      if(trip!=null) RideAction("Trip conversation"){navigate("chat/trip/${trip.id}")}
-      else booking?.let {RideAction("Message driver"){navigate("chat/booking/${it.id}")}}
-      if(trip?.status=="in_progress" && (trip.driverId==owner || booking?.passengerId==owner)) {
-       if (sos) {
-    LiveSosPanel(
-        repository = repo,
-        trip = trip,
-        offer = offer,
-        back = back,
-        prepared = sosPrepared,
-        emergencyContact = emergencyContact
-    )
-}
-       else RideAction("SOS"){navigate("sos_trip/${trip.id}")}
-      } else if(sos) Text("SOS is available only during an active trip.")
+      // FR4.1: a stored trip record stays readable even when its offer is gone.
+      StatusPill(tripStatusLabel(trip.status))
+      TripRecordCard(owner, trip, data.bookings, showRoute = true)
+      Text(stringResource(R.string.trip_record_offer_gone), style = MaterialTheme.typography.bodySmall, color = RideMuted.brandInk)
      }
+    } else {
+     val isDriver = offer.driverId == owner
+     val enabled = !state.busy && !state.loading
+     val actions = permittedActions(owner, offer, booking, trip)
+     StatusPill(tripStatusLabel(trip?.status ?: booking?.status ?: offer.status))
+     TripCard {
+      Column {
+       Text(stringResource(R.string.trip_label_departure), color = RideMuted.brandInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+       Text(tripDepartureFull(offer.departureTime), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+      }
+      TripStop(stringResource(R.string.trip_label_pickup), place(offer.originZone), destination = false)
+      TripStop(stringResource(R.string.trip_label_destination), place(offer.destinationZone), destination = true)
+      HorizontalDivider(color = Color(0xFFF0CBBB))
+      if (isDriver) {
+       val riders = data.bookings.filter { it.offerId == offer.tripOfferId && it.status in setOf("confirmed", "completed") }
+       TripInfoRow(stringResource(R.string.trip_label_seats_booked), riders.sumOf { it.seats }.toString())
+       TripInfoRow(stringResource(R.string.trip_label_seats_left), offer.availableSeats.toString())
+       TripInfoRow(stringResource(R.string.trip_label_contribution), stringResource(R.string.trip_per_seat, money(offer.costPerSeat)))
+      } else booking?.let {
+       TripInfoRow(stringResource(R.string.trip_label_seats), it.seats.toString())
+       val cost = it.costSnapshot
+       if (cost == null) TripInfoRow(stringResource(R.string.trip_label_contribution), stringResource(R.string.booking_snapshot_missing))
+       else {
+        TripInfoRow(stringResource(R.string.trip_label_contribution), stringResource(R.string.trip_per_seat, money(cost)))
+        TripInfoRow(stringResource(R.string.trip_label_total), money(cost * it.seats))
+       }
+       TripInfoRow(stringResource(R.string.trip_label_booking_ref), shortReference(it.reference, it.id))
+      }
+     }
+     trip?.let { record ->
+      TripRecordCard(owner, record, data.bookings)
+      if (record.status == "completed" && record.distanceKm != null && record.passengerCount != null && record.co2SavedKg != null) {
+       TripCard { Text(stringResource(R.string.booking_completed_impact, record.distanceKm, record.passengerCount, record.co2SavedKg)) }
+      }
+     }
+
+     // Main lifecycle step, one black button.
+     actions.filter { it != TripAction.CANCEL }.forEach { action ->
+      val label = when (action) {
+       TripAction.START -> R.string.trip_action_start
+       TripAction.CONFIRM_END -> R.string.trip_action_confirm_end
+       else -> R.string.trip_action_complete
+      }
+      RideAction(stringResource(label), enabled = enabled) {
+       val actionId = if (action == TripAction.START) offer.tripOfferId!! else trip!!.id
+       vm.act(action, actionId) { if (action == TripAction.COMPLETE) navigate("trip_impact/$actionId") }
+      }
+     }
+     if (trip != null && trip.status == "completed") {
+      RatingEligibility.eligibleReviewees(currentUserId = owner, trip = trip, bookings = data.bookings).forEach { revieweeId ->
+       RideAction(stringResource(R.string.trip_rate)) { navigate("review_trip/${trip.id}/$revieweeId") }
+      }
+     }
+     if (trip?.status == "completed" && (trip.driverId == owner || booking?.status == "completed")) {
+      TripSecondaryAction(stringResource(R.string.impact_view_trip)) { navigate("trip_impact/${trip.id}") }
+     }
+
+     // Conversations.
+     if (trip != null) TripSecondaryAction(stringResource(R.string.trip_conversation)) { navigate("chat/trip/${trip.id}") }
+     else booking?.let { TripSecondaryAction(stringResource(R.string.trip_message_driver)) { navigate("chat/booking/${it.id}") } }
+     if (isDriver) {
+      data.bookings.filter { it.offerId == offer.tripOfferId && it.status in setOf("confirmed", "completed") }
+       .forEach { passengerBooking ->
+        TripSecondaryAction(stringResource(R.string.chat_message_passenger, shortReference(passengerBooking.reference, passengerBooking.id))) {
+         navigate("chat/booking/${passengerBooking.id}")
+        }
+       }
+     }
+
+     // Safety and destructive actions last, in red.
+     if (trip?.status == "in_progress" && (trip.driverId == owner || booking?.passengerId == owner)) {
+      if (sos) LiveSosPanel(repository = repo, trip = trip, offer = offer, back = back, prepared = sosPrepared, emergencyContact = emergencyContact)
+      else TripDangerAction(stringResource(R.string.trip_sos)) { navigate("sos_trip/${trip.id}") }
+     } else if (sos) Text(stringResource(R.string.trip_sos_unavailable))
+     if (TripAction.CANCEL in actions && trip != null) {
+      TripDangerAction(stringResource(R.string.trip_action_cancel), enabled,
+       stringResource(R.string.trip_cancel_trip_title), stringResource(R.string.trip_cancel_trip_body)) {
+       vm.act(TripAction.CANCEL, trip.id)
+      }
+     }
+     if (isDriver && trip == null && offer.status in setOf(OfferStatus.OPEN, OfferStatus.FULL)) {
+      TripDangerAction(stringResource(R.string.trip_cancel_offer), enabled,
+       stringResource(R.string.trip_cancel_offer_title), stringResource(R.string.trip_cancel_offer_body)) {
+       offer.tripOfferId?.let(vm::cancelOffer)
+      }
+     }
+    }
    }
   }
  }
