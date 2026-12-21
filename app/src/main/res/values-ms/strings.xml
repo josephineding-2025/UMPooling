@@ -652,4 +652,21 @@
     <string name="rating_invalid_input">Sila masukkan penilaian yang sah dan pastikan ulasan tidak melebihi 1,000 aksara.</string>
     <string name="account_stats_unavailable">Jumlah perjalanan dan CO₂ anda tidak tersedia buat masa ini. Sila cuba lagi nanti.</string>
     <string name="account_no_activity">Belum ada perjalanan selesai. Jumlah anda akan muncul selepas perjalanan kongsi pertama anda.</string>
+    <string name="trip_record_title">Rekod perjalanan</string>
+    <string name="trip_record_reference">Rujukan: %1$s</string>
+    <string name="trip_record_route">Laluan: %1$s → %2$s</string>
+    <string name="trip_record_vehicle">Kenderaan: %1$s</string>
+    <string name="trip_record_driver">Pemandu: %1$s</string>
+    <string name="trip_record_passengers">Penumpang</string>
+    <string name="trip_record_passenger_n">Penumpang %1$d</string>
+    <string name="trip_record_no_passengers">Tiada rekod penumpang yang boleh anda lihat.</string>
+    <string name="trip_record_privacy">Hanya penumpang yang anda dibenarkan lihat disenaraikan.</string>
+    <string name="trip_record_start">Bermula: %1$s</string>
+    <string name="trip_record_end">Tamat: %1$s</string>
+    <string name="trip_record_in_progress">Perjalanan sedang berlangsung</string>
+    <string name="trip_record_not_recorded">Tidak direkodkan</string>
+    <string name="trip_record_not_available">Tiada</string>
+    <string name="trip_record_you">Anda</string>
+    <string name="trip_record_not_found">Perjalanan tidak ditemui atau akses ditolak.</string>
+    <string name="trip_record_offer_gone">Tawaran perjalanan asal tidak lagi tersedia. Rekod perjalanan yang disimpan dipaparkan.</string>
 </resources>

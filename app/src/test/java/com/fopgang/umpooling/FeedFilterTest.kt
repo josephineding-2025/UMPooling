@@ -7,6 +7,7 @@ import com.fopgang.umpooling.ui.matching.FeedFilterEngine
 import com.fopgang.umpooling.ui.matching.FeedSortOption
 import com.fopgang.umpooling.ui.matching.FeedTimeWindow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -124,5 +125,21 @@ class FeedFilterTest {
     fun formatDepartureDisplayFormatsIsoTimestamp() {
         assertEquals("8:15 AM • 25 Nov", FeedFilterEngine.formatDepartureDisplay("2026-11-25T08:15:00+08:00"))
         assertEquals("7:45 PM • 25 Nov", FeedFilterEngine.formatDepartureDisplay("2026-11-25T19:45:00+08:00"))
+    }
+
+    // Supabase returns timestamptz in UTC. The feed must show campus time, like the booking screen.
+    @Test
+    fun formatDepartureDisplayConvertsUtcToCampusTime() {
+        assertEquals("3:15 AM • 22 Dec", FeedFilterEngine.formatDepartureDisplay("2026-12-21T19:15:00+00:00"))
+        assertEquals("7:15 PM • 21 Dec", FeedFilterEngine.formatDepartureDisplay("2026-12-21T11:15:00+00:00"))
+        assertEquals("7:15 PM • 21 Dec", FeedFilterEngine.formatDepartureDisplay("2026-12-21T11:15:00Z"))
+    }
+
+    @Test
+    fun timeWindowUsesCampusHour() {
+        // 11:15 UTC is 7:15 PM in Kuala Lumpur: evening, not morning.
+        assertTrue(FeedFilterEngine.matchesTimeWindow("2026-12-21T11:15:00+00:00", FeedTimeWindow.EVENING))
+        assertFalse(FeedFilterEngine.matchesTimeWindow("2026-12-21T11:15:00+00:00", FeedTimeWindow.MORNING))
+        assertEquals(8, FeedFilterEngine.extractHour24("08:15"))
     }
 }
