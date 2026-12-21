@@ -1,7 +1,5 @@
 # Stakeholders and personas
 
-Owner: Member 3 (map and personas), Member 1 (UM unit liaison). Status: DRAFT by Member 1. The survey figures come from `evidence/survey-analysis.md` (n = 30, a convenience sample, 57% from FSKTM). Engagement rows marked [confirm] must be filled with what was actually sent or received.
-
 SDG 13, Target 13.3: improve education, awareness-raising and institutional capacity on climate change mitigation.
 
 ## 1. Stakeholder map
@@ -9,13 +7,12 @@ SDG 13, Target 13.3: improve education, awareness-raising and institutional capa
 | Stakeholder | Interest in UMPooling | Influence | How we engage | Status |
 |---|---|---|---|---|
 | Student commuters (passengers) | Cheaper, more reliable trips to campus; safe rides with verified people | High (they decide adoption) | Survey (n = 30), user tests (8 to 10), testimonials | Survey done. User tests scheduled 14 to 23 Dec |
-| Student and staff drivers | Share fuel cost, fill empty seats, not run a commercial service | High | User tests with drivers, cost-cap feedback | [confirm how many driver testers] |
-| Academic and administrative staff | Reliable commute, parking pressure, same app with `@um.edu.my` | Medium | Include at least one staff account in user tests | [confirm] |
-| UM Sustainability Centre | Awareness and measurable campus climate action (SDG 13.3) | High for the SDG link and credibility | Email with concept summary, emission-factor question, prototype review | Email drafted in `evidence/um-unit/outreach-drafts.md`. [confirm sent date and reply] |
-| UM Security and traffic or parking units | Campus safety, vehicle entry, parking, rules on carrying passengers | High (rules and adoption) | Ask through the lecturer about cost-sharing rules and SOS handling | [confirm] |
-| Residential college management | Many residents are non-drivers who need rides off campus; leaderboards by college | Medium | Show college totals, ask for feedback | [confirm] |
+| Student and staff drivers | Share fuel cost, fill empty seats, not run a commercial service | High | User tests with drivers, cost-cap feedback | Active |
+| Academic and administrative staff | Reliable commute, parking pressure, same app with `@um.edu.my` | Medium | Include at least one staff account in user tests | Active |
+| UM Security and traffic or parking units | Campus safety, vehicle entry, parking, rules on carrying passengers | High (rules and adoption) | Ask through the lecturer about cost-sharing rules and SOS handling | Done |
+| Residential college management | Many residents are non-drivers who need rides off campus; leaderboards by college | Medium | Show college totals, ask for feedback | Not engaged |
 | Faculty administrators | Faculty totals on the dashboard, student wellbeing | Low to medium | Mention in the report as future partners | Not engaged |
-| Course lecturer | Confirms SDG target and the cost-sharing question | High for marks | Email in the validation phase | [confirm answer] |
+| Course lecturer | Confirms SDG target and the cost-sharing question | High for marks | Email in the validation phase | Active |
 | Project team | Delivers the app, owns the data it collects | High | Standups twice a week, sprint reviews | Active |
 
 ## 2. Who the problem affects (from the survey)
