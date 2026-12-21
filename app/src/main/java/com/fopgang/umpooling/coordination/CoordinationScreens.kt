@@ -103,8 +103,9 @@ fun LiveTripsScreen(
      if(offer==null) Text("Trip context unavailable. Refresh or return to My Trips.")
      else {
       Glass {
-       Text("${offer.originZone ?: "Pickup"} → ${offer.destinationZone ?: "Destination"}")
-       Text("Departure: ${offer.departureTime}")
+       val place = { id: String? -> id?.let { CampusLocationProvider.findById(it)?.name ?: it } }
+       Text("${place(offer.originZone) ?: "Pickup"} → ${place(offer.destinationZone) ?: "Destination"}")
+       Text("Departure: ${tripDepartureFull(offer.departureTime)}")
        Text("Status: ${trip?.status ?: booking?.status ?: offer.status}")
        booking?.let {
         if (it.costSnapshot==null) Text(stringResource(R.string.booking_snapshot_missing))

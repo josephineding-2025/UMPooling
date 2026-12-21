@@ -13,6 +13,12 @@ internal fun tripDeparture(value: String, locale: Locale = Locale.getDefault()):
         .format(DateTimeFormatter.ofPattern("EEE h:mm a", locale))
 }.getOrDefault(value)
 
+/** Full campus-time departure for detail screens, e.g. "Mon, 21 Dec 2026, 8:15 PM". */
+internal fun tripDepartureFull(value: String, locale: Locale = Locale.getDefault()): String = runCatching {
+    OffsetDateTime.parse(value).atZoneSameInstant(CAMPUS_ZONE)
+        .format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy, h:mm a", locale))
+}.getOrDefault(value)
+
 /** Never infer an active reservation from a cancelled booking or fabricate missing profile data. */
 internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale.getDefault()): List<MyTripItem> {
     fun status(booking:String?,trip:String?,offer:String?) = when {

@@ -11,6 +11,9 @@ class MyTripsStateTest {
     private val booking=BookingRecord("booking","offer","trip","passenger",2,"confirmed")
     private val trip=TripRecord("trip","offer","driver","in_progress","WXY 1234")
 
+    @Test fun driverDetailShowsCampusTimeNotUtc() {
+        assertEquals("Mon, 21 Dec 2026, 8:15 PM", tripDepartureFull("2026-12-21T12:15:00+00:00", java.util.Locale.US))
+    }
     @Test fun activeBookingKeepsTripAndChatContext() {
         val item=CoordinationData(listOf(booking),listOf(offer),listOf(trip)).myTripItems("passenger").single()
         assertEquals(MyTripStatus.Active,item.status)
