@@ -51,7 +51,10 @@ data class UserProfile(
     @SerialName("trust_rating") val trustRating: Double? = null,
     @SerialName("createdTime") val createdTime: String? = null,
     @SerialName("display_name") val displayName: String? = null,
-    @SerialName("emergency_contact") val emergencyContact: EmergencyContact? = null
+    @SerialName("emergency_contact") val emergencyContact: EmergencyContact? = null,
+    @SerialName("vehicle_colour") val vehicleColour: String? = null,
+    /** True until a commuter confirms their role after the first sign-in (B-01). Set by the repository. */
+    @kotlinx.serialization.Transient val needsRoleSetup: Boolean = false,
 )
 
 // View: public_profiles (visible to signed-in users)

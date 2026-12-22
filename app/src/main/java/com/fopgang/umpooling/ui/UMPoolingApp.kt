@@ -33,6 +33,7 @@ import com.fopgang.umpooling.profile.DisplaySettingsScreen
 import com.fopgang.umpooling.profile.ProfileEditScreen
 import com.fopgang.umpooling.profile.ProfileScreen
 import com.fopgang.umpooling.profile.ProfileViewModel
+import com.fopgang.umpooling.profile.RoleSetupScreen
 import com.fopgang.umpooling.data.repository.ProfileRepository
 import com.fopgang.umpooling.safety.*
 import com.fopgang.umpooling.ui.components.CommuterNavigation
@@ -193,8 +194,10 @@ private fun UMPoolingContent(
     val back: () -> Unit = { nav.popBackStack(); Unit }
     val home: () -> Unit = { navigate("home") }
     val openOffer: (String) -> Unit = { navigate(BookingRoute.OfferDetails(it).encode()) }
-    LaunchedEffect(link,owner) {if(owner!=null && link!=null) navigate("notification_open")}
-    val showNavigation = protected && (selectedTab != null || currentRoute == "dashboard")
+    val holdApp = owner != null && (profile.profile?.needsRoleSetup == true || (profile.profile == null && !profile.loadFailed))
+    // Wait until the app (and its screen history) is showing before opening a tapped notification.
+    LaunchedEffect(link,owner,holdApp) {if(owner!=null && link!=null && !holdApp) navigate("notification_open")}
+    val showNavigation = protected && !holdApp && (selectedTab != null || currentRoute == "dashboard")
     var navigationHeight by remember { mutableIntStateOf(0) }
     val navigationPadding = if (showNavigation) with(LocalDensity.current) { navigationHeight.toDp() } else 0.dp
     CompositionLocalProvider(LocalCommuterNavigationPadding provides navigationPadding) {
@@ -206,6 +209,13 @@ private fun UMPoolingContent(
             }
             if(authState.busy && protected) LinearProgressIndicator(Modifier.fillMaxWidth())
             Box(Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f)) {
+            // A signed-in commuter first waits for their profile (no flash of Home), then must confirm
+            // a role once (B-01, B-02). A failed load does not lock anyone out.
+            if (holdApp && profile.profile == null) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingState() }
+            } else if (holdApp) {
+                RoleSetupScreen(profile, profileViewModel::edit, profileViewModel::save, authViewModel::logout)
+            } else {
             NavHost(navController=nav, startDestination=start, modifier=Modifier.fillMaxSize()) {
                 if(!protected && authState.access !is AuthAccess.VerificationRequired) {
                     composable("welcome") { WelcomeScreen(navigate) }
@@ -532,6 +542,7 @@ private fun UMPoolingContent(
                         )
                     }
                 }
+            }
             }
             if (showNavigation) {
                 CommuterNavigation(selectedTab, navigate,

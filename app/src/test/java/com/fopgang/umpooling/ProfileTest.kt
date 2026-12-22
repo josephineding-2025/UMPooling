@@ -8,6 +8,7 @@ import com.fopgang.umpooling.data.repository.PersonalImpact
 import com.fopgang.umpooling.data.repository.ProfileGateway
 import com.fopgang.umpooling.profile.ImpactSummary
 import com.fopgang.umpooling.data.repository.toUpdate
+import com.fopgang.umpooling.data.repository.needsRoleSetup
 import com.fopgang.umpooling.profile.ProfileField
 import com.fopgang.umpooling.profile.ProfileForm
 import com.fopgang.umpooling.profile.ProfileRules
@@ -19,7 +20,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,7 +38,7 @@ class ProfileTest {
 
     private val driver = ProfileForm(
         displayName = "Aina", role = UserRole.DRIVERS, vehicleType = "car",
-        vehiclePlate = "vab 1234", fuelCategory = "petrol",
+        vehiclePlate = "vab 1234", vehicleModel = "Perodua Myvi", vehicleColour = "Silver", fuelCategory = "petrol",
     )
 
     // ---- rules ----
@@ -63,18 +67,17 @@ class ProfileTest {
         assertEquals(setOf(ProfileField.NAME), ProfileForm(displayName = "  ").problems())
     }
 
-    @Test fun driversNeedVehicleTypePlateAndFuel() {
+    @Test fun driversNeedTheFullVehicle() {
         assertTrue(driver.problems().isEmpty())
         assertEquals(
-            setOf(ProfileField.VEHICLE_TYPE, ProfileField.PLATE, ProfileField.FUEL),
-            driver.copy(vehicleType = "", vehiclePlate = "", fuelCategory = "").problems(),
+            setOf(ProfileField.VEHICLE_TYPE, ProfileField.PLATE, ProfileField.MODEL, ProfileField.COLOUR, ProfileField.FUEL),
+            driver.copy(vehicleType = "", vehiclePlate = "", vehicleModel = " ", vehicleColour = "", fuelCategory = "").problems(),
         )
         // A motorcycle cannot be diesel.
         assertEquals(setOf(ProfileField.FUEL), driver.copy(vehicleType = "motorcycle", fuelCategory = "diesel").problems())
-        assertEquals(
-            setOf(ProfileField.VEHICLE_TYPE, ProfileField.PLATE, ProfileField.FUEL),
-            driver.copy(role = UserRole.BOTH, vehicleType = "", vehiclePlate = "", fuelCategory = "").problems(),
-        )
+        // Both needs exactly what Driver needs; Passenger needs none of it.
+        assertEquals(setOf(ProfileField.COLOUR), driver.copy(role = UserRole.BOTH, vehicleColour = "").problems())
+        assertTrue(driver.copy(role = UserRole.PASSENGERS, vehicleColour = "", vehicleModel = "").problems().isEmpty())
     }
 
     @Test fun initialsHandleMissingAndMultiWordNames() {
@@ -91,14 +94,30 @@ class ProfileTest {
         assertEquals("Aina", json.getValue("display_name").jsonPrimitive.content)
         assertEquals("FSKTM", json.getValue("faculty").jsonPrimitive.content)
         assertEquals(JsonNull, json.getValue("residential_area"))
-        listOf("vehicle_type", "vehiclePlate", "vehicleModel", "fuel_category").forEach { assertEquals(it, JsonNull, json.getValue(it)) }
+        listOf("vehicle_type", "vehiclePlate", "vehicleModel", "fuel_category", "vehicle_colour").forEach { assertEquals(it, JsonNull, json.getValue(it)) }
     }
 
     @Test fun driverUpdateSendsTheNormalizedPlateAndNeverTheRole() {
         val json = driver.toUpdate()
         assertEquals("VAB1234", json.getValue("vehiclePlate").jsonPrimitive.content)
         assertEquals("car", json.getValue("vehicle_type").jsonPrimitive.content)
+        assertEquals("Silver", json.getValue("vehicle_colour").jsonPrimitive.content)
         assertFalse(json.containsKey("usersRole"))
+    }
+
+    // ---- first-sign-in role step (B-01) ----
+
+    private fun row(vararg pairs: Pair<String, JsonElement>) = JsonObject(mapOf(*pairs))
+
+    @Test fun roleStepShowsUntilTheRoleIsConfirmed() {
+        assertTrue(needsRoleSetup(row("role_confirmed_at" to JsonNull), UserRole.PASSENGERS))
+        assertFalse(needsRoleSetup(row("role_confirmed_at" to JsonPrimitive("2026-12-22T06:00:00+00:00")), UserRole.DRIVERS))
+    }
+
+    @Test fun staffAndUnmigratedDatabasesNeverHoldTheUserAtTheRoleStep() {
+        assertFalse(needsRoleSetup(row("role_confirmed_at" to JsonNull), "staffAnalyst"))
+        // Without the column, saving could never clear the step, so nobody is held there.
+        assertFalse(needsRoleSetup(row(), UserRole.PASSENGERS))
     }
 
     // ---- view model ----

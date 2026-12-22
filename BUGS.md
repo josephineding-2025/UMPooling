@@ -8,15 +8,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 
 ## Open
 
-### S1 Sign-up, onboarding and app state
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-01 | FR1.1 | Sign up with a new UM email and sign in for the first time | A required step right after the first sign-in asks for the role: Passenger, Driver or Both | No role choice at sign-up |
-| B-02 | FR1.1, FR1.3 | In that first-sign-in step choose Driver or Both | A required vehicle step follows (plate, model, car colour, vehicle type, fuel) before the user can continue. Passenger skips it | No vehicle step |
-| B-03 | NFR (state) | Open any page (e.g. Profile), switch to another app or press Home, come back | A normal switch back returns to the same page. Only after the system kills the app does it reopen on Home | App jumps to the Home page on a normal switch back |
-| B-16 | NFR (navigation) | Go to another tab (Trips, Notifications, Profile), then tap Home | Home opens every time | Reproduced: fresh start, Offer a Ride, post (app opens My Trips), tap Home: the Offer form reopens instead of Home. Cause: tab navigation saved the popped Offer form under Home's saved state and restored it on the Home tab. Fix on `fix/home-tab-navigation` (Home tab pops back to Home, never restores). Not the same cause as B-03 |
-
 ### S2 Profile, roles and permissions
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
@@ -27,7 +18,7 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-07 | FR1.3, FR5 | Open Profile summary card (Rides, Rating, kg CO2 saved) and tap each figure | Three separate screens: my rides (date, route, passengers, CO2 per trip), my ratings, CO2 saved summary. The screens are reusable elsewhere (e.g. ride history) | Figures cannot be tapped |
 | B-08 | FR4.1 | With no emergency contact saved, tap Find a Carpool or Schedule a Ride | App reminds the user and blocks both until an emergency contact is saved | No reminder and no block |
 | B-09 | FR1.3, FR2 | Sign in as Passenger, Driver and Both in turn, look at Home | Passenger: can find and book rides, cannot offer. Driver: sees the passengers' ride requests and can offer rides, cannot book. Both: tapping Find a Carpool first asks "Passenger or Driver?" and continues with that view | Every role sees the same Home with Find, Offer and Schedule |
-| B-12 | FR1.3 | Edit profile, choose Both, Car, Petrol, plate and model filled, tap Save profile | Profile saved | "Could not save. Check your connection and try again." The database is fine (`user_role` has passengers, drivers, both, staffAnalyst; `set_my_role` exists), so the cause is still unknown. Next step: capture the real server error |
+| B-12 | FR1.3 | Edit profile, choose Both, Car, Petrol, plate and model filled, tap Save profile | Profile saved | "Could not save. Check your connection and try again." Not reproduced on 22 Dec: saving Both, Car, Petrol with plate and model worked on the emulator. The real server error is now written to the device log (tag `ProfileRepository`), so capture it with logcat if it happens again |
 
 ### S3 Find, schedule and book a ride
 
@@ -35,9 +26,19 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 |---|---|---|---|---|
 | B-13 | FR2.1 | Home, Schedule a Ride, fill in the form, tap Confirm schedule | The scheduled request is saved and shown as confirmed (and visible to drivers) | User is sent to the Available Rides tab; the request does not appear to be scheduled. Retest: the "ride now or later" choice uses the device clock, which was 8 hours fast |
 | B-14 | FR2.2 | Find a ride (UMSC to Faculty of Dentistry, 22 Dec 09:30, 3 seats free), choose pickup point, Review booking, Confirm | Booking request is sent; the driver then accepts or rejects it | "Couldn't confirm your booking. Check My Trips before trying again. The ride may have filled up." Confirm stays disabled. Cause TBC (the generic message hides the server error). Retest with the corrected emulator clock |
-| B-15 | FR2.2 | Look at a ride card in Available Rides, then open it | Card and detail show the same campus time | Card shows 7:15 PM 21 Dec, detail shows 3:15 AM 22 Dec. Cause: the card read the UTC digits from the database timestamp without converting to Malaysia time; the Morning, Afternoon and Evening filter had the same 8-hour shift. The driver Trip Details screen also printed the raw UTC text (`2026-12-21T12:15:00+00:00` for an 8:15 PM ride) and zone ids (`fsktm`). Fix in progress on `fix/feed-departure-timezone` |
 | B-17 | FR2.3 | Open Find a Carpool | All available rides, sorted by nearest pickup point and closest departure time. The app also recommends a few rides closest to the passenger's pickup point and time (and to the driver's side for requests) | Not checked yet against this rule (TBC after B-09) |
 | B-18 | FR2.2 | Passenger picks a pickup point and taps Review booking, then Confirm | Booking goes to the driver as a request; the driver must accept it before the seat is confirmed | TBC: confirm the current flow once B-14 is fixed |
+
+### S3 Offer, trips and feed (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-22 | FR4.1 | Driver starts a trip, then opens Trip details before the passenger has confirmed the trip ended | A button whose action must wait for another step is shown greyed out, with the reason (e.g. "Finish trip" disabled with "Waiting for the passenger to confirm the trip ended"). Applies to every lifecycle button | "Finish trip" can be tapped and only fails afterwards |
+| B-23 | FR4.1 | Driver taps Start trip when the departure is more than 2 hours away | A pop-up (dialog) with the exact reason, e.g. "Too early to start. You can start from 2 hours before departure" | Reason not clear enough to the driver. Related to B-11 (messages now mapped, but shown as small inline text, not a pop-up) |
+| B-24 | FR3.2 | Sign in as a Driver or Both user who has offers and also bookings, open the Trips tab | An obvious switch at the top (e.g. "As driver" / "As passenger") so the user's offers and the bookings they made as a passenger are listed separately | Offers and bookings are mixed in one list |
+| B-25 | FR3.2 | Open the Trips tab and look at the status filters | Filters and badges for every state: Posted (offer with no booking yet), Pending (passenger booked but driver has not accepted, or driver requested but passenger has not accepted), Confirmed (accepted by the other side), Active (trip started), Completed, Expired (date passed and nobody booked), Cancelled | Only All, Pending, Confirmed and Active; past offers with no booking still show as open |
+| B-26 | NFR (usability) | Open the Trips tab and leave it open | The list stays still. The user refreshes by pulling down or tapping a refresh button | The whole page keeps refreshing by itself |
+| B-27 | FR3.2 | As a driver, open the Trips tab and look at your own trip cards (e.g. "Your trip", fsktm → dentistry, Mon 4:30 PM) | Card shows you as the driver, with driver actions (e.g. passengers, Start trip). No "Message driver" on your own trip | Card reads as a passenger booking ("2 seats available · RM4 per seat") with a "Message driver" button, so the driver is shown as a passenger |
 
 ### Display polish (found while reviewing PR #31)
 
@@ -52,10 +53,14 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
 | B-10 | FR2.2 | Open an offer that is yours, already departed or not open | A specific reason: own ride, already departed, not enough seats, no longer open | Button disabled with the generic text "This offer is unavailable for booking". Retest: a 21:30 offer was blocked because the emulator clock was 8 hours fast, so it looked departed |
-| B-11 | FR4.1 | Driver taps Start trip when the departure is more than 2 hours away or no passenger is confirmed; or taps Finalize before a passenger confirms the end | A specific message: too early to start, no confirmed passengers, waiting for a passenger to confirm the end | Generic text "Trip update failed. The server may reject this transition or its lifecycle RPC may not be installed" for every failure |
 
 ## Closed
 
 | ID | Fixed by | Date | Fix summary (commit or pull request) |
 |---|---|---|---|
-| | | | |
+| B-01 | Member 1 | 22 Dec 2026 | Required "How will you use UMPooling?" step after sign-in until the role is confirmed (`users.role_confirmed_at`, migration 17). Existing accounts see it once, prefilled. Only way out is Log out |
+| B-02 | Member 1 | 22 Dec 2026 | Driver or Both opens a required vehicle card: type, plate, model, colour (new `vehicle_colour`) and fuel. `set_my_role` refuses Driver or Both until all five are saved. Passenger skips it |
+| B-03 | Member 1 | 22 Dec 2026 | Cause: the auth library re-initialises when the app goes to the background, and the app treated that as "still signing in", which discarded the screen history. A signed-in user now stays on the same page. Verified after 3 s and 60 s in the background |
+| B-11 | Member 1 | 21 Dec 2026 | Server errors mapped to specific messages (too early, no confirmed passengers, waiting for passenger, already started). Showing them as a pop-up is tracked in B-23. Commit b2f0120 |
+| B-15 | Member 1 | 21 Dec 2026 | Feed card, time filter and driver Trip Details convert the database time to Malaysia time. `fix/feed-departure-timezone` |
+| B-16 | Member 1 | 21 Dec 2026 | Home tab pops back to Home and never restores a saved stack. `fix/home-tab-navigation` |

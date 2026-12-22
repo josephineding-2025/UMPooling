@@ -9,6 +9,7 @@ import com.fopgang.umpooling.profile.ProfileRules
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -41,6 +42,7 @@ internal fun ProfileForm.toUpdate(): JsonObject {
         put("vehiclePlate", if (vehicle) JsonPrimitive(ProfileRules.normalizePlate(vehiclePlate)) else JsonNull)
         put("vehicleModel", if (vehicle) vehicleModel.orNull() else JsonNull)
         put("fuel_category", if (vehicle) fuelCategory.orNull() else JsonNull)
+        put("vehicle_colour", if (vehicle) vehicleColour.orNull() else JsonNull)
     }
 }
 
@@ -58,11 +60,15 @@ class ProfileRepository(private val impacts: ImpactRepository = ImpactRepository
         client.auth.currentUserOrNull()?.id ?: error("Not signed in")
 
     override suspend fun load(): Result<UserProfile> = suspendRunCatching {
-        val profile = client.postgrest["users"]
+        val row = client.postgrest["users"]
             .select(Columns.ALL) { filter { eq("usersId", userId()) } }
-            .decodeSingle<UserProfile>()
+            .decodeSingle<JsonObject>()
+        val profile = rowJson.decodeFromJsonElement(UserProfile.serializer(), row)
         val registeredName = client.auth.currentUserOrNull()?.userMetadata?.get("display_name")?.jsonPrimitive?.contentOrNull
-        profile.copy(displayName = resolvedDisplayName(profile.displayName, registeredName))
+        profile.copy(
+            displayName = resolvedDisplayName(profile.displayName, registeredName),
+            needsRoleSetup = needsRoleSetup(row, profile.usersRole),
+        )
     }
 
     override suspend fun save(form: ProfileForm): Result<Unit> = suspendRunCatching {
@@ -72,7 +78,7 @@ class ProfileRepository(private val impacts: ImpactRepository = ImpactRepository
             client.postgrest.rpc("set_my_role", buildJsonObject { put("p_role", form.role) })
         }
         Unit
-    }
+    }.onFailure { android.util.Log.w("ProfileRepository", "Profile save failed", it) }
 
     override suspend fun saveEmergencyContact(contact: EmergencyContact?): Result<Unit> = suspendRunCatching {
         val value: JsonObject? = contact?.let {
@@ -84,6 +90,16 @@ class ProfileRepository(private val impacts: ImpactRepository = ImpactRepository
         Unit
     }
 }
+
+private val rowJson = Json { ignoreUnknownKeys = true }
+
+/**
+ * A commuter must confirm their role once after the first sign-in (B-01). Staff never do.
+ * The check needs the role_confirmed_at column itself: if the database has not been migrated
+ * yet, nobody is held at the role step (saving could never clear it).
+ */
+internal fun needsRoleSetup(row: JsonObject, role: String): Boolean =
+    role in UserRole.selectable && row.containsKey("role_confirmed_at") && row["role_confirmed_at"] is JsonNull
 
 internal fun resolvedDisplayName(profile: String?, registration: String?): String? =
     profile?.trim()?.takeIf { it.isNotEmpty() } ?: registration?.trim()?.takeIf { it.isNotEmpty() }

@@ -7,6 +7,7 @@ object ProfileRules {
     const val NAME_MAX = 60
     const val TEXT_MAX = 60
     const val MODEL_MAX = 40
+    const val COLOUR_MAX = 30
 
     val vehicleTypes = listOf("car", "motorcycle")
 
@@ -43,11 +44,12 @@ data class ProfileForm(
     val vehiclePlate: String = "",
     val vehicleModel: String = "",
     val fuelCategory: String = "",
+    val vehicleColour: String = "",
 )
 
-enum class ProfileField { NAME, FACULTY, AREA, COLLEGE, VEHICLE_TYPE, PLATE, MODEL, FUEL }
+enum class ProfileField { NAME, FACULTY, AREA, COLLEGE, VEHICLE_TYPE, PLATE, MODEL, COLOUR, FUEL }
 
-/** Returns the fields that fail. Vehicle details are only required for drivers. */
+/** Returns the fields that fail. Driver and Both need the full vehicle: type, plate, model, colour, fuel. */
 fun ProfileForm.problems(): Set<ProfileField> = buildSet {
     val name = displayName.trim()
     if (name.isEmpty() || name.length > ProfileRules.NAME_MAX) add(ProfileField.NAME)
@@ -57,7 +59,8 @@ fun ProfileForm.problems(): Set<ProfileField> = buildSet {
     if (ProfileRules.needsVehicle(role)) {
         if (vehicleType !in ProfileRules.vehicleTypes) add(ProfileField.VEHICLE_TYPE)
         if (!ProfileRules.isValidPlate(vehiclePlate)) add(ProfileField.PLATE)
-        if (vehicleModel.trim().length > ProfileRules.MODEL_MAX) add(ProfileField.MODEL)
+        if (vehicleModel.trim().let { it.isEmpty() || it.length > ProfileRules.MODEL_MAX }) add(ProfileField.MODEL)
+        if (vehicleColour.trim().let { it.isEmpty() || it.length > ProfileRules.COLOUR_MAX }) add(ProfileField.COLOUR)
         if (fuelCategory !in ProfileRules.fuelCategories(vehicleType)) add(ProfileField.FUEL)
     }
 }

@@ -141,6 +141,7 @@ internal fun UserProfile.toForm() = ProfileForm(
     vehiclePlate = vehiclePlate.orEmpty(),
     vehicleModel = vehicleModel.orEmpty(),
     fuelCategory = fuelCategory.orEmpty(),
+    vehicleColour = vehicleColour.orEmpty(),
 )
 
 /** Keeps vehicle choices consistent: a motorcycle is petrol only, a new type needs a valid fuel. */

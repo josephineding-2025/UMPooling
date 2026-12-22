@@ -30,6 +30,21 @@ class AuthViewModelTest {
         assertEquals(AuthAccess.SignedOut, vm.state.value.access)
     }
 
+    @Test fun backgroundSessionReloadKeepsTheSignedInScreen() {
+        // B-03: the auth library re-initialises when the app goes to the background and reloads
+        // the same session on return. That blip must not drop the user back to the loading screen.
+        val gateway = FakeAuth(AuthSession.SignedIn(verified))
+        val vm = model(gateway)
+        gateway.sessions.value = AuthSession.Restoring
+        assertEquals(AuthAccess.Authenticated(verified), vm.state.value.access)
+        gateway.sessions.value = AuthSession.SignedIn(verified)
+        assertEquals(AuthAccess.Authenticated(verified), vm.state.value.access)
+        // A real sign-out after the blip still signs the user out.
+        gateway.sessions.value = AuthSession.Restoring
+        gateway.sessions.value = AuthSession.SignedOut
+        assertEquals(AuthAccess.SignedOut, vm.state.value.access)
+    }
+
     @Test fun protectedAndRestoredRoutesCannotBypassVerification() {
         listOf("home", "profile", "confirmed_ticket/booking-a", "offer_details/offer-a", "chat").forEach {
             assertEquals("login", AuthAccess.SignedOut.destinationFor(it))

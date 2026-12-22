@@ -35,8 +35,11 @@ class AuthViewModel(
                     mutableState.update { it.copy(access = AuthAccess.Demo) }
                 } else {
                     val pending = saved.get<String>("auth.pendingEmail")
+                    val current = state.value.access
                     val access = when (session) {
-                        AuthSession.Restoring -> AuthAccess.Restoring
+                        // The auth library re-initialises whenever the app goes to the background and
+                        // reloads the same session on return. Keep a signed-in user where they were (B-03).
+                        AuthSession.Restoring -> if (current is AuthAccess.Authenticated) current else AuthAccess.Restoring
                         AuthSession.SignedOut -> pending?.let { AuthAccess.VerificationRequired(it) } ?: AuthAccess.SignedOut
                         is AuthSession.SignedIn -> session.user.access()
                         is AuthSession.Failure -> AuthAccess.SignedOut
