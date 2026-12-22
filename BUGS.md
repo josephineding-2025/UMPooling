@@ -12,12 +12,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
-| B-04 | FR1.3 | Open Profile, tap "Personal Details", then "My Vehicle" | Personal Details: name, faculty, residential area, college, role. My Vehicle: plate, model, colour, type, fuel | Both open the same edit screen |
-| B-05 | FR1.3 | Choose Passenger role, open Profile | "My Vehicle" is hidden and no vehicle details can be entered | "My Vehicle" is shown and vehicle type can be entered |
-| B-06 | FR1.3 | Change role from Passenger to Driver or Both, in Personal Details or by tapping the role badge on the Profile tab | Role can be changed in both places. When it becomes Driver or Both, a prompt asks for vehicle details, and the change is not complete until plate, model, colour and fuel are saved. Both needs the same details as Driver | Role badge cannot be tapped; no prompt; can proceed without vehicle details |
-| B-07 | FR1.3, FR5 | Open Profile summary card (Rides, Rating, kg CO2 saved) and tap each figure | Three separate screens: my rides (date, route, passengers, CO2 per trip), my ratings, CO2 saved summary. The screens are reusable elsewhere (e.g. ride history) | Figures cannot be tapped |
-| B-08 | FR4.1 | With no emergency contact saved, tap Find a Carpool or Schedule a Ride | App reminds the user and blocks both until an emergency contact is saved | No reminder and no block |
-| B-09 | FR1.3, FR2 | Sign in as Passenger, Driver and Both in turn, look at Home | Passenger: can find and book rides, cannot offer. Driver: sees the passengers' ride requests and can offer rides, cannot book. Both: tapping Find a Carpool first asks "Passenger or Driver?" and continues with that view | Every role sees the same Home with Find, Offer and Schedule |
 | B-12 | FR1.3 | Edit profile, choose Both, Car, Petrol, plate and model filled, tap Save profile | Profile saved | "Could not save. Check your connection and try again." Not reproduced on 22 Dec: saving Both, Car, Petrol with plate and model worked on the emulator. The real server error is now written to the device log (tag `ProfileRepository`), so capture it with logcat if it happens again |
 
 ### S3 Find, schedule and book a ride
@@ -28,6 +22,7 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-14 | FR2.2 | Find a ride (UMSC to Faculty of Dentistry, 22 Dec 09:30, 3 seats free), choose pickup point, Review booking, Confirm | Booking request is sent; the driver then accepts or rejects it | "Couldn't confirm your booking. Check My Trips before trying again. The ride may have filled up." Confirm stays disabled. Cause TBC (the generic message hides the server error). Retest with the corrected emulator clock |
 | B-17 | FR2.3 | Open Find a Carpool | All available rides, sorted by nearest pickup point and closest departure time. The app also recommends a few rides closest to the passenger's pickup point and time (and to the driver's side for requests) | Not checked yet against this rule (TBC after B-09) |
 | B-18 | FR2.2 | Passenger picks a pickup point and taps Review booking, then Confirm | Booking goes to the driver as a request; the driver must accept it before the seat is confirmed | TBC: confirm the current flow once B-14 is fixed |
+| B-31 | FR2.1, FR2.2 | Any app call that filters or updates ride requests by status (driver's Ride requests list, cancelling a scheduled request) | Works with the live status values | The app sends `PENDING` / `ERROR`, but the live `request_status` enum has different labels: the server answers "invalid input value for enum request_status: \"PENDING\"". The Ride requests list now filters on the phone so it works; cancelling a request (`cancelRideRequest`) still sends `ERROR`. Next step: run `select enum_range(null::public.request_status);` in the SQL Editor and align `RequestStatus` in Models.kt. May be part of B-13 |
 
 ### S3 Offer, trips and feed (test round 1, 22 Dec 2026)
 
@@ -39,6 +34,14 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-25 | FR3.2 | Open the Trips tab and look at the status filters | Filters and badges for every state: Posted (offer with no booking yet), Pending (passenger booked but driver has not accepted, or driver requested but passenger has not accepted), Confirmed (accepted by the other side), Active (trip started), Completed, Expired (date passed and nobody booked), Cancelled | Only All, Pending, Confirmed and Active; past offers with no booking still show as open |
 | B-26 | NFR (usability) | Open the Trips tab and leave it open | The list stays still. The user refreshes by pulling down or tapping a refresh button | The whole page keeps refreshing by itself |
 | B-27 | FR3.2 | As a driver, open the Trips tab and look at your own trip cards (e.g. "Your trip", fsktm → dentistry, Mon 4:30 PM) | Card shows you as the driver, with driver actions (e.g. passengers, Start trip). No "Message driver" on your own trip | Card reads as a passenger booking ("2 seats available · RM4 per seat") with a "Message driver" button, so the driver is shown as a passenger |
+
+### S4 Voice request and push (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-28 | FR2.4 (voice) | Book a Ride, AI Smart Request, press and hold "Hold To Talk", say a request (e.g. "Ride from KK12 to faculty at 8am tomorrow for 2") | The spoken words appear as text and are parsed into the booking form | Always "Could not recognize speech. Try again or type your request." straight after pressing, on both the emulator and a real phone. Cause TBC: the app uses the phone's built-in speech recogniser (Android `SpeechRecognizer`), so it depends on the device's Google speech service, microphone permission and language |
+| B-29 | FR2.4 (AI parse) | AI Smart Request, type a request (e.g. "From KK1 to KL Sentral this Friday evening, 3 seats"), press enter | Pickup, destination, date, time and seats are filled in | Nothing is filled in (no pickup point, no time). Cause found: the `parse-ride-request` Edge Function is not deployed on the live Supabase project (it returns 404 "Requested function was not found"). It also needs a `GEMINI_API_KEY` (or `OPENROUTER_API_KEY`) secret |
+| B-30 | FR2.5 (push) | Trigger an event that should notify another user: a passenger books a driver's offer, a chat message, a driver accepts | The other user's device shows a push notification | No push notification arrives for any of the three events, on both the emulator and a real phone. The push worker (`swift-worker`) is deployed; cause TBC (database webhooks, Firebase secrets or the device's FCM token) |
 
 ### Display polish (found while reviewing PR #31)
 
@@ -64,3 +67,9 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-11 | Member 1 | 21 Dec 2026 | Server errors mapped to specific messages (too early, no confirmed passengers, waiting for passenger, already started). Showing them as a pop-up is tracked in B-23. Commit b2f0120 |
 | B-15 | Member 1 | 21 Dec 2026 | Feed card, time filter and driver Trip Details convert the database time to Malaysia time. `fix/feed-departure-timezone` |
 | B-16 | Member 1 | 21 Dec 2026 | Home tab pops back to Home and never restores a saved stack. `fix/home-tab-navigation` |
+| B-04 | Member 1 | 22 Dec 2026 | Personal details (name, faculty, area, college, role) and My vehicle (type, plate, model, colour, fuel) are separate screens |
+| B-05 | Member 1 | 22 Dec 2026 | My vehicle is hidden for Passenger; switching to Passenger asks first and removes the vehicle |
+| B-06 | Member 1 | 22 Dec 2026 | Role badge on the Profile tab and "Change" in Personal details open Change role. Driver or Both without a full vehicle goes to My vehicle ("Save and switch to Driver"), and the role only changes when the vehicle is saved |
+| B-07 | Member 1 | 22 Dec 2026 | Rides opens My rides (date, route, passengers, CO2 per trip; also used for Ride history), Rating opens My ratings (average, stars, tags, comment, date; reviewers hidden), CO2 opens Carbon Footprint |
+| B-08 | Member 1 | 22 Dec 2026 | Find a Carpool, Schedule a Ride and Offer a Ride ask for an emergency contact first, with "Add contact" to the Emergency contact screen |
+| B-09 | Member 1 | 22 Dec 2026 | Passenger: no Offer a Ride, offering is blocked with a reason. Driver: "Ready to drive?" card, Ride requests (requests that overlap the driver's offers), booking is blocked with a reason. Both: Find a Carpool asks "Passenger or Driver" every time |

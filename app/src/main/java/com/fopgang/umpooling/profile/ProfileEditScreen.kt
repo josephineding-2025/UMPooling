@@ -2,6 +2,8 @@ package com.fopgang.umpooling.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -10,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -20,9 +23,8 @@ import com.fopgang.umpooling.booking.RideAction
 import com.fopgang.umpooling.booking.RideHeader
 import com.fopgang.umpooling.booking.RideMuted
 import com.fopgang.umpooling.booking.RidePage
-import com.fopgang.umpooling.data.UserRole
 
-/** FR1.3: personal details, role and vehicle. Vehicle fields appear for drivers only. */
+/** FR1.3 Personal details: name, faculty, area, college and role (B-04). The vehicle lives in My vehicle. */
 @Composable
 fun ProfileEditScreen(
     state: ProfileUiState,
@@ -30,17 +32,18 @@ fun ProfileEditScreen(
     onEdit: ((ProfileForm) -> ProfileForm) -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
+    navigate: (String) -> Unit,
 ) {
     RidePage {
         Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            RideHeader(stringResource(R.string.profile_edit_title), back)
+            RideHeader(stringResource(R.string.personal_details), back)
             when {
                 state.loading -> CircularProgressIndicator(Modifier.padding(top = 24.dp))
                 state.loadFailed -> {
                     Text(stringResource(R.string.profile_load_failed), color = MaterialTheme.colorScheme.error)
                     TextButton(onRetry) { Text(stringResource(R.string.profile_retry)) }
                 }
-                else -> ProfileFormBody(state, onEdit, onSave)
+                else -> ProfileFormBody(state, onEdit, onSave, navigate)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -49,7 +52,12 @@ fun ProfileEditScreen(
 
 
 @Composable
-private fun ProfileFormBody(state: ProfileUiState, onEdit: ((ProfileForm) -> ProfileForm) -> Unit, onSave: () -> Unit) {
+private fun ProfileFormBody(
+    state: ProfileUiState,
+    onEdit: ((ProfileForm) -> ProfileForm) -> Unit,
+    onSave: () -> Unit,
+    navigate: (String) -> Unit,
+) {
     val form = state.form
     val enabled = !state.saving
     fun bad(field: ProfileField) = field in state.problems
@@ -70,22 +78,23 @@ private fun ProfileFormBody(state: ProfileUiState, onEdit: ((ProfileForm) -> Pro
     }
 
     SectionLabel(R.string.profile_role)
-    Choices(
-        options = listOf(
-            UserRole.PASSENGERS to R.string.role_passengers,
-            UserRole.DRIVERS to R.string.role_drivers,
-            UserRole.BOTH to R.string.role_both,
-        ),
-        selected = form.role, enabled = enabled,
-    ) { role -> onEdit { f -> f.copy(role = role) } }
+    val staff = state.profile?.usersRole == "staffAnalyst"
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(if (staff) R.string.role_staff else roleLabel(form.role)), Modifier.weight(1f),
+            fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        // Role changes go through Change role, which asks for the vehicle when needed (B-06).
+        if (!staff) TextButton({ navigate("change_role") }, enabled = enabled) { Text(stringResource(R.string.change_role_action)) }
+    }
 
-    if (ProfileRules.needsVehicle(form.role)) {
-        SectionLabel(R.string.profile_vehicle_section)
-        VehicleFields(form, state.problems, enabled, onEdit)
+    // An older Driver or Both account may be missing vehicle details, which live in My vehicle.
+    val vehicleIncomplete = state.problems.any { it in VEHICLE_FIELDS }
+    if (vehicleIncomplete) {
+        Message(R.string.profile_vehicle_incomplete, error = true)
+        TextButton({ navigate("my_vehicle") }) { Text(stringResource(R.string.my_vehicle)) }
     }
 
     when {
-        state.problems.isNotEmpty() -> Message(R.string.profile_check_fields, error = true)
+        state.problems.any { it !in VEHICLE_FIELDS } -> Message(R.string.profile_check_fields, error = true)
         state.saveFailed -> Message(R.string.profile_save_failed, error = true)
         state.saved -> Message(R.string.profile_saved, error = false)
     }
@@ -96,3 +105,5 @@ private fun ProfileFormBody(state: ProfileUiState, onEdit: ((ProfileForm) -> Pro
 internal fun Message(text: Int, error: Boolean) {
     Text(stringResource(text), color = if (error) MaterialTheme.colorScheme.error else RideMuted, fontWeight = FontWeight.Medium)
 }
+
+internal val VEHICLE_FIELDS = setOf(ProfileField.VEHICLE_TYPE, ProfileField.PLATE, ProfileField.MODEL, ProfileField.COLOUR, ProfileField.FUEL)

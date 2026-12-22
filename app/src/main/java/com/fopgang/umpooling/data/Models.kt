@@ -137,7 +137,11 @@ data class RideRequest(
     @SerialName("trip_offer_id") val tripOfferId: String? = null,
     @SerialName("status") val status: String = RequestStatus.PENDING,
     @SerialName("requested_at") val requestedAt: String? = null,
-    @SerialName("preferred_time") val preferredTime: String? = null
+    @SerialName("preferred_time") val preferredTime: String? = null,
+    // Geography columns come back as hex EWKB; read them with GeoPoint.parse.
+    @SerialName("pickup_geo") val pickupGeo: String? = null,
+    @SerialName("destination_geo") val destinationGeo: String? = null,
+    @SerialName("requested_seats") val requestedSeats: Int = 1,
 )
 
 // Insert payload for ride_requests. pickup_geo is required by the database and is sent as

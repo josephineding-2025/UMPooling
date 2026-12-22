@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.fopgang.umpooling.data.UserRole
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -86,7 +87,12 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
     onSearch: (com.fopgang.umpooling.booking.FindRideCriteria) -> Unit = { onNavigate("find_ride") },
     showSampleRide: Boolean = false,
     profileName: String? = null,
+    role: String? = null,
 ) {
+    // B-09: Passenger books, Driver offers, Both does either. Null (demo) shows everything.
+    val canBook = role != UserRole.DRIVERS
+    val canOffer = role != UserRole.PASSENGERS
+    var chooseView by remember { mutableStateOf<com.fopgang.umpooling.booking.FindRideCriteria?>(null) }
     var origin by rememberSaveable(stateSaver = HomeLocationSaver) { mutableStateOf<CampusLocation?>(null) }
     var destination by rememberSaveable(stateSaver = HomeLocationSaver) { mutableStateOf<CampusLocation?>(null) }
     val locationPrompt = stringResource(R.string.home_choose_location)
@@ -173,7 +179,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                     color = if (dark) MaterialTheme.colorScheme.primary else HomeInk)
                 Spacer(Modifier.height(17.dp))
 
-                Surface(
+                if (!canBook) DriverHomeCard(onNavigate) else Surface(
                     Modifier.fillMaxWidth().darkBrandGlass(RoundedCornerShape(28.dp), highlighted = true),
                     shape = RoundedCornerShape(28.dp),
                     color = if (dark) Color.Transparent else Color.White.copy(alpha = .38f),
@@ -238,12 +244,14 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                         val dropOff = destination
                         Button(
                             onClick = {
-                                onSearch(com.fopgang.umpooling.booking.FindRideCriteria(
+                                val criteria = com.fopgang.umpooling.booking.FindRideCriteria(
                                     origin = pickup?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(""),
                                     destination = dropOff?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(""),
                                     departureDate = selectedDate,
                                     seats = seats,
-                                ))
+                                )
+                                // Both is asked every time which side they are on (B-09).
+                                if (role == UserRole.BOTH) chooseView = criteria else onSearch(criteria)
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).darkBrandAction(searchShape),
                             shape = searchShape,
@@ -289,11 +297,13 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    QuickAction(stringResource(R.string.offer_ride), Modifier.weight(1f), { onNavigate("offer_ride") }) {
+                    if (canOffer) QuickAction(stringResource(R.string.offer_ride), Modifier.weight(1f), { onNavigate("offer_ride") }) {
                         QuickActionIcon(R.drawable.home_frame6)
                     }
-                    QuickAction(stringResource(R.string.quick_action_schedule), Modifier.weight(1f), { onNavigate("search_rides") }) {
+                    if (canBook) QuickAction(stringResource(R.string.quick_action_schedule), Modifier.weight(1f), { onNavigate("search_rides") }) {
                         QuickActionIcon(R.drawable.home_frame7)
+                    } else QuickAction(stringResource(R.string.home_ride_requests), Modifier.weight(1f), { onNavigate("ride_requests") }) {
+                        QuickActionIcon(R.drawable.home_frame4)
                     }
                     QuickAction(stringResource(R.string.carbon_footprint), Modifier.weight(1f), { onNavigate("dashboard") }) {
                         Box(Modifier.size(19.dp)) {
@@ -318,14 +328,28 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                     RideCard(ride) { onNavigate(com.fopgang.umpooling.booking.BookingRoute.OfferDetails(ride.offerId).encode()) }
                 } else {
                     TextButton(
-                        onClick = { onNavigate("find_ride") },
+                        onClick = { onNavigate(if (canBook) "find_ride" else "ride_requests") },
                         contentPadding = PaddingValues(horizontal = 3.dp),
                     ) {
-                        SectionHeading(stringResource(R.string.available_rides))
+                        SectionHeading(stringResource(if (canBook) R.string.available_rides else R.string.home_ride_requests))
                     }
                 }
             }
         }
+    }
+    chooseView?.let { criteria ->
+        AlertDialog(
+            onDismissRequest = { chooseView = null },
+            title = { Text(stringResource(R.string.home_choose_view_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ChooseViewOption(R.string.home_as_passenger, R.string.home_as_passenger_hint) { chooseView = null; onSearch(criteria) }
+                    ChooseViewOption(R.string.home_as_driver, R.string.home_as_driver_hint) { chooseView = null; onNavigate("ride_requests") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton({ chooseView = null }) { Text(stringResource(R.string.gate_not_now)) } },
+        )
     }
 }
 
@@ -563,6 +587,47 @@ private fun HomePreview() {
                 onUnavailable = {},
                 showSampleRide = true,
             )
+        }
+    }
+}
+
+@Composable
+private fun ChooseViewOption(title: Int, hint: Int, onClick: () -> Unit) {
+    Surface(onClick = onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+        color = Color(0xFFFFF4F1).brandSurface, border = BorderStroke(1.dp, Color(0xFFF0CBBB))) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(stringResource(title), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(hint), fontSize = 13.sp, color = Color(0xFF75665F).brandInk)
+        }
+    }
+}
+
+/** Driver Home (B-09): offer a ride instead of booking. Ride requests sit in Quick Actions. */
+@Composable
+private fun DriverHomeCard(onNavigate: (String) -> Unit) {
+    val dark = LocalBrandPalette.current.dark
+    Surface(
+        Modifier.fillMaxWidth().darkBrandGlass(RoundedCornerShape(28.dp), highlighted = true),
+        shape = RoundedCornerShape(28.dp),
+        color = if (dark) Color.Transparent else Color.White.copy(alpha = .38f),
+        border = if (dark) null else BorderStroke(1.dp, Color.White.copy(alpha = .9f)),
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp).padding(top = 21.dp, bottom = 17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.home_driver_title), fontSize = 23.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp)
+            Text(stringResource(R.string.home_driver_subtitle), fontSize = 14.sp, color = Color(0xFF3D3D3D).brandInk)
+            Button(
+                { onNavigate("offer_ride") },
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).darkBrandAction(RoundedCornerShape(16.dp)),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (dark) Color.Transparent else Color.Black,
+                    contentColor = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White,
+                ),
+            ) {
+                // Home's text style sets an ink colour; use the button's content colour like Find a Carpool.
+                Text(stringResource(R.string.offer_ride), fontFamily = FontFamily.SansSerif, fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium, color = LocalContentColor.current)
+            }
         }
     }
 }

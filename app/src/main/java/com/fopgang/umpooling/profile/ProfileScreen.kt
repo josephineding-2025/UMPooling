@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -183,10 +184,15 @@ fun ProfileScreen(
                         }
                     }
 
+                    // Tapping the role opens Change role (B-06). Staff cannot change their role here.
+                    val canChangeRole = role != "staffAnalyst"
                     Text(
-                        stringResource(roleLabel(role)),
+                        stringResource(roleLabel(role)) + if (canChangeRole) "  ›" else "",
                         Modifier
                             .fillMaxWidth(.76f)
+                            .clip(CircleShape)
+                            .clickable(enabled = canChangeRole, role = Role.Button,
+                                onClickLabel = stringResource(R.string.change_role_title)) { navigate("change_role") }
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(
@@ -219,11 +225,12 @@ fun ProfileScreen(
                         Modifier.fillMaxWidth().padding(top = if (dark) 10.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ProfileStat(rides ?: impact.tripsText, R.string.rides, Modifier.weight(1f))
+                        // B-07: each figure opens its own screen.
+                        ProfileStat(rides ?: impact.tripsText, R.string.rides, Modifier.weight(1f)) { navigate("my_rides") }
                         VerticalDivider(Modifier.height(34.dp), color = statsDivider)
-                        ProfileStat(rating ?: impact.ratingText, R.string.rating, Modifier.weight(1f))
+                        ProfileStat(rating ?: impact.ratingText, R.string.rating, Modifier.weight(1f)) { navigate("my_ratings") }
                         VerticalDivider(Modifier.height(34.dp), color = statsDivider)
-                        ProfileStat(co2 ?: impact.co2Text, R.string.co2_saved, Modifier.weight(1f))
+                        ProfileStat(co2 ?: impact.co2Text, R.string.co2_saved, Modifier.weight(1f)) { navigate("dashboard") }
                     }
 
                     HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = statsDivider)
@@ -250,9 +257,12 @@ fun ProfileScreen(
                     radius = 30.dp
                 ) {
                     ProfileRow(R.drawable.profile_frame, R.string.personal_details) { navigate("profile_setup") }
-                    ProfileRow(R.drawable.profile_frame2, R.string.my_vehicle) { navigate("profile_setup") }
+                    // Passengers keep no vehicle on file (B-05).
+                    if (role == "drivers" || role == "both") {
+                        ProfileRow(R.drawable.profile_frame2, R.string.my_vehicle) { navigate("my_vehicle") }
+                    }
                     ProfileRow(R.drawable.profile_frame3, R.string.trusted_contacts) { navigate("emergency_contacts") }
-                    ProfileRow(R.drawable.profile_frame4, R.string.ride_history) { navigate("ticket") }
+                    ProfileRow(R.drawable.profile_frame4, R.string.ride_history) { navigate("my_rides") }
                 }
 
                 // Settings and logout
@@ -401,8 +411,9 @@ internal fun roleLabel(role: String?): Int = when (role) {
 }
 
 @Composable
-private fun ProfileStat(value: String, label: Int, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun ProfileStat(value: String, label: Int, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick)
+        .padding(vertical = 6.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold)
         Text(
             stringResource(label),

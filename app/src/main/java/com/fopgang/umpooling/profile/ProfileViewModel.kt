@@ -88,7 +88,12 @@ class ProfileViewModel(
         }
     }
 
-    fun save() {
+    /**
+     * Saves the form. [roleOverride] applies a role chosen elsewhere (e.g. switching to Driver from the
+     * Profile badge) only together with the vehicle, so the switch never happens without it (B-06).
+     */
+    fun save(roleOverride: String? = null) {
+        if (roleOverride != null) mutable.update { it.copy(form = it.form.copy(role = roleOverride)) }
         val form = mutable.value.form.tidied()
         val problems = form.problems()
         if (problems.isNotEmpty()) {

@@ -34,6 +34,12 @@ import com.fopgang.umpooling.profile.ProfileEditScreen
 import com.fopgang.umpooling.profile.ProfileScreen
 import com.fopgang.umpooling.profile.ProfileViewModel
 import com.fopgang.umpooling.profile.RoleSetupScreen
+import com.fopgang.umpooling.profile.ChangeRoleScreen
+import com.fopgang.umpooling.profile.MyVehicleScreen
+import com.fopgang.umpooling.profile.MyRidesScreen
+import com.fopgang.umpooling.profile.MyRatingsScreen
+import com.fopgang.umpooling.driver.RideRequestsScreen
+import com.fopgang.umpooling.data.UserRole
 import com.fopgang.umpooling.data.repository.ProfileRepository
 import com.fopgang.umpooling.safety.*
 import com.fopgang.umpooling.ui.components.CommuterNavigation
@@ -98,6 +104,7 @@ private fun UMPoolingContent(
     val demo = authState.access == AuthAccess.Demo
     val protected = demo || authState.access is AuthAccess.Authenticated
     var notice by rememberSaveable { mutableIntStateOf(0) }
+    var accessGate by rememberSaveable { mutableStateOf<AccessGate?>(null) }
     var pendingOffer by rememberSaveable(stateSaver = OfferRideDraftSaver) { mutableStateOf(OfferRideDraft()) }
     var criteria by rememberSaveable(stateSaver = FindRideCriteriaSaver) { mutableStateOf(FindRideCriteria()) }
     var transcript by rememberSaveable { mutableStateOf("") }
@@ -169,6 +176,11 @@ private fun UMPoolingContent(
             prefix + "/" + Uri.encode(booking.resourceId)
         } else legacy
         val gated = authState.access.destinationFor(destination)
+        // B-08, B-09: role and safety rules for booking and offering, checked once the profile is known.
+        val signedInProfile = profile.profile
+        if (owner != null && signedInProfile != null) {
+            accessGateFor(gated, signedInProfile.usersRole, profile.contact != null)?.let { accessGate = it; return@navigate }
+        }
         // Home is the root of every tab, so it is never "restored". With restoreState, the Navigation
         // library can file a popped non-tab screen (e.g. the Offer form after posting) under Home's
         // saved slot and bring it back when Home is tapped, so Home could not be reached (B-16).
@@ -233,6 +245,7 @@ private fun UMPoolingContent(
                             onSearch = { criteria = it; navigate("find_ride") },
                             showSampleRide = demo,
                             profileName = profile.profile?.displayName,
+                            role = profile.profile?.usersRole,
                         )
                     }
                     composable("find_ride") {
@@ -453,7 +466,22 @@ private fun UMPoolingContent(
                     composable("interface_display") {
                         DisplaySettingsScreen(displayPreferences.value, saveDisplayPreferences, back)
                     }
-                    composable("profile_setup") { ProfileEditScreen(profile,{profileViewModel.clearMessages();back()},profileViewModel::edit,profileViewModel::save,profileViewModel::load) }
+                    composable("profile_setup") { ProfileEditScreen(profile,{profileViewModel.clearMessages();back()},profileViewModel::edit,{ profileViewModel.save() },profileViewModel::load,navigate) }
+                    composable("change_role") {
+                        ChangeRoleScreen(profile, { profileViewModel.clearMessages(); back() }, { profileViewModel.save(it) }, navigate)
+                    }
+                    composable("my_vehicle?role={role}", arguments = listOf(navArgument("role") { type = NavType.StringType; nullable = true; defaultValue = null })) { entry ->
+                        val pendingRole = entry.arguments?.getString("role")?.takeIf { it in setOf(UserRole.DRIVERS, UserRole.BOTH) }
+                        MyVehicleScreen(profile, pendingRole, { profileViewModel.clearMessages(); back() }, profileViewModel::edit,
+                            { profileViewModel.save(it) },
+                            onSwitched = {
+                                profileViewModel.clearMessages()
+                                if (!nav.popBackStack("profile", inclusive = false)) navigate("profile")
+                            })
+                    }
+                    composable("ride_requests") { if (owner != null) RideRequestsScreen(owner, back, navigate) }
+                    composable("my_rides") { if (owner != null) MyRidesScreen(owner, back, navigate) }
+                    composable("my_ratings") { if (owner != null) MyRatingsScreen(owner, back) }
                     composable("emergency_contacts") { EmergencyContactScreen(owner ?: "demo",profile,{profileViewModel.clearMessages();back()},profileViewModel::saveContact,profileViewModel::load) }
                     composable("saved") { SavedRoutesScreen(back,unavailable,onNavigate=navigate,initialRoutes=account.routes,showSamples=demo,onRoutesChanged=accountViewModel::saveRoutes) }
                     composable("voice") {
@@ -557,6 +585,20 @@ private fun UMPoolingContent(
     if(authState.issue!=null && authState.access is AuthAccess.Authenticated) AlertDialog(
         onDismissRequest=authViewModel::dismissMessage,text={Text(stringResource(authState.issue.stringId()))},
         confirmButton={TextButton(authViewModel::dismissMessage){Text(stringResource(R.string.close))}})
+    accessGate?.let { gate ->
+        val (title, body, action) = when (gate) {
+            AccessGate.CONTACT -> Triple(R.string.gate_contact_title, R.string.gate_contact_body, R.string.gate_contact_action)
+            AccessGate.PASSENGER_OFFER -> Triple(R.string.gate_passenger_offer_title, R.string.gate_passenger_offer_body, R.string.change_role_title)
+            else -> Triple(R.string.gate_driver_book_title, R.string.gate_driver_book_body, R.string.change_role_title)
+        }
+        AlertDialog(onDismissRequest = { accessGate = null },
+            title = { Text(stringResource(title)) }, text = { Text(stringResource(body)) },
+            confirmButton = { TextButton({
+                accessGate = null
+                navigate(if (gate == AccessGate.CONTACT) "emergency_contacts" else "change_role")
+            }) { Text(stringResource(action)) } },
+            dismissButton = { TextButton({ accessGate = null }) { Text(stringResource(R.string.gate_not_now)) } })
+    }
     if(notice!=0) AlertDialog(onDismissRequest={notice=0},title={Text(stringResource(R.string.demo_title))},
         text={Text(stringResource(notice))},confirmButton={TextButton({notice=0}){Text(stringResource(R.string.close))}})
 }
@@ -569,4 +611,24 @@ private fun voiceZoneIds(name: String): Set<String>? {
             it.name.substringBefore('(').trim().equals(query, ignoreCase = true)
     }
     return exact.ifEmpty { CampusLocationProvider.search(query) }.mapTo(mutableSetOf()) { it.id }
+}
+
+internal enum class AccessGate { CONTACT, PASSENGER_OFFER, DRIVER_BOOK }
+
+private val BOOKING_ROUTES = setOf("find_ride", "search_rides", "live_offers", "voice_offers", "request_future_ride", "voice")
+private val BOOKING_PREFIXES = listOf("offer_details/", "booking_confirmation/")
+
+/**
+ * Why [destination] is closed to this user, or null when it is open.
+ * B-09: Passenger cannot offer, Driver cannot book. B-08: booking or offering needs an emergency contact.
+ */
+internal fun accessGateFor(destination: String, role: String, hasContact: Boolean): AccessGate? {
+    val booking = destination in BOOKING_ROUTES || BOOKING_PREFIXES.any { destination.startsWith(it) }
+    val offering = destination == "offer_ride"
+    return when {
+        offering && role == UserRole.PASSENGERS -> AccessGate.PASSENGER_OFFER
+        booking && role == UserRole.DRIVERS -> AccessGate.DRIVER_BOOK
+        (booking || offering) && !hasContact -> AccessGate.CONTACT
+        else -> null
+    }
 }

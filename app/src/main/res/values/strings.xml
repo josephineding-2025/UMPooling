@@ -395,7 +395,6 @@
     <string name="publishing_offer">Publishing Offer…</string>
 
     <string name="profile_name_unset">Add your name</string>
-    <string name="profile_edit_title">Commuter profile</string>
     <string name="profile_name_label">Display name</string>
     <string name="profile_faculty">Faculty or department</string>
     <string name="profile_area">Residential area</string>
@@ -736,4 +735,64 @@
     <string name="trip_error_state_changed">This trip has changed since you opened it. Refresh and try again.</string>
     <string name="trip_error_already_confirmed">You have already confirmed the end of this trip.</string>
     <string name="trip_error_cancel_offer">Could not cancel the ride offer. Check your connection and try again.</string>
+    <string name="change_role_title">Change role</string>
+    <string name="change_role_subtitle">Choose how you use UMPooling. Driver and Both need your vehicle details.</string>
+    <string name="change_role_action">Change</string>
+    <string name="change_role_passenger_title">Switch to Passenger?</string>
+    <string name="change_role_passenger_body">Your vehicle details will be removed. You can add them again if you switch back.</string>
+    <string name="change_role_confirm">Switch</string>
+    <string name="change_role_keep">Cancel</string>
+    <string name="vehicle_switch_banner">Add your vehicle to switch to %1$s. Your role changes when you save.</string>
+    <string name="vehicle_save">Save vehicle</string>
+    <string name="vehicle_save_switch">Save and switch to %1$s</string>
+    <string name="profile_vehicle_incomplete">Your vehicle details are incomplete. Finish them in My vehicle before saving.</string>
+    <string name="gate_contact_title">Add an emergency contact first</string>
+    <string name="gate_contact_body">For your safety, add someone we can alert with SOS before you book or offer a ride.</string>
+    <string name="gate_contact_action">Add contact</string>
+    <string name="gate_not_now">Not now</string>
+    <string name="gate_passenger_offer_title">Offering rides is for drivers</string>
+    <string name="gate_passenger_offer_body">Passengers can\u2019t offer rides. Change your role to Driver or Both to offer your seats.</string>
+    <string name="gate_driver_book_title">Booking rides is for passengers</string>
+    <string name="gate_driver_book_body">Drivers can\u2019t book rides. Change your role to Passenger or Both to book a seat.</string>
+    <string name="home_choose_view_title">Continue as</string>
+    <string name="home_as_passenger">Passenger</string>
+    <string name="home_as_passenger_hint">Find a ride and book a seat</string>
+    <string name="home_as_driver">Driver</string>
+    <string name="home_as_driver_hint">See ride requests and offer a ride</string>
+    <string name="home_driver_title">Ready to drive?</string>
+    <string name="home_driver_subtitle">Offer your empty seats to UM commuters going your way.</string>
+    <string name="home_ride_requests">Ride requests</string>
+    <string name="ride_requests_title">Ride requests</string>
+    <string name="ride_requests_subtitle">Passengers whose route overlaps one of your ride offers.</string>
+    <string name="ride_requests_empty">No matching requests yet</string>
+    <string name="ride_requests_empty_hint">Post a ride offer. Passenger requests along your route will appear here.</string>
+    <string name="ride_requests_failed">Couldn\u2019t load ride requests. Tap refresh to try again.</string>
+    <string name="ride_requests_how_to_take">To take a request, offer a ride on the same route and time.</string>
+    <string name="ride_request_any_time">Any time</string>
+    <string name="ride_request_unknown_place">Location not set</string>
+    <string name="my_rides_title">My rides</string>
+    <string name="my_rides_empty">No completed rides yet</string>
+    <string name="my_rides_empty_hint">Rides you finish as a driver or passenger appear here, with the CO\u2082 each one saved.</string>
+    <string name="my_rides_failed">Couldn\u2019t load your rides. Tap refresh to try again.</string>
+    <string name="my_rides_as_driver">You drove</string>
+    <string name="my_rides_as_passenger">You rode</string>
+    <string name="my_rides_co2">CO\u2082 saved</string>
+    <string name="my_rides_you">Only you</string>
+    <string name="my_ratings_title">My ratings</string>
+    <string name="my_ratings_empty">No ratings yet</string>
+    <string name="my_ratings_empty_hint">After a completed trip, the people you rode with can rate you.</string>
+    <string name="my_ratings_failed">Couldn\u2019t load your ratings. Tap refresh to try again.</string>
+    <string name="my_ratings_average">Average rating</string>
+    <plurals name="ride_request_seats">
+        <item quantity="one">%d seat</item>
+        <item quantity="other">%d seats</item>
+    </plurals>
+    <plurals name="my_rides_passengers">
+        <item quantity="one">%d passenger</item>
+        <item quantity="other">%d passengers</item>
+    </plurals>
+    <plurals name="my_ratings_count">
+        <item quantity="one">From %d rating</item>
+        <item quantity="other">From %d ratings</item>
+    </plurals>
 </resources>

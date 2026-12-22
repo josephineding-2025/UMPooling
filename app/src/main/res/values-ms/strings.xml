@@ -340,7 +340,6 @@
     <string name="publishing_offer">Menerbitkan Tawaran…</string>
 
     <string name="profile_name_unset">Tambah nama anda</string>
-    <string name="profile_edit_title">Profil komuter</string>
     <string name="profile_name_label">Nama paparan</string>
     <string name="profile_faculty">Fakulti atau jabatan</string>
     <string name="profile_area">Kawasan kediaman</string>
@@ -730,4 +729,61 @@
     <string name="trip_error_state_changed">Perjalanan ini telah berubah sejak anda membukanya. Muat semula dan cuba lagi.</string>
     <string name="trip_error_already_confirmed">Anda sudah mengesahkan perjalanan ini tamat.</string>
     <string name="trip_error_cancel_offer">Tidak dapat membatalkan tawaran perjalanan. Semak sambungan anda dan cuba lagi.</string>
+    <string name="change_role_title">Tukar peranan</string>
+    <string name="change_role_subtitle">Pilih cara anda menggunakan UMPooling. Pemandu dan Kedua-duanya memerlukan butiran kenderaan anda.</string>
+    <string name="change_role_action">Tukar</string>
+    <string name="change_role_passenger_title">Tukar kepada Penumpang?</string>
+    <string name="change_role_passenger_body">Butiran kenderaan anda akan dibuang. Anda boleh menambahnya semula jika anda menukar kembali.</string>
+    <string name="change_role_confirm">Tukar</string>
+    <string name="change_role_keep">Batal</string>
+    <string name="vehicle_switch_banner">Tambah kenderaan anda untuk bertukar kepada %1$s. Peranan anda berubah apabila anda simpan.</string>
+    <string name="vehicle_save">Simpan kenderaan</string>
+    <string name="vehicle_save_switch">Simpan dan tukar kepada %1$s</string>
+    <string name="profile_vehicle_incomplete">Butiran kenderaan anda belum lengkap. Lengkapkannya dalam Kenderaan saya sebelum menyimpan.</string>
+    <string name="gate_contact_title">Tambah kenalan kecemasan dahulu</string>
+    <string name="gate_contact_body">Untuk keselamatan anda, tambah seseorang yang boleh kami maklumkan melalui SOS sebelum anda menempah atau menawarkan tumpangan.</string>
+    <string name="gate_contact_action">Tambah kenalan</string>
+    <string name="gate_not_now">Bukan sekarang</string>
+    <string name="gate_passenger_offer_title">Menawarkan tumpangan adalah untuk pemandu</string>
+    <string name="gate_passenger_offer_body">Penumpang tidak boleh menawarkan tumpangan. Tukar peranan anda kepada Pemandu atau Kedua-duanya untuk menawarkan tempat duduk.</string>
+    <string name="gate_driver_book_title">Menempah tumpangan adalah untuk penumpang</string>
+    <string name="gate_driver_book_body">Pemandu tidak boleh menempah tumpangan. Tukar peranan anda kepada Penumpang atau Kedua-duanya untuk menempah tempat duduk.</string>
+    <string name="home_choose_view_title">Teruskan sebagai</string>
+    <string name="home_as_passenger">Penumpang</string>
+    <string name="home_as_passenger_hint">Cari tumpangan dan tempah tempat duduk</string>
+    <string name="home_as_driver">Pemandu</string>
+    <string name="home_as_driver_hint">Lihat permintaan tumpangan dan tawarkan tumpangan</string>
+    <string name="home_driver_title">Sedia untuk memandu?</string>
+    <string name="home_driver_subtitle">Tawarkan tempat duduk kosong anda kepada komuter UM sehala.</string>
+    <string name="home_ride_requests">Permintaan tumpangan</string>
+    <string name="ride_requests_title">Permintaan tumpangan</string>
+    <string name="ride_requests_subtitle">Penumpang yang laluannya bertindih dengan salah satu tawaran tumpangan anda.</string>
+    <string name="ride_requests_empty">Belum ada permintaan yang sepadan</string>
+    <string name="ride_requests_empty_hint">Siarkan tawaran tumpangan. Permintaan penumpang di sepanjang laluan anda akan dipaparkan di sini.</string>
+    <string name="ride_requests_failed">Tidak dapat memuatkan permintaan tumpangan. Ketik muat semula untuk cuba lagi.</string>
+    <string name="ride_requests_how_to_take">Untuk menerima permintaan, tawarkan tumpangan pada laluan dan masa yang sama.</string>
+    <string name="ride_request_any_time">Bila-bila masa</string>
+    <string name="ride_request_unknown_place">Lokasi tidak ditetapkan</string>
+    <string name="my_rides_title">Tumpangan saya</string>
+    <string name="my_rides_empty">Belum ada tumpangan yang selesai</string>
+    <string name="my_rides_empty_hint">Tumpangan yang anda selesaikan sebagai pemandu atau penumpang dipaparkan di sini, bersama CO\u2082 yang dijimatkan.</string>
+    <string name="my_rides_failed">Tidak dapat memuatkan tumpangan anda. Ketik muat semula untuk cuba lagi.</string>
+    <string name="my_rides_as_driver">Anda memandu</string>
+    <string name="my_rides_as_passenger">Anda menumpang</string>
+    <string name="my_rides_co2">CO\u2082 dijimatkan</string>
+    <string name="my_rides_you">Hanya anda</string>
+    <string name="my_ratings_title">Penilaian saya</string>
+    <string name="my_ratings_empty">Belum ada penilaian</string>
+    <string name="my_ratings_empty_hint">Selepas perjalanan selesai, rakan perjalanan anda boleh menilai anda.</string>
+    <string name="my_ratings_failed">Tidak dapat memuatkan penilaian anda. Ketik muat semula untuk cuba lagi.</string>
+    <string name="my_ratings_average">Purata penilaian</string>
+    <plurals name="ride_request_seats">
+        <item quantity="other">%d tempat duduk</item>
+    </plurals>
+    <plurals name="my_rides_passengers">
+        <item quantity="other">%d penumpang</item>
+    </plurals>
+    <plurals name="my_ratings_count">
+        <item quantity="other">Daripada %d penilaian</item>
+    </plurals>
 </resources>

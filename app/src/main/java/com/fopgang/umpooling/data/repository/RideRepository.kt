@@ -170,6 +170,27 @@ class RideRepository {
             }.decodeList<TripOffer>()
     }
 
+    // 11b. Passenger requests a driver can see (B-09). The database only returns requests that
+    // overlap one of the driver's own offers ("Matched drivers read requests"), so no route filter here.
+    suspend fun getMatchedRideRequests(driverId: String): Result<List<RideRequest>> = suspendRunCatching {
+        SupabaseClientProvider.client.postgrest["ride_requests"]
+            .select(Columns.ALL) {
+                filter {
+                    neq("user_id", driverId)
+                }
+                order("preferred_time", order = Order.ASCENDING)
+            }.decodeList<RideRequest>()
+            .filter { request ->
+                // The live request_status labels differ in case from the test schema, so compare
+                // here instead of in the query (an unknown enum label makes the whole query fail).
+                request.status.equals(com.fopgang.umpooling.data.RequestStatus.PENDING, ignoreCase = true)
+            }
+            .filter { request ->
+                // Hide requests whose time has passed; keep those with no time ("any time").
+                request.preferredTime?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().isAfter(java.time.Instant.now()) }.getOrDefault(true) } ?: true
+            }
+    }
+
     // 12. Fetch user's own ride requests for cancellation & expiry management (FR2.2)
     suspend fun getMyRideRequests(userId: String): Result<List<RideRequest>> = suspendRunCatching {
         SupabaseClientProvider.client.postgrest["ride_requests"]
