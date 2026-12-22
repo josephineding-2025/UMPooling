@@ -229,8 +229,8 @@ internal fun LiveSosPanel(
         val body = context.getString(
             R.string.sos_emergency_body,
             trip.id,
-            offer.originZone ?: unavailable,
-            offer.destinationZone ?: unavailable,
+            placeName(offer.originZone) ?: unavailable,
+            placeName(offer.destinationZone) ?: unavailable,
             trip.plate ?: unavailable,
             locationText
         )
@@ -259,7 +259,7 @@ internal fun LiveSosPanel(
         }
     }
 
-    val summary = listOfNotNull(offer.originZone, offer.destinationZone)
+    val summary = listOfNotNull(placeName(offer.originZone), placeName(offer.destinationZone))
         .joinToString(" → ")
         .ifBlank { context.getString(R.string.sos_trip_details_unavailable) }
 
@@ -330,3 +330,7 @@ internal fun LiveSosPanel(
         )
     }
 }
+
+/** Readable place name for a stored zone id, e.g. "fsktm" -> the faculty's full name. */
+private fun placeName(zone: String?): String? =
+    zone?.let { com.fopgang.umpooling.data.CampusLocationProvider.findById(it)?.name ?: it }

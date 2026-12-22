@@ -476,6 +476,7 @@
     <string name="sos_location_unavailable">Current location unavailable. You can still prepare an emergency message without it.</string>
     <string name="sos_permission_denied">Location permission was not granted. Your message will not contain GPS coordinates.</string>
     <string name="sos_prepare_message">Prepare emergency message</string>
+    <string name="sos_prepare_button">Prepare message</string>
     <string name="sos_message_explanation">Choose SMS or WhatsApp to review and send the message yourself. Opening the app does not confirm delivery.</string>
     <string name="sos_send_sms">Open SMS</string>
     <string name="sos_send_whatsapp">Open WhatsApp</string>

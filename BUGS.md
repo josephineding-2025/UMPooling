@@ -41,13 +41,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 |---|---|---|---|---|
 | B-38 | FR4.3 | Open the rating screen after a trip | The real driver or passenger name is shown | Shows a placeholder name such as "Daniel" or "Nisha" |
 
-### S9 SOS and calls (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-39 | FR4.2 | During an active trip, hold the SOS button for more than 3 seconds | The SOS screen opens with the prepared message | The app shuts down or the screen goes black |
-| B-40 | FR3.3 | Tap the call button on the message page | No call button: driver and passenger contact each other only through in-app messages | Tapping call also shuts the app down. Remove the call button |
-
 ### S10 Staff view (test round 1, 22 Dec 2026)
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
@@ -109,3 +102,5 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-32 | Member 1 | 22 Dec 2026 | Passenger chose FSKTM as pickup on a KK2 ride, but the booking showed KK2. Causes: the pickup was pre-filled from an earlier search and could override the choice, and tickets and cards showed the ride's start instead of the passenger's pickup. Pickup now starts at the ride's start and only the passenger changes it; tickets, trip cards and the driver's request show the passenger's pickup. A different pickup is highlighted for the driver, who may propose a price; the passenger must accept it (migrations 20, 21). Price per seat RM0 to RM8 |
 | B-28 | Member 1 | 22 Dec 2026 | Voice works on the emulator with the host microphone (Extended controls, Microphone, "Virtual microphone uses host audio input"). Speech errors now give the reason (permission, network, busy, language, nothing heard), and words heard while holding are kept |
 | B-29 | Member 1 | 22 Dec 2026 | parse-ride-request deployed. Enter sends the request; the result opens Schedule a Ride filled in (pickup, destination, date, time, seats). Parser names map to campus places, off-campus hubs (KL Sentral, Mid Valley, ...) added, "8 a.m." and "KK12" handled in both parsers, no time means "Leave now". Add GEMINI_API_KEY for AI parsing; without it the rule-based parser is used |
+| B-39 | Member 1 | 22 Dec 2026 | Cause: the SOS page (scrollable) was drawn inside the trip page (also scrollable), which crashes Compose. The SOS page now opens on its own for an in-progress trip. Its button reads "Prepare message" so it fits, and the trip line and message use place names instead of codes. Verified on the emulator; no SOS message was sent |
+| B-40 | Member 1 | 22 Dec 2026 | Call button removed from the message page; driver and passenger contact each other only through in-app messages |

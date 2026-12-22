@@ -473,6 +473,7 @@
     <string name="sos_location_unavailable">Lokasi semasa tidak tersedia. Anda masih boleh menyediakan mesej kecemasan tanpa lokasi.</string>
     <string name="sos_permission_denied">Kebenaran lokasi tidak diberikan. Mesej anda tidak akan mengandungi koordinat GPS.</string>
     <string name="sos_prepare_message">Sediakan mesej kecemasan</string>
+    <string name="sos_prepare_button">Sediakan mesej</string>
     <string name="sos_message_explanation">Pilih SMS atau WhatsApp untuk menyemak dan menghantar mesej sendiri. Membuka aplikasi tidak mengesahkan penghantaran.</string>
     <string name="sos_send_sms">Buka SMS</string>
     <string name="sos_send_whatsapp">Buka WhatsApp</string>

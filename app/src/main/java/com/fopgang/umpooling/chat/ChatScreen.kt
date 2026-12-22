@@ -106,9 +106,7 @@ fun ChatScreen(back: () -> Unit, externalAction: () -> Unit, conversationId: Str
                     Text(if(liveMessages==null) stringResource(R.string.driver_name) else "Conversation", style = MaterialTheme.typography.titleMedium, color = Color.White)
                     Text(if(liveMessages==null) stringResource(R.string.four_chat_status) else "Booking / trip messages", style = MaterialTheme.typography.bodySmall, color = Color.White)
                 }
-                Surface(shape = CircleShape, color = Color.White.copy(alpha = .1f), border = BorderStroke(1.dp, Color.White.copy(alpha = .5f))) {
-                    IconButton(externalAction, Modifier.size(42.dp), enabled = liveMessages==null) { FeatureIcon(FeatureSymbol.Phone, tint = Color.White, description = stringResource(R.string.four_call)) }
-                }
+                // B-40: no call button. Driver and passenger talk only through in-app messages.
             }
         }
         if(liveMessages==null) PickupSummary(externalAction, Modifier.padding(horizontal = 20.dp).padding(bottom = 10.dp))

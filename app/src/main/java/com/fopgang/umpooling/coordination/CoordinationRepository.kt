@@ -149,7 +149,8 @@ class CoordinationRepository(val owner:String):ChatGateway {
   client.postgrest.rpc("respond_booking", kotlinx.serialization.json.buildJsonObject {
    put("p_booking_id", kotlinx.serialization.json.JsonPrimitive(id)); put("p_accept", kotlinx.serialization.json.JsonPrimitive(accept))
    // A price set for a different pickup point (checked against the cap on the server).
-   costPerSeat?.let { put("p_cost_per_seat", kotlinx.serialization.json.JsonPrimitive(it)) } })
+   // Always sent (empty when unchanged) so the server picks the 3-argument version.
+   put("p_cost_per_seat", costPerSeat?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull) })
   Unit
  }
  /** Passenger accepts or declines a new price the driver proposed. */

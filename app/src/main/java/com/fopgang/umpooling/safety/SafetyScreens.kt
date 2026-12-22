@@ -233,8 +233,8 @@ fun SosScreen(
                         { onPrepareMessage?.invoke() ?: message(R.string.sos_demo) }, Modifier.weight(1.2f).height(51.dp),
                         shape = CircleShape, contentPadding = PaddingValues(0.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Black)
-                    ) { Text(stringResource(if (live) R.string.sos_prepare_message else R.string.share_location), color = Color.White,
-                        fontFamily = FontFamily.SansSerif, fontSize = 16.sp) }
+                    ) { Text(stringResource(if (live) R.string.sos_prepare_button else R.string.share_location), color = Color.White,
+                        fontFamily = FontFamily.SansSerif, fontSize = 16.sp, maxLines = 1) }
                 }
             }
         }

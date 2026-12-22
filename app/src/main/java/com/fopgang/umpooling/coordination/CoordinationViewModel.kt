@@ -55,7 +55,7 @@ class CoordinationViewModel(private val repository:CoordinationRepository):ViewM
   mutable.update {it.copy(busy=true,error=null)}
   viewModelScope.launch {
    block().fold({ mutable.update {it.copy(busy=false)}; refresh() },
-    { e -> mutable.update {it.copy(busy=false,error=tripErrorFor(e,fallback))} })
+    { e -> android.util.Log.w("Coordination", "Action failed", e); mutable.update {it.copy(busy=false,error=tripErrorFor(e,fallback))} })
   }
  }
  fun respondBooking(id:String,accept:Boolean,costPerSeat:Double?=null) = run(R.string.trip_error_respond) { repository.respondBooking(id,accept,costPerSeat) }

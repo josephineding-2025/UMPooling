@@ -120,6 +120,17 @@ fun LiveTripsScreen(
    return
   }
  }
+ // B-39: the SOS page scrolls by itself, so it is shown on its own, never inside the scrolling
+ // Trip details page (a scroll inside a scroll crashed the app after holding SOS).
+ if (sos && data != null) {
+  val sosTrip = data.trips.firstOrNull { it.id == tripId }
+  val sosOffer = sosTrip?.let { t -> data.offers.firstOrNull { it.tripOfferId == t.offerId } }
+  val participant = sosTrip != null && (sosTrip.driverId == owner || data.bookings.any { it.tripId == sosTrip.id && it.passengerId == owner })
+  if (sosTrip?.status == "in_progress" && sosOffer != null && participant) {
+   LiveSosPanel(repository = repo, trip = sosTrip, offer = sosOffer, back = back, prepared = sosPrepared, emergencyContact = emergencyContact)
+   return
+  }
+ }
  RidePage {
   Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
    Row(verticalAlignment = Alignment.CenterVertically) {
@@ -230,8 +241,7 @@ fun LiveTripsScreen(
 
      // Safety and destructive actions last, in red.
      if (trip?.status == "in_progress" && (trip.driverId == owner || booking?.passengerId == owner)) {
-      if (sos) LiveSosPanel(repository = repo, trip = trip, offer = offer, back = back, prepared = sosPrepared, emergencyContact = emergencyContact)
-      else TripDangerAction(stringResource(R.string.trip_sos)) { navigate("sos_trip/${trip.id}") }
+      if (!sos) TripDangerAction(stringResource(R.string.trip_sos)) { navigate("sos_trip/${trip.id}") }
      } else if (sos) Text(stringResource(R.string.trip_sos_unavailable))
      if (TripAction.CANCEL in actions && trip != null) {
       TripDangerAction(stringResource(R.string.trip_action_cancel), enabled,
