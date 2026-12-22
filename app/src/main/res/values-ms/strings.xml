@@ -866,4 +866,7 @@
     <string name="ticket_progress_picked_up">Anda sudah diambil. Selamat jalan.</string>
     <string name="inbox_passenger_confirmed_end">Penumpang mengesahkan tamat</string>
     <string name="inbox_passenger_confirmed_end_body">%1$s mengesahkan perjalanan tamat. Tamatkan perjalanan untuk menyelesaikannya.</string>
+    <string name="chat_title_loading">Mesej</string>
+    <string name="pickup_too_early">Langkah ambil penumpang dibuka mulai %1$s (2 jam sebelum bertolak).</string>
+    <string name="trips_label_not_started">Tidak dimulakan</string>
 </resources>

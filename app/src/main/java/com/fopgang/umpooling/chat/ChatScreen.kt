@@ -50,7 +50,9 @@ private val ChatFont = FontFamily(*listOf(FontWeight.Normal, FontWeight.Medium, 
 }.toTypedArray())
 
 @Composable
-fun ChatScreen(back: () -> Unit, externalAction: () -> Unit, conversationId: String = "demo", liveMessages: List<ChatMessage>? = null, sending: Boolean = false, onSendMessage: ((String) -> Unit)? = null, sendAcknowledgement: Int = 0) {
+fun ChatScreen(back: () -> Unit, externalAction: () -> Unit, conversationId: String = "demo", liveMessages: List<ChatMessage>? = null, sending: Boolean = false, onSendMessage: ((String) -> Unit)? = null, sendAcknowledgement: Int = 0,
+    /** B-33: who the chat is with and which ride, e.g. "Josephine Ding Jie Yu" / "FSKTM → Engineering · Wed 8:15 AM". */
+    title: String? = null, subtitle: String? = null) {
     var draft by rememberSaveable(conversationId) { mutableStateOf("") }
     var sent by rememberSaveable(conversationId) { mutableStateOf(arrayListOf<String>()) }
     var times by rememberSaveable(conversationId) { mutableStateOf(arrayListOf<String>()) }
@@ -101,10 +103,14 @@ fun ChatScreen(back: () -> Unit, externalAction: () -> Unit, conversationId: Str
                 Surface(shape = CircleShape, color = Color.White.copy(alpha = .12f), border = BorderStroke(1.dp, Color.White.copy(alpha = .6f))) {
                     IconButton(back, Modifier.size(42.dp)) { FeatureIcon(FeatureSymbol.Back, tint = Color.White, description = stringResource(R.string.back)) }
                 }
-                Avatar(if(liveMessages==null) "HR" else "••", Modifier.size(44.dp))
+                val liveTitle = title ?: stringResource(R.string.chat_title_loading)
+                val initials = liveTitle.split(" ", ",").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
+                Avatar(if(liveMessages==null) "HR" else initials.ifBlank { "•" }, Modifier.size(44.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if(liveMessages==null) stringResource(R.string.driver_name) else "Conversation", style = MaterialTheme.typography.titleMedium, color = Color.White)
-                    Text(if(liveMessages==null) stringResource(R.string.four_chat_status) else "Booking / trip messages", style = MaterialTheme.typography.bodySmall, color = Color.White)
+                    Text(if(liveMessages==null) stringResource(R.string.driver_name) else liveTitle, style = MaterialTheme.typography.titleMedium,
+                        color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(if(liveMessages==null) stringResource(R.string.four_chat_status) else subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall,
+                        color = Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
                 // B-40: no call button. Driver and passenger talk only through in-app messages.
             }

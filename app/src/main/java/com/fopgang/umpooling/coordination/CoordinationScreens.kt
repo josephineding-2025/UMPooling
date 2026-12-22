@@ -219,7 +219,8 @@ fun LiveTripsScreen(
      // B-34 to B-36: on the way, arrived and start codes, before the trip and for later pickups during it.
      if (isDriver && (trip == null || trip.status == "in_progress") && offer.status in setOf(OfferStatus.OPEN, OfferStatus.FULL)) {
       val riders = data.bookings.filter { it.offerId == offer.tripOfferId && it.status == "confirmed" && (trip == null || it.tripId == trip.id) }
-      if (riders.isNotEmpty()) PickupsCard(riders, offer, tripStarted = trip != null, enabled = enabled,
+      val opensAt = runCatching { java.time.OffsetDateTime.parse(offer.departureTime).toInstant().minus(java.time.Duration.ofHours(2)) }.getOrNull()
+      if (riders.isNotEmpty()) PickupsCard(riders, offer, tripStarted = trip != null, enabled = enabled, opensAt = opensAt,
        onTheWay = { offer.tripOfferId?.let(vm::driverOnTheWay) }, arrived = vm::driverArrived, confirm = vm::confirmPickup)
      }
      // B-37: one side has confirmed the end; the trip finishes when the other side does too.
@@ -303,6 +304,25 @@ fun LiveChatScreen(owner:String,kind:ConversationKind,id:String,back:()->Unit) {
   override fun <T:ViewModel> create(modelClass:Class<T>):T {@Suppress("UNCHECKED_CAST") return ChatViewModel(repository,context) as T}
  })
  val state by vm.state.collectAsState()
+ // B-33: the header names the other person (or the passengers, for the driver of a trip chat) and the ride.
+ var header by remember(kind, id) { mutableStateOf<Pair<String, String>?>(null) }
+ val locale = LocalConfiguration.current.locales[0]
+ val fallbackName = stringResource(R.string.inbox_someone)
+ LaunchedEffect(owner, kind, id) {
+  repository.load().onSuccess { data ->
+   val booking = if (kind == ConversationKind.BOOKING) data.bookings.firstOrNull { it.id == id } else null
+   val trip = if (kind == ConversationKind.TRIP) data.trips.firstOrNull { it.id == id } else data.trips.firstOrNull { it.id == booking?.tripId }
+   val offer = data.offers.firstOrNull { it.tripOfferId == (booking?.offerId ?: trip?.offerId) } ?: return@onSuccess
+   val others = if (offer.driverId == owner) {
+    data.bookings.filter { b -> if (booking != null) b.id == booking.id else b.tripId == trip?.id && b.status in setOf("confirmed", "completed") }
+     .map { it.passengerId }.distinct()
+   } else listOf(offer.driverId)
+   val names = RideRepository().getPublicProfiles(others.toSet()).getOrNull().orEmpty()
+   val title = others.map { names[it]?.displayName?.takeIf { n -> n.isNotBlank() } ?: fallbackName }.joinToString(", ")
+   val route = listOf(place(offer.originZone), place(offer.destinationZone)).joinToString(" → ")
+   header = title to "$route · ${tripDeparture(offer.departureTime, locale)}"
+  }
+ }
  val lifecycle=LocalLifecycleOwner.current.lifecycle
  LaunchedEffect(lifecycle, repository, context, vm) {
   lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -336,7 +356,8 @@ fun LiveChatScreen(owner:String,kind:ConversationKind,id:String,back:()->Unit) {
     }.orEmpty()
     ChatMessage(message.content, time, message.senderId == owner)
    },
-   sending=state.sending,sendAcknowledgement=state.acknowledgement,onSendMessage=vm::send)
+   sending=state.sending,sendAcknowledgement=state.acknowledgement,onSendMessage=vm::send,
+   title=header?.first, subtitle=header?.second)
  }
 }
 
@@ -409,6 +430,8 @@ private fun PickupsCard(
  offer: com.fopgang.umpooling.data.TripOffer,
  tripStarted: Boolean,
  enabled: Boolean,
+ /** Before this time (2 hours before departure) the pickup steps are not open yet. */
+ opensAt: java.time.Instant?,
  onTheWay: () -> Unit,
  arrived: (String) -> Unit,
  confirm: (String, String) -> Unit,
@@ -420,9 +443,13 @@ private fun PickupsCard(
    .mapValues { it.value.displayName.orEmpty() }
  }
  var codeFor by remember { mutableStateOf<Pair<BookingRecord, String>?>(null) }
+ val tooEarly = !tripStarted && opensAt != null && java.time.Instant.now().isBefore(opensAt)
+ @Suppress("NAME_SHADOWING") val enabled = enabled && !tooEarly
  TripCard {
   TripSectionTitle(stringResource(R.string.pickup_title))
-  if (!tripStarted) {
+  if (tooEarly) Text(stringResource(R.string.pickup_too_early, opensAt!!.atZone(com.fopgang.umpooling.booking.CAMPUS_ZONE)
+   .format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM, h:mm a", locale))), color = RideMuted.brandInk, fontSize = 13.sp)
+  else if (!tripStarted) {
    val since = clockTime(offer.onTheWayAt, locale)
    if (since == null) {
     Text(stringResource(R.string.pickup_on_the_way_hint), color = RideMuted.brandInk, fontSize = 13.sp)

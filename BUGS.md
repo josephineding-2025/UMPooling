@@ -14,12 +14,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 |---|---|---|---|---|
 | B-12 | FR1.3 | Edit profile, choose Both, Car, Petrol, plate and model filled, tap Save profile | Profile saved | "Could not save. Check your connection and try again." Not reproduced on 22 Dec: saving Both, Car, Petrol with plate and model worked on the emulator. The real server error is now written to the device log (tag `ProfileRepository`), so capture it with logcat if it happens again |
 
-### S6 Chat (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-33 | FR3.3 (chat) | Driver and passenger on a booking send each other messages, one with the chat closed or the app in the background | Real-time delivery: a new message appears in an open chat at once. A push notification arrives when the app is in the background. A user who is not on the booking or trip cannot see the chat | Push now arrives in the background (verified 23 Dec, see B-30) and messages are in the Notifications tab. Still to check: a new message appearing at once in an open chat. The chat header shows "Conversation" instead of the other person's name |
-
 ### S10 Staff view (test round 1, 22 Dec 2026)
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
@@ -84,3 +78,4 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-37 | Member 1 | 23 Dec 2026 | The driver taps End trip and each picked-up passenger taps Confirm trip ended, in either order. The trip finishes when both sides confirmed, then both see the CO2 result. If a passenger never confirms, the driver can finish 10 minutes later. Open screens refresh when the other side acts (migrations 23, 24). Verified both orders on two emulators |
 | B-38 | Member 1 | 23 Dec 2026 | The rating screen shows the real name, initials, route and time of the person being rated (e.g. "How was your ride with Josephine Ding Jie Yu?") instead of "Daniel" |
 | B-47 | Member 1 | 23 Dec 2026 | Notifications are kept on the server (public.notifications, migration 23), added by the database for bookings, accepts, price changes, ride offers, messages and every trip step. The tab lists them newest first with unread dots, the same on every device; tapping opens the right screen and marks it read. New ones pop up while the app is open and are pushed in the background |
+| B-33 | Member 1 | 23 Dec 2026 | Verified on two emulators: a message appears in the other person's open chat within 3 seconds (Realtime, with a 30-second fallback), arrives as a push in the background and is listed in Notifications. The chat header now shows the other person's name, initials and the ride (route and time) instead of "Conversation". Only people on the booking or trip can read it (database rules) |

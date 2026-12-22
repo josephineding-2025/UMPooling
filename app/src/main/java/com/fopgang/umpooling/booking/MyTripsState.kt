@@ -53,6 +53,8 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
             trip?.status == "in_progress" && booking.status == "confirmed" -> MyTripStatus.Active to R.string.trips_active_label
             trip?.status == "completed" || booking.status in setOf("completed", "no_show") -> MyTripStatus.Completed to R.string.trips_completed_label
             booking.status in setOf("pending", "price_proposed") && passed(departure, now) -> MyTripStatus.Expired to R.string.trips_label_not_accepted
+            // Confirmed but the trip never started, well after departure.
+            trip == null && passed(departure, now.minus(java.time.Duration.ofHours(2))) -> MyTripStatus.Expired to R.string.trips_label_not_started
             booking.status == "price_proposed" -> MyTripStatus.Pending to R.string.trips_label_new_price
             booking.status == "pending" -> MyTripStatus.Pending to R.string.trips_label_waiting_driver
             else -> MyTripStatus.Confirmed to R.string.trips_confirmed_label
@@ -127,6 +129,8 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
             trip?.status == "completed" || offer.status == "completed" -> MyTripStatus.Completed to R.string.trips_completed_label
             waiting > 0 && !passed(offer.departureTime, now) -> MyTripStatus.Pending to R.string.trips_label_needs_answer
             priceAsked > 0 && !passed(offer.departureTime, now) -> MyTripStatus.Pending to R.string.trips_label_waiting_passenger
+            confirmed.isNotEmpty() && trip == null && passed(offer.departureTime, now.minus(java.time.Duration.ofHours(2))) ->
+                MyTripStatus.Expired to R.string.trips_label_not_started
             confirmed.isNotEmpty() -> MyTripStatus.Confirmed to R.string.trips_label_passengers_confirmed
             passed(offer.departureTime, now) -> MyTripStatus.Expired to R.string.trips_label_expired
             else -> MyTripStatus.Posted to R.string.trips_label_offer_posted

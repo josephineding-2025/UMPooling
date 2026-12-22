@@ -877,4 +877,7 @@
     <string name="ticket_progress_picked_up">You are picked up. Have a safe ride.</string>
     <string name="inbox_passenger_confirmed_end">Passenger confirmed the end</string>
     <string name="inbox_passenger_confirmed_end_body">%1$s confirmed the trip ended. End the trip to finish it.</string>
+    <string name="chat_title_loading">Messages</string>
+    <string name="pickup_too_early">Pickup steps open from %1$s (2 hours before departure).</string>
+    <string name="trips_label_not_started">Not started</string>
 </resources>
