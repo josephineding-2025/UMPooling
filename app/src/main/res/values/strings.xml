@@ -391,7 +391,7 @@
     <!-- Offer a Ride Form -->
     <string name="available_seats_label">Available seats</string>
     <string name="suggested_contribution_label">Suggested contribution</string>
-    <string name="confirm_and_post_offer">Confirm &amp; Post Offer  →</string>
+    <string name="confirm_and_post_offer">Confirm &amp; Post Offer</string>
     <string name="publishing_offer">Publishing Offer…</string>
 
     <string name="profile_name_unset">Add your name</string>
@@ -864,4 +864,12 @@
     <string name="ticket_price_proposed">The driver proposed %1$s per seat for your pickup point. Accept it to confirm your seat, or decline to cancel this booking.</string>
     <string name="booking_cancel_title">Cancel this booking?</string>
     <string name="booking_cancel_body">Your seat will be given up. You can book again while the ride is still open.</string>
+    <string name="voice_error_permission">UMPooling needs microphone access. Allow it in Settings, or type your request.</string>
+    <string name="voice_error_network">Speech recognition needs an internet connection. Check your connection, or type your request.</string>
+    <string name="voice_error_busy">The microphone is busy. Wait a moment and try again.</string>
+    <string name="voice_error_audio">Could not record from the microphone. Check that no other app is using it.</string>
+    <string name="voice_error_language">Speech recognition is not available for your phone language. Try English, or type your request.</string>
+    <string name="schedule_now">Now</string>
+    <string name="schedule_leave_now">Leave now</string>
+    <string name="offer_leave_now">Leave now (departs in %1$d min)</string>
 </resources>

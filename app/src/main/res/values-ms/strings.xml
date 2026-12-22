@@ -336,7 +336,7 @@
     <!-- Offer a Ride Form -->
     <string name="available_seats_label">Tempat duduk tersedia</string>
     <string name="suggested_contribution_label">Sumbangan dicadangkan</string>
-    <string name="confirm_and_post_offer">Sahkan &amp; Hantar Tawaran  →</string>
+    <string name="confirm_and_post_offer">Sahkan &amp; Hantar Tawaran</string>
     <string name="publishing_offer">Menerbitkan Tawaran…</string>
 
     <string name="profile_name_unset">Tambah nama anda</string>
@@ -853,4 +853,12 @@
     <string name="ticket_price_proposed">Pemandu mencadangkan %1$s setiap tempat untuk tempat ambil anda. Terima untuk mengesahkan tempat anda, atau tolak untuk membatalkan tempahan ini.</string>
     <string name="booking_cancel_title">Batalkan tempahan ini?</string>
     <string name="booking_cancel_body">Tempat duduk anda akan dilepaskan. Anda boleh menempah semula selagi tumpangan masih dibuka.</string>
+    <string name="voice_error_permission">UMPooling perlukan akses mikrofon. Benarkannya dalam Tetapan, atau taip permintaan anda.</string>
+    <string name="voice_error_network">Pengecaman pertuturan memerlukan sambungan internet. Semak sambungan anda, atau taip permintaan anda.</string>
+    <string name="voice_error_busy">Mikrofon sedang digunakan. Tunggu sebentar dan cuba lagi.</string>
+    <string name="voice_error_audio">Tidak dapat merakam daripada mikrofon. Pastikan tiada aplikasi lain menggunakannya.</string>
+    <string name="voice_error_language">Pengecaman pertuturan tidak tersedia untuk bahasa telefon anda. Cuba bahasa Inggeris, atau taip permintaan anda.</string>
+    <string name="schedule_now">Sekarang</string>
+    <string name="schedule_leave_now">Bertolak sekarang</string>
+    <string name="offer_leave_now">Bertolak sekarang (dalam %1$d minit)</string>
 </resources>

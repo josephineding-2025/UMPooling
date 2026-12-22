@@ -25,15 +25,15 @@ private fun location(values: List<Any>, index: Int) = RideLocation(
 
 internal val OfferRideDraftSaver = listSaver<OfferRideDraft, Any>(
     save = { locationValues(it.origin) + locationValues(it.destination) +
-        listOf(it.departureDate.toEpochDay(), it.departureTime.toNanoOfDay(), it.seats, it.contributionSen) },
+        listOf(it.departureDate.toEpochDay(), it.departureTime.toNanoOfDay(), it.seats, it.contributionSen, it.leaveNow) },
     restore = { OfferRideDraft(location(it, 0), location(it, 3), LocalDate.ofEpochDay(it[6] as Long),
-        LocalTime.ofNanoOfDay(it[7] as Long), it[8] as Int, it[9] as Int) },
+        LocalTime.ofNanoOfDay(it[7] as Long), it[8] as Int, it[9] as Int, it.getOrNull(10) as? Boolean ?: false) },
 )
 internal val FindRideCriteriaSaver = listSaver<FindRideCriteria, Any>(
     save = { locationValues(it.origin) + locationValues(it.destination) +
-        listOf(it.departureDate.toEpochDay(), it.departureTime.toNanoOfDay(), it.seats) },
+        listOf(it.departureDate.toEpochDay(), it.departureTime.toNanoOfDay(), it.seats, it.leaveNow) },
     restore = { FindRideCriteria(location(it, 0), location(it, 3), LocalDate.ofEpochDay(it[6] as Long),
-        LocalTime.ofNanoOfDay(it[7] as Long), it[8] as Int) },
+        LocalTime.ofNanoOfDay(it[7] as Long), it[8] as Int, it.getOrNull(9) as? Boolean ?: false) },
 )
 
 internal fun LocalDate.rideLabel(multiline: Boolean = false, locale: Locale = Locale.getDefault()): String =

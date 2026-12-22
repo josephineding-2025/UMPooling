@@ -138,14 +138,15 @@ fun OfferRideScreen(
                     isPosting = true
                     submissionState = RideSubmissionState.Loading
                     coroutineScope.launch {
+                        val leaving = draft.postedDeparture()
                         val isoTimestamp = String.format(
                             Locale.US,
                             "%04d-%02d-%02dT%02d:%02d:00+08:00",
-                            draft.departureDate.year,
-                            draft.departureDate.monthValue,
-                            draft.departureDate.dayOfMonth,
-                            draft.departureTime.hour,
-                            draft.departureTime.minute
+                            leaving.year,
+                            leaving.monthValue,
+                            leaving.dayOfMonth,
+                            leaving.hour,
+                            leaving.minute
                         )
                         val offer = NewTripOffer(
                             driverId = user.id,
@@ -331,16 +332,28 @@ fun OfferRideScreen(
                             draft.departureDate.dayOfMonth
                         ).show()
                     }
-                    OfferChoice(stringResource(R.string.live_departure), draft.departureTime.rideLabel(), Modifier.weight(1f), false, enabled) {
+                    OfferChoice(stringResource(R.string.live_departure),
+                        if (draft.leaveNow) stringResource(R.string.schedule_now) else draft.departureTime.rideLabel(),
+                        Modifier.weight(1f), false, enabled) {
                         TimePickerDialog(
                             context,
-                            { _, h, m -> draft = draft.copy(departureTime = LocalTime.of(h, m)) },
+                            { _, h, m -> draft = draft.copy(departureTime = LocalTime.of(h, m), leaveNow = false) },
                             draft.departureTime.hour,
                             draft.departureTime.minute,
                             false
                         ).show()
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+                // "Leave now": the ride departs in a few minutes, so nearby passengers can still book it.
+                androidx.compose.material3.FilterChip(
+                    selected = draft.leaveNow, enabled = enabled,
+                    onClick = {
+                        draft = if (draft.leaveNow) draft.copy(leaveNow = false)
+                        else draft.copy(leaveNow = true, departureDate = LocalDate.now(CAMPUS_ZONE))
+                    },
+                    label = { Text(stringResource(R.string.offer_leave_now, OfferRideDraft.LEAVE_NOW_MINUTES.toInt())) },
+                )
                 Spacer(Modifier.height(13.dp))
                 Row(
                     Modifier.fillMaxWidth().offerSurface().heightIn(min = 85.dp).padding(horizontal = 20.dp, vertical = 18.dp),

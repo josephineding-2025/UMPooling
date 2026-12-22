@@ -135,4 +135,27 @@ class RolesAndProfileScreensTest {
         assertEquals(emptyList<String>() to "Just text", splitRatingComment("Just text"))
         assertEquals(emptyList<String>() to "", splitRatingComment(null))
     }
+
+    // ---- B-29: parser names to campus places ----
+
+    @Test fun parserNamesResolveToCampusPlaces() {
+        val r = com.fopgang.umpooling.data.CampusLocationProvider::resolve
+        assertEquals("kk12", r("KK12")?.id)
+        assertEquals("kk2", r("Kolej Kediaman 2")?.id)
+        assertEquals("fsktm", r("FSKTM")?.id)
+        assertEquals("fsktm", r("Computer Science")?.id)
+        assertEquals("engineering", r("Faculty of Engineering")?.id)
+        assertEquals("main_library", r("Main Library")?.id)
+        assertEquals("tiara_damansara", r("Tiara Damansara")?.id)
+        assertEquals("lrt_universiti", r("KL Gateway")?.id)
+        assertNull(r(""))
+        assertNull(r(null))
+        assertNull(r("Kuala Lumpur International Airport"))
+    }
+
+    @Test fun speechErrorsGetSpecificMessages() {
+        assertEquals(R.string.voice_error_permission, com.fopgang.umpooling.ai.speechErrorMessage(android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS))
+        assertEquals(R.string.voice_error_network, com.fopgang.umpooling.ai.speechErrorMessage(android.speech.SpeechRecognizer.ERROR_NETWORK))
+        assertEquals(R.string.voice_no_speech, com.fopgang.umpooling.ai.speechErrorMessage(android.speech.SpeechRecognizer.ERROR_NO_MATCH))
+    }
 }

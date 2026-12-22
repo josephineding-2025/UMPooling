@@ -111,6 +111,7 @@ async function handleRequest(req: Request): Promise<Response> {
         }
         return result.data as NonNullable<T>;
     };
+    let stage = "reading recipients and delivery records from the database";
     try {
         if (event.table === "bookings") {
             const offer = must(
@@ -258,12 +259,14 @@ async function handleRequest(req: Request): Promise<Response> {
         if (!ready.length) {
             return new Response("No eligible devices", { status: 200 });
         }
+        stage = "firebase sign-in (check FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY)";
         const client = new JWT({
             email: Deno.env.get("FIREBASE_CLIENT_EMAIL"),
             key: Deno.env.get("FIREBASE_PRIVATE_KEY")?.replace(/\\n/g, "\n"),
             scopes: ["https://www.googleapis.com/auth/firebase.messaging"],
         });
         const auth = await client.authorize();
+        stage = "sending to FCM (check FIREBASE_PROJECT_ID matches the app's google-services.json)";
         let sent = 0, failed = 0;
         for (const notice of ready) {
             const claimed = must(
@@ -306,6 +309,8 @@ async function handleRequest(req: Request): Promise<Response> {
                 ok = response.ok;
                 if (!ok) {
                     const result = await response.json().catch(() => null);
+                    // Status and Google's error code only: never the token or message content.
+                    console.error(`FCM rejected a message: HTTP ${response.status} ${result?.error?.status ?? ""}`);
                     // A generic 404 can mean a wrong project, not a stale token.
                     if (isUnregistered(result)) {
                         must(
@@ -332,10 +337,11 @@ async function handleRequest(req: Request): Promise<Response> {
             } else failed++;
         }
         return Response.json({ sent, failed }, { status: failed ? 503 : 200 });
-    } catch {
-        // Never log tokens, webhook secrets, message contents or source error bodies.
+    } catch (error) {
+        // Never log tokens, webhook secrets, message contents or source error bodies:
+        // only the step that failed and the error's type.
         console.error(
-            "Push delivery failed; inspect service configuration and delivery status.",
+            `Push delivery failed at: ${stage}. Error type: ${(error as Error)?.name ?? "unknown"}`,
         );
         return new Response("Delivery failed", { status: 503 });
     }

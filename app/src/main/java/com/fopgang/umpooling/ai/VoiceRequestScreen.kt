@@ -71,6 +71,7 @@ import com.fopgang.umpooling.R
 import com.fopgang.umpooling.booking.CAMPUS_ZONE
 import com.fopgang.umpooling.booking.FindRideCriteria
 import com.fopgang.umpooling.booking.RideLocation
+import com.fopgang.umpooling.data.CampusLocationProvider
 import com.fopgang.umpooling.ui.components.FigmaIcon
 import com.fopgang.umpooling.ui.theme.UMPoolingTheme
 import kotlinx.coroutines.launch
@@ -109,12 +110,17 @@ fun VoiceRequestScreen(
                     ?: parserRepository.fallbackHeuristicParse(text)
                 val date = parsed.departureDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
                 val time = parsed.departureTime?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+                // Turn parser names ("KK12", "FSKTM") into campus places so the form shows them.
+                fun place(name: String?) = CampusLocationProvider.resolve(name)
+                    ?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(name.orEmpty())
                 val criteria = FindRideCriteria(
-                    origin = RideLocation(parsed.origin.orEmpty()),
-                    destination = RideLocation(parsed.destination.orEmpty()),
+                    origin = place(parsed.origin),
+                    destination = place(parsed.destination),
                     departureDate = date ?: LocalDate.now(CAMPUS_ZONE),
                     departureTime = time ?: LocalTime.now(CAMPUS_ZONE),
                     seats = parsed.seats.coerceIn(1, 4),
+                    // No time said and no later day: leave now, with the earliest suitable ride.
+                    leaveNow = time == null && (date == null || date == LocalDate.now(CAMPUS_ZONE)),
                 )
                 if (onConfirmCriteria == null) onManual(text)
                 else onConfirmCriteria(criteria, text, date != null, time != null)
@@ -136,12 +142,14 @@ fun VoiceRequestScreen(
         awaitingSpeech = false
     }
 
-    fun finishSpeech(text: String?) {
+    fun finishSpeech(text: String?, @androidx.annotation.StringRes reason: Int = R.string.voice_no_speech) {
         endRecognition()
-        if (text.isNullOrBlank()) error = R.string.voice_no_speech
+        // Words already heard while holding count even if the final result comes back empty.
+        val heard = text?.takeIf { it.isNotBlank() } ?: request.takeIf { it.isNotBlank() }
+        if (heard == null) error = reason
         else {
-            request = text
-            submit(text)
+            request = heard
+            submit(heard)
         }
     }
 
@@ -183,7 +191,8 @@ fun VoiceRequestScreen(
                 }
 
                 override fun onError(errorCode: Int) {
-                    if (recognizer === session) finishSpeech(null)
+                    android.util.Log.w("VoiceRequest", "Speech recognizer error $errorCode")
+                    if (recognizer === session) finishSpeech(null, speechErrorMessage(errorCode))
                 }
             })
             holding = true
@@ -285,7 +294,8 @@ fun VoiceRequestScreen(
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             val requestLabel = stringResource(R.string.voice_request)
                             BasicTextField(
-                                request, { request = it },
+                                // B-29: Enter sends the request instead of adding a new line.
+                                request, { value -> if ('\n' in value) submit(value.replace('\n', ' ').trim()) else request = value },
                                 Modifier.weight(1f)
                                     .semantics { contentDescription = requestLabel },
                                 textStyle = TextStyle(fontFamily = FontFamily.SansSerif,
@@ -294,7 +304,9 @@ fun VoiceRequestScreen(
                                 cursorBrush = androidx.compose.ui.graphics.SolidColor(foreground),
                                 maxLines = 3,
                                 minLines = 2,
-                                readOnly = holding || awaitingSpeech || isParsing
+                                readOnly = holding || awaitingSpeech || isParsing,
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+                                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { submit(request) }),
                             )
                             Surface(shape = CircleShape,
                                 color = if (dark) colors.primary else Color(0xFFCAC5C1).copy(alpha = .92f)) {
@@ -498,3 +510,14 @@ private fun VoiceSparkles(modifier: Modifier) {
     uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun VoicePreview() { UMPoolingTheme { VoiceRequestScreen({}, {}) } }
+
+/** B-28: what went wrong with speech recognition, in words the user can act on. */
+@androidx.annotation.StringRes
+internal fun speechErrorMessage(errorCode: Int): Int = when (errorCode) {
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.voice_error_permission
+    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> R.string.voice_error_network
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> R.string.voice_error_busy
+    SpeechRecognizer.ERROR_AUDIO -> R.string.voice_error_audio
+    12, 13 -> R.string.voice_error_language // ERROR_LANGUAGE_NOT_SUPPORTED / ERROR_LANGUAGE_UNAVAILABLE (API 31)
+    else -> R.string.voice_no_speech // no match or speech timeout: nothing was heard
+}

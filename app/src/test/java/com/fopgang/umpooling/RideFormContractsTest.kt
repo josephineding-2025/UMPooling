@@ -93,4 +93,14 @@ class RideFormContractsTest {
         assertTrue(RideFormScreenState(RideSubmissionState.Loading).isLoading)
         assertFalse(RideFormScreenState(RideSubmissionState.Error("Retry")).isLoading)
     }
+
+    @Test fun leaveNowIsNeverInThePast() {
+        // A "now" offer or search is valid even when its stored date and time have passed.
+        val past = valid.copy(departureDate = java.time.LocalDate.of(2020, 1, 1))
+        assertTrue(past.validate(clock = clock).contains(RideFormIssue.DEPARTURE_IN_PAST))
+        assertFalse(past.copy(leaveNow = true).validate(clock = clock).contains(RideFormIssue.DEPARTURE_IN_PAST))
+        val now = java.time.ZonedDateTime.now(clock)
+        assertEquals(now.plusMinutes(OfferRideDraft.LEAVE_NOW_MINUTES).withSecond(0).withNano(0),
+            valid.copy(leaveNow = true).postedDeparture(now))
+    }
 }

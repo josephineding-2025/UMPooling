@@ -9,8 +9,9 @@ import org.junit.Test
 class CampusLocationProviderTest {
 
     @Test
-    fun containsAll80Locations() {
-        assertEquals(80, CampusLocationProvider.allLocations.size)
+    fun containsAll91Locations() {
+        // 80 campus and nearby places plus 11 off-campus hubs (transit and malls).
+        assertEquals(91, CampusLocationProvider.allLocations.size)
     }
 
     @Test

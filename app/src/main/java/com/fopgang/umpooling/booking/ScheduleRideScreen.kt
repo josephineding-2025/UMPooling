@@ -115,14 +115,15 @@ fun ScheduleRideScreen(
                     isPosting = true
                     submissionState = RideSubmissionState.Loading
                     coroutineScope.launch {
+                        val leaving = if (criteria.leaveNow) java.time.ZonedDateTime.now(CAMPUS_ZONE) else criteria.departure()
                         val isoTimestamp = String.format(
                             Locale.US,
                             "%04d-%02d-%02dT%02d:%02d:00+08:00",
-                            criteria.departureDate.year,
-                            criteria.departureDate.monthValue,
-                            criteria.departureDate.dayOfMonth,
-                            criteria.departureTime.hour,
-                            criteria.departureTime.minute
+                            leaving.year,
+                            leaving.monthValue,
+                            leaving.dayOfMonth,
+                            leaving.hour,
+                            leaving.minute
                         )
                         val request = NewRideRequest(
                             userId = user.id,
@@ -268,16 +269,27 @@ fun ScheduleRideScreen(
                         criteria.departureDate.dayOfMonth
                     ).show()
                 }
-                FormChoice(stringResource(R.string.live_departure), criteria.departureTime.rideLabel(), Icons.Default.DateRange, Modifier.weight(1f), enabled) {
+                FormChoice(stringResource(R.string.live_departure),
+                    if (criteria.leaveNow) stringResource(R.string.schedule_now) else criteria.departureTime.rideLabel(),
+                    Icons.Default.DateRange, Modifier.weight(1f), enabled) {
                     TimePickerDialog(
                         context,
-                        { _, h, m -> criteria = criteria.copy(departureTime = LocalTime.of(h, m)) },
+                        { _, h, m -> criteria = criteria.copy(departureTime = LocalTime.of(h, m), leaveNow = false) },
                         criteria.departureTime.hour,
                         criteria.departureTime.minute,
                         false
                     ).show()
                 }
             }
+            // "Now" leaves as soon as possible today instead of at a set time.
+            androidx.compose.material3.FilterChip(
+                selected = criteria.leaveNow, enabled = enabled,
+                onClick = {
+                    criteria = if (criteria.leaveNow) criteria.copy(leaveNow = false)
+                    else criteria.copy(leaveNow = true, departureDate = LocalDate.now(CAMPUS_ZONE))
+                },
+                label = { Text(stringResource(R.string.schedule_leave_now)) },
+            )
             val fewerSeatsLabel = stringResource(R.string.fewer_seats)
             val moreSeatsLabel = stringResource(R.string.more_seats)
             Glass {

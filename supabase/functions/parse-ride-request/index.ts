@@ -44,6 +44,18 @@ const UM_LOCATIONS: LocationEntry[] = [
   { canonicalName: "Pantai Hillpark", type: "off_campus_zone", aliases: ["pantai hillpark", "hillpark", "phase 1", "phase 2", "phase 5"] },
   { canonicalName: "Bangsar South", type: "off_campus_zone", aliases: ["bangsar south", "the vertical", "the sphere"] },
 
+  // Off-campus hubs (transit and malls)
+  { canonicalName: "KL Sentral", type: "transit", aliases: ["kl sentral", "kl central", "sentral", "stesen sentral"] },
+  { canonicalName: "Mid Valley Megamall", type: "off_campus_zone", aliases: ["mid valley", "midvalley", "megamall"] },
+  { canonicalName: "Bangsar LRT Station", type: "transit", aliases: ["bangsar lrt", "lrt bangsar", "bangsar"] },
+  { canonicalName: "Bangsar Village", type: "off_campus_zone", aliases: ["bangsar village"] },
+  { canonicalName: "Suria KLCC", type: "off_campus_zone", aliases: ["klcc", "suria klcc", "twin towers"] },
+  { canonicalName: "Pavilion Kuala Lumpur", type: "off_campus_zone", aliases: ["pavilion", "pavilion kl"] },
+  { canonicalName: "Pasar Seni", type: "transit", aliases: ["pasar seni"] },
+  { canonicalName: "Sunway Pyramid", type: "off_campus_zone", aliases: ["sunway pyramid", "sunway"] },
+  { canonicalName: "1 Utama", type: "off_campus_zone", aliases: ["1 utama", "one utama", "1u"] },
+  { canonicalName: "TBS", type: "transit", aliases: ["tbs", "terminal bersepadu selatan"] },
+
   // Residential Colleges (KK1 - KK13)
   { canonicalName: "KK1", type: "residential_college", aliases: ["kk1", "kolej kediaman 1", "kolej pertama", "astaka"] },
   { canonicalName: "KK2", type: "residential_college", aliases: ["kk2", "kolej kediaman 2", "tuanku bahiyah"] },
@@ -177,37 +189,42 @@ function heuristicExtract(query: string, referenceDateStr: string): ParseResult 
   const refDate = new Date(referenceDateStr);
   const safeRefDate = isNaN(refDate.getTime()) ? new Date() : refDate;
 
-  // Resolve seats
-  const seatMatch = lower.match(/(\d+)\s*(?:seat|pax|orang|people|kerusi)/);
+  // Resolve seats: "2 seats", "3 pax", "2 orang", or "for 2" / "untuk 2" (not "for 2pm").
+  const seatMatch = lower.match(/\b(\d)\s*(?:seats?|pax|orang|people|persons?|kerusi)\b/) ??
+    lower.match(/\b(?:for|untuk)\s+(\d)\b(?!\s*(?:am|pm|:|\.\d))/);
   if (seatMatch) {
     seats = Math.max(1, Math.min(6, parseInt(seatMatch[1], 10)));
   }
 
-  // Resolve date
-  if (lower.includes("tomorrow") || lower.includes("esok")) {
-    const tmr = new Date(safeRefDate);
-    tmr.setDate(tmr.getDate() + 1);
-    departureDate = tmr.toISOString().split("T")[0];
-  } else if (lower.includes("today") || lower.includes("hari ini")) {
-    departureDate = safeRefDate.toISOString().split("T")[0];
+  // Resolve date in campus time (UTC+8), so a late-night request is not a day off.
+  const campusDay = (offsetDays: number) => {
+    const d = new Date(safeRefDate.getTime() + 8 * 3600 * 1000);
+    d.setUTCDate(d.getUTCDate() + offsetDays);
+    return d.toISOString().split("T")[0];
+  };
+  if (/\b(?:day after tomorrow|lusa)\b/.test(lower)) {
+    departureDate = campusDay(2);
+  } else if (/\b(?:tomorrow|tmr|esok)\b/.test(lower)) {
+    departureDate = campusDay(1);
   } else {
-    departureDate = safeRefDate.toISOString().split("T")[0];
+    departureDate = campusDay(0);
   }
 
-  // Resolve time
-  const timeMatch = lower.match(/(?:at|by|pukul|jam|kul)?\s*(\d{1,2})(?::|\.)?(\d{2})?\s*(am|pm|pagi|petang|malam)?/);
-  if (timeMatch && (timeMatch[1] || timeMatch[3])) {
-    let hour = parseInt(timeMatch[1], 10);
-    const minute = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
-    const meridian = timeMatch[3];
-
-    if (meridian === "pm" || meridian === "petang" || meridian === "malam") {
+  // Resolve time. A number counts only with am/pm (or pagi/petang/malam) or with minutes
+  // ("8am", "8:30 pm", "17:30"), so the "12" in "KK12" or "for 2" is never read as a time.
+  for (const m of lower.matchAll(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(a\.m\.|p\.m\.|am|pm|pagi|petang|malam)?(?![a-z])/g)) {
+    const meridian = m[3];
+    if (!meridian && !m[2]) continue;
+    let hour = parseInt(m[1], 10);
+    const minute = m[2] ? parseInt(m[2], 10) : 0;
+    if (meridian && (meridian.startsWith("p") || meridian === "malam")) {
       if (hour < 12) hour += 12;
-    } else if (meridian === "am" || meridian === "pagi") {
+    } else if (meridian && (meridian.startsWith("a") || meridian === "pagi")) {
       if (hour === 12) hour = 0;
     }
     if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
       departureTime = `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
+      break;
     }
   }
 
@@ -281,6 +298,7 @@ Known Campus & Enclave Locations:
 - Faculties: FSKTM (Computer Science/FCSIT), Faculty of Engineering (Kejuruteraan), Faculty of Science (Sains), Faculty of Medicine (Perubatan), Faculty of Law, Faculty of Business and Economics (FBEc), Faculty of Arts and Social Sciences (FASS), Faculty of Languages (FLL), Faculty of Built Environment (FBE), Faculty of Education, Faculty of Pharmacy, Faculty of Dentistry.
 - Landmarks: Main Library (Perpustakaan Utama), DTC (Dewan Tunku Canselor), Examination Building (Bangunan Peperiksaan), Pusat Sukan / UM Arena, UMMC (PPUM), Masjid Ar-Rahman.
 - Transit: LRT KL Gateway-Universiti, LRT Kerinchi, MRT Phileo Damansara, KL Gate, PJ Gate, Damansara Gate.
+- Off-campus hubs: KL Sentral, Mid Valley Megamall, Bangsar LRT Station, Bangsar Village, Suria KLCC, Pavilion Kuala Lumpur, Pasar Seni, Sunway Pyramid, 1 Utama, TBS.
 
 RULES:
 1. "origin": starting pickup point using exact canonical name above. null if not explicitly mentioned.

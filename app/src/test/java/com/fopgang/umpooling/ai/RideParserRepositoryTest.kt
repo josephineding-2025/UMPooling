@@ -37,8 +37,9 @@ class RideParserRepositoryTest {
             query = "Need ride from Tiara to FSKTM for 2 pax"
         )
 
-        assertEquals("Tiara Damansara", state.origin)
-        assertEquals("FSKTM", state.destination)
+        // Places come back as the app's campus place names.
+        assertEquals("Tiara Damansara Condominium", state.origin)
+        assertEquals("Faculty of Computer Science and Information Technology", state.destination)
         assertEquals(2, state.seats)
         assertFalse(state.isOriginMissing)
         assertFalse(state.isDestinationMissing)
@@ -52,7 +53,7 @@ class RideParserRepositoryTest {
             query = "Going from Pacific Star at 8am"
         )
 
-        assertEquals("Pacific Star", state.origin)
+        assertEquals("Pacific Star Business Hub & Residences", state.origin)
         assertNull(state.destination)
         assertFalse(state.isOriginMissing)
         assertTrue(state.isDestinationMissing)

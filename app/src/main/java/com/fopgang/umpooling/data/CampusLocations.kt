@@ -99,10 +99,52 @@ object CampusLocationProvider {
         CampusLocation("bangsar_south_central", "Bangsar South Central (The Sphere & Nexus)", "Off-Campus Student Residential Zones (Survey Aligned)", 3.1106, 101.6663, "Bangsar South Central (The Sphere & Nexus)", 3.1106, 101.6663),
         CampusLocation("pantai_panorama", "Pantai Panorama Condominium", "Off-Campus Student Residential Zones (Survey Aligned)", 3.1085, 101.664, "Pantai Panorama Condominium", 3.1085, 101.664),
         CampusLocation("seksyen_17_central", "Seksyen 17 Commercial & Housing (Seventeen Mall)", "Off-Campus Student Residential Zones (Survey Aligned)", 3.1265, 101.6345, "Seksyen 17 Commercial & Housing (Seventeen Mall)", 3.1265, 101.6345),
+        CampusLocation("kl_sentral", "KL Sentral", "Off-Campus Hubs (Transit & Malls)", 3.134, 101.6865, "KL Sentral", 3.134, 101.6865),
+        CampusLocation("mid_valley", "Mid Valley Megamall", "Off-Campus Hubs (Transit & Malls)", 3.118, 101.677, "Mid Valley Megamall", 3.118, 101.677),
+        CampusLocation("bangsar_lrt", "Bangsar LRT Station (KJ16)", "Off-Campus Hubs (Transit & Malls)", 3.1276, 101.6789, "Bangsar LRT Station (KJ16)", 3.1276, 101.6789),
+        CampusLocation("bangsar_village", "Bangsar Village", "Off-Campus Hubs (Transit & Malls)", 3.1308, 101.6712, "Bangsar Village", 3.1308, 101.6712),
+        CampusLocation("bangsar_south", "Bangsar South (Nexus / The Sphere)", "Off-Campus Hubs (Transit & Malls)", 3.1105, 101.6655, "Bangsar South (Nexus / The Sphere)", 3.1105, 101.6655),
+        CampusLocation("klcc", "Suria KLCC (Petronas Twin Towers)", "Off-Campus Hubs (Transit & Malls)", 3.1579, 101.7123, "Suria KLCC (Petronas Twin Towers)", 3.1579, 101.7123),
+        CampusLocation("pavilion_kl", "Pavilion Kuala Lumpur", "Off-Campus Hubs (Transit & Malls)", 3.149, 101.7134, "Pavilion Kuala Lumpur", 3.149, 101.7134),
+        CampusLocation("pasar_seni", "Pasar Seni LRT & MRT Station", "Off-Campus Hubs (Transit & Malls)", 3.1424, 101.6956, "Pasar Seni LRT & MRT Station", 3.1424, 101.6956),
+        CampusLocation("sunway_pyramid", "Sunway Pyramid", "Off-Campus Hubs (Transit & Malls)", 3.0729, 101.6071, "Sunway Pyramid", 3.0729, 101.6071),
+        CampusLocation("one_utama", "1 Utama Shopping Centre", "Off-Campus Hubs (Transit & Malls)", 3.15, 101.6155, "1 Utama Shopping Centre", 3.15, 101.6155),
+        CampusLocation("tbs", "Terminal Bersepadu Selatan (TBS)", "Off-Campus Hubs (Transit & Malls)", 3.0779, 101.7111, "Terminal Bersepadu Selatan (TBS)", 3.0779, 101.7111),
         CampusLocation("other_kl_selangor", "Other KL / Selangor Area (Commuter Transit Gateway)", "Off-Campus Student Residential Zones (Survey Aligned)", null, null, "Other KL / Selangor Area (Commuter Transit Gateway)", null, null),
     )
 
     fun findById(id: String): CampusLocation? = allLocations.firstOrNull { it.id == id }
+
+    /** Short or Malay names the ride parser and people use, mapped to a place id. */
+    private val aliases = mapOf(
+        "fcsit" to "fsktm", "computer science" to "fsktm", "sains komputer" to "fsktm",
+        "kejuruteraan" to "engineering", "sains" to "science", "perubatan" to "medicine",
+        "pergigian" to "dentistry", "farmasi" to "pharmacy", "undang-undang" to "law",
+        "library" to "main_library", "perpustakaan" to "main_library", "perpustakaan utama" to "main_library",
+        "examination building" to "exam_building", "bangunan peperiksaan" to "exam_building",
+        "pusat sukan" to "um_sports_complex", "ppum" to "ummc", "lrt universiti" to "lrt_universiti",
+        "kl gateway" to "lrt_universiti", "lrt kerinchi" to "lrt_kerinchi", "mrt phileo damansara" to "mrt_phileo",
+        "masjid" to "masjid_ar_rahman", "kps" to "kps", "dtc" to "dtc",
+        "sentral" to "kl_sentral", "kl sentral" to "kl_sentral", "mid valley" to "mid_valley", "megamall" to "mid_valley",
+        "bangsar" to "bangsar_lrt", "bangsar lrt" to "bangsar_lrt", "klcc" to "klcc", "twin towers" to "klcc",
+        "pavilion" to "pavilion_kl", "sunway" to "sunway_pyramid", "one utama" to "one_utama", "1 utama" to "one_utama",
+        "tbs" to "tbs", "pasar seni" to "pasar_seni",
+    )
+
+    /**
+     * The place a free-text name refers to, e.g. "KK12", "FSKTM", "Main Library" or
+     * "Tiara Damansara" from the AI parser, or null when nothing matches confidently.
+     */
+    fun resolve(text: String?): CampusLocation? {
+        val q = text?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        val asId = q.replace(Regex("[\\s-]+"), "_")
+        Regex("""^(?:kk|kolej kediaman)\s*(\d{1,2})$""").find(q)?.let { return findById("kk" + it.groupValues[1]) }
+        return allLocations.firstOrNull { it.id == asId }
+            ?: allLocations.firstOrNull { it.name.lowercase() == q }
+            ?: aliases[q]?.let(::findById)
+            ?: allLocations.firstOrNull { it.name.lowercase().contains(q) }
+            ?: allLocations.firstOrNull { q.contains(it.name.substringBefore("(").trim().lowercase()) }
+    }
 
     fun search(query: String): List<CampusLocation> {
         val q = query.trim().lowercase()

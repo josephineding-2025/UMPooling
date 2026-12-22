@@ -24,8 +24,16 @@ data class OfferRideDraft(
     val departureTime: LocalTime = LocalTime.of(8, 15),
     val seats: Int = 3,
     val contributionSen: Int = 400,
+    /** "Leave now": the offer departs a few minutes from now instead of at a set time. */
+    val leaveNow: Boolean = false,
 ) {
     fun departure(): ZonedDateTime = departureDate.atTime(departureTime).atZone(CAMPUS_ZONE)
+
+    /** When the offer departs: a set time, or [LEAVE_NOW_MINUTES] from now so passengers can still book. */
+    fun postedDeparture(now: ZonedDateTime = ZonedDateTime.now(CAMPUS_ZONE)): ZonedDateTime =
+        if (leaveNow) now.plusMinutes(LEAVE_NOW_MINUTES).withSecond(0).withNano(0) else departure()
+
+    companion object { const val LEAVE_NOW_MINUTES = 10L }
 }
 
 data class FindRideCriteria(
@@ -34,6 +42,8 @@ data class FindRideCriteria(
     val departureDate: LocalDate = LocalDate.now(CAMPUS_ZONE).plusDays(1),
     val departureTime: LocalTime = LocalTime.of(8, 15),
     val seats: Int = 2,
+    /** "Leave now": no specific time; the earliest suitable ride is wanted. */
+    val leaveNow: Boolean = false,
 ) {
     fun departure(): ZonedDateTime = departureDate.atTime(departureTime).atZone(CAMPUS_ZONE)
 }
@@ -72,8 +82,10 @@ private fun validateRide(origin: RideLocation, destination: RideLocation, depart
 }
 
 fun OfferRideDraft.validate(policy: RideFormPolicy = RideFormPolicy(), clock: Clock = Clock.system(CAMPUS_ZONE)): List<RideFormIssue> =
-    validateRide(origin, destination, departure(), seats, policy, clock) +
+    validateRide(origin, destination, postedDeparture(ZonedDateTime.now(clock)), seats, policy, clock) +
         if (contributionSen !in 0..policy.maxContributionSen) listOf(RideFormIssue.INVALID_CONTRIBUTION) else emptyList()
 
 fun FindRideCriteria.validate(policy: RideFormPolicy = RideFormPolicy(), clock: Clock = Clock.system(CAMPUS_ZONE)): List<RideFormIssue> =
-    validateRide(origin, destination, departure(), seats, policy.copy(maxSeats = minOf(4, policy.maxSeats)), clock)
+    // "Now" is never in the past.
+    validateRide(origin, destination, if (leaveNow) ZonedDateTime.now(clock).plusMinutes(1) else departure(),
+        seats, policy.copy(maxSeats = minOf(4, policy.maxSeats)), clock)

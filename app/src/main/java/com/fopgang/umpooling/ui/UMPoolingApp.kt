@@ -499,7 +499,8 @@ private fun UMPoolingContent(
                                 criteria = newCriteria
                                 voiceHasDate = hasDate
                                 voiceHasTime = hasTime
-                                navigate("voice_offers")
+                                // B-29: a parsed request opens Schedule a Ride with its fields filled in.
+                                navigate("search_rides")
                             }
                         )
                     }
@@ -660,6 +661,6 @@ private fun FindRideCriteria.toFeedCriteria(): com.fopgang.umpooling.ui.matching
     return com.fopgang.umpooling.ui.matching.FeedFilterCriteria(
         referenceOrigin = locate(origin.name),
         destinationLocation = locate(destination.name),
-        preferredTime = departureDate.takeIf { it.isAfter(today) }?.atTime(departureTime)?.atZone(CAMPUS_ZONE)?.toInstant(),
+        preferredTime = departureDate.takeIf { !leaveNow && it.isAfter(today) }?.atTime(departureTime)?.atZone(CAMPUS_ZONE)?.toInstant(),
     )
 }

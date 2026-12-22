@@ -18,9 +18,62 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
-| B-28 | FR2.4 (voice) | Book a Ride, AI Smart Request, press and hold "Hold To Talk", say a request (e.g. "Ride from KK12 to faculty at 8am tomorrow for 2") | The spoken words appear as text and are parsed into the booking form | Always "Could not recognize speech. Try again or type your request." straight after pressing, on both the emulator and a real phone. Cause TBC: the app uses the phone's built-in speech recogniser (Android `SpeechRecognizer`), so it depends on the device's Google speech service, microphone permission and language |
-| B-29 | FR2.4 (AI parse) | AI Smart Request, type a request (e.g. "From KK1 to KL Sentral this Friday evening, 3 seats"), press enter | Pickup, destination, date, time and seats are filled in | Nothing is filled in (no pickup point, no time). Cause found: the `parse-ride-request` Edge Function is not deployed on the live Supabase project (it returns 404 "Requested function was not found"). It also needs a `GEMINI_API_KEY` (or `OPENROUTER_API_KEY`) secret |
-| B-30 | FR2.5 (push) | Trigger an event that should notify another user: a passenger books a driver's offer, a chat message, a driver accepts | The other user's device shows a push notification | No push notification arrives for any of the three events, on both the emulator and a real phone. The push worker (`swift-worker`) is deployed; cause TBC (database webhooks, Firebase secrets or the device's FCM token) |
+| B-30 | FR2.5 (push) | Trigger an event that should notify another user: a passenger books a driver's offer, a chat message, a driver accepts | The other user's device shows a push notification | No push notification arrives for any of the three events, on both the emulator and a real phone. The database reaches the push worker, but it answers "Delivery failed" (503): it fails before sending, most likely at the Firebase sign-in, so the Firebase service-account secrets (FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY) do not match the app's Firebase project. Waiting for the Firebase project owner. swift-worker now logs the failing step |
+
+### S6 Chat (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-33 | FR3.3 (chat) | Driver and passenger on a booking send each other messages, one with the chat closed or the app in the background | Real-time delivery: a new message appears in an open chat at once. A push notification arrives when the app is in the background. A user who is not on the booking or trip cannot see the chat | No notification for either side; a new message only shows after opening the message page again. Related to B-30 (push) |
+
+### S7 Trip completion (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-34 | FR4.1 | Driver reaches the pickup point | Driver taps "I have arrived"; the passenger gets a pop-up (app open) or a notification (app in background) | No way to tell the passenger the driver has arrived |
+| B-35 | FR4.1 | Driver leaves for the pickup | Driver marks "On the way"; the passenger is notified | No "On the way" step and no notification |
+| B-36 | FR4.1 | Driver starts the trip | The driver can start only after entering the passenger's start code: the last 4 digits of the passenger's matric number (e.g. 5876 for 25005876@siswa.um.edu.my) | Start trip needs no code |
+| B-37 | FR4.1, FR5 | Trip ends | Both the passenger and the driver confirm the trip ended; then the trip is finalised and both see the CO2 summary | Only the passenger confirms the end and the driver finalises |
+
+### S8 Ratings (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-38 | FR4.3 | Open the rating screen after a trip | The real driver or passenger name is shown | Shows a placeholder name such as "Daniel" or "Nisha" |
+
+### S9 SOS and calls (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-39 | FR4.2 | During an active trip, hold the SOS button for more than 3 seconds | The SOS screen opens with the prepared message | The app shuts down or the screen goes black |
+| B-40 | FR3.3 | Tap the call button on the message page | No call button: driver and passenger contact each other only through in-app messages | Tapping call also shuts the app down. Remove the call button |
+
+### S10 Staff view (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-41 | FR5 (staff) | Sign in as a staff analyst and open Carbon Footprint | Staff see the weekly faculty and college impact report (groups of 5 or more users only) | Not tested yet |
+
+### S11 Names, seats and Home page (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-42 | FR1.3 | Set display name "Shao Ern", open Home | Greeting uses the display name (e.g. "Good Evening, Shao Ern!"), and other screens never fall back to a sample name | Greeting shows only "Shao"; some screens fall back to the sample name "Nisha" |
+| B-43 | FR1.3, FR2.2 | Driver with a 7-seater opens Offer a Ride | My vehicle records passenger seats (4 for a standard car, up to 6 for a 7-seater); Offer a Ride allows up to that number | Offer a Ride is fixed at a maximum of 4 passenger seats |
+| B-44 | NFR (usability) | Home, Quick Actions, tap "See All" | Shows all quick actions | Opens Saved Routes |
+| B-45 | FR3.2 | Open Home | The section under Quick Actions shows the user's upcoming, pending or ongoing rides | It is an "Available Rides" heading with nothing under it |
+
+### S12 Saved routes (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-46 | FR2.1 | Home, Saved (or See All), add a route (pickup, destination, preferred time), reopen the app or sign in on another device | Saved routes live in the database only (`saved_routes`), appear on every device, can be edited and deleted, and "Find ride" on a route opens the feed already filtered to that pickup, destination and time. Saved places open a search from that place. A failed save says why | Not complete. Code review on 22 Dec: each new route is saved twice, once on the phone (shown again as a second card) and once in the database, so routes duplicate; database save and delete failures are silent; "Find ride" opens the unfiltered feed; the Saved places chips (KK11, FSKTM, Library, KL Sentral) do nothing; preferred time is free text; "Delete route" is a plain text link with no confirm. Whether the live `saved_routes` table accepts the insert is still to be checked on a device |
+
+### S13 Notifications tab (test round 1, 22 Dec 2026)
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| B-47 | FR2.5 | After bookings, accepts, offers on requests and chat messages, open the Notifications tab (All, Matches, Bookings, Messages) | A list of the user's ride updates and messages, newest first, the same on every device, with unread ones marked | Always "You're all caught up". Cause found in code: the list is stored only on the phone and filled only when a push notification arrives, so with push not working (B-30) it stays empty, and it never shows anything that happened before install or on another device. Needs an inbox kept on the server |
 
 ## Closed
 
@@ -54,3 +107,5 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-26 | Member 1 | 22 Dec 2026 | Trips and Trip details load on open only; pull down or tap refresh to reload |
 | B-27 | Member 1 | 22 Dec 2026 | Driver offers and trips use the driver card: seats left and booked, Review requests or Details, never "Message driver" |
 | B-32 | Member 1 | 22 Dec 2026 | Passenger chose FSKTM as pickup on a KK2 ride, but the booking showed KK2. Causes: the pickup was pre-filled from an earlier search and could override the choice, and tickets and cards showed the ride's start instead of the passenger's pickup. Pickup now starts at the ride's start and only the passenger changes it; tickets, trip cards and the driver's request show the passenger's pickup. A different pickup is highlighted for the driver, who may propose a price; the passenger must accept it (migrations 20, 21). Price per seat RM0 to RM8 |
+| B-28 | Member 1 | 22 Dec 2026 | Voice works on the emulator with the host microphone (Extended controls, Microphone, "Virtual microphone uses host audio input"). Speech errors now give the reason (permission, network, busy, language, nothing heard), and words heard while holding are kept |
+| B-29 | Member 1 | 22 Dec 2026 | parse-ride-request deployed. Enter sends the request; the result opens Schedule a Ride filled in (pickup, destination, date, time, seats). Parser names map to campus places, off-campus hubs (KL Sentral, Mid Valley, ...) added, "8 a.m." and "KK12" handled in both parsers, no time means "Leave now". Add GEMINI_API_KEY for AI parsing; without it the rule-based parser is used |

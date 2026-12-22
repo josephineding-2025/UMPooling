@@ -103,50 +103,90 @@ class RideParserRepository {
     /**
      * Local client heuristic for zero-config offline environments.
      */
+    /**
+     * Offline parser used when the server parser cannot be reached. Reads "from X to Y" (or Malay
+     * "dari X ke Y"), today / tomorrow / lusa / weekday names, times like "8am", "8:30 pm" or
+     * "20:00", and seats like "for 2", "2 seats", "3 pax". Places resolve to campus places.
+     */
     fun fallbackHeuristicParse(
         query: String,
         refTime: String? = null,
         errorMsg: String? = null
     ): RideParserUiState {
-        val lower = query.lowercase()
-        val missing = mutableListOf<String>()
-
-        var origin: String? = null
-        var destination: String? = null
-        var seats = 1
-
-        val seatRegex = Regex("(\\d+)\\s*(?:seat|pax|orang|people|kerusi)")
-        seatRegex.find(lower)?.let { match ->
-            seats = match.groupValues[1].toIntOrNull()?.coerceIn(1, 6) ?: 1
+        val parsed = OfflineRideParser.parse(query, refTime?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: Instant.now())
+        val missing = buildList {
+            if (parsed.origin == null) add("origin")
+            if (parsed.destination == null) add("destination")
+            if (parsed.time == null) add("departure_time")
         }
-
-        if (lower.contains("tiara")) origin = "Tiara Damansara"
-        else if (lower.contains("pacific star")) origin = "Pacific Star"
-        else if (lower.contains("vista")) origin = "Vista Angkasa"
-        else if (lower.contains("kk12")) origin = "KK12"
-        else if (lower.contains("pantai hillpark")) origin = "Pantai Hillpark"
-
-        if (lower.contains("fsktm") || lower.contains("computer science")) destination = "FSKTM"
-        else if (lower.contains("engineering") || lower.contains("kejuruteraan")) destination = "Faculty of Engineering"
-        else if (lower.contains("library") || lower.contains("perpustakaan")) destination = "Main Library"
-        else if (lower.contains("dtc")) destination = "DTC"
-
-        if (origin == null) missing.add("origin")
-        if (destination == null) missing.add("destination")
-        missing.add("departure_time")
-
         return RideParserUiState(
-            origin = origin,
-            destination = destination,
-            departureDate = null,
-            departureTime = null,
-            seats = seats,
+            origin = parsed.origin,
+            destination = parsed.destination,
+            departureDate = parsed.date?.toString(),
+            departureTime = parsed.time?.toString(),
+            seats = parsed.seats,
             missingFields = missing,
             ambiguousFields = emptyList(),
-            confidence = if (origin != null && destination != null) 0.60 else 0.30,
+            confidence = if (missing.isEmpty()) 0.75 else 0.40,
             isSuccess = true,
-            requiresManualInput = true,
+            requiresManualInput = missing.isNotEmpty(),
             errorMessage = errorMsg
         )
+    }
+}
+
+/** Pure rule-based ride request parser (B-29), unit tested. */
+internal object OfflineRideParser {
+    data class Result(
+        val origin: String?, val destination: String?,
+        val date: java.time.LocalDate?, val time: java.time.LocalTime?, val seats: Int,
+    )
+
+    private val zone = java.time.ZoneId.of("Asia/Kuala_Lumpur")
+    private val stop = "(?=\\s+(?:at|pukul|jam|on|this|next|today|tomorrow|tmr|esok|lusa|hari|for|untuk|by|around|sekitar)\\b|[,.]|$)"
+    private val weekdays = mapOf(
+        "monday" to 1, "isnin" to 1, "tuesday" to 2, "selasa" to 2, "wednesday" to 3, "rabu" to 3,
+        "thursday" to 4, "khamis" to 4, "friday" to 5, "jumaat" to 5, "saturday" to 6, "sabtu" to 6,
+        "sunday" to 7, "ahad" to 7,
+    )
+
+    fun parse(query: String, now: Instant): Result {
+        val q = query.lowercase().replace(Regex("\\s+"), " ").trim()
+        val today = now.atZone(zone).toLocalDate()
+        fun place(text: String?) = text?.trim()?.let { com.fopgang.umpooling.data.CampusLocationProvider.resolve(it)?.name }
+        // The pickup ends at "to"/"ke" or, when no destination is given, at a time or date word.
+        val origin = place(Regex("(?:from|dari)\\s+(.+?)(?=\\s+(?:to|ke)\\s|$stop)").find(q)?.groupValues?.get(1))
+        val destination = place(Regex("(?:\\bto|\\bke|go to|pergi ke)\\s+(.+?)$stop").find(q)?.groupValues?.get(1))
+
+        val date = when {
+            Regex("\\b(day after tomorrow|lusa)\\b").containsMatchIn(q) -> today.plusDays(2)
+            Regex("\\b(tomorrow|tmr|esok)\\b").containsMatchIn(q) -> today.plusDays(1)
+            Regex("\\b(today|tonight|hari ini|malam ini)\\b").containsMatchIn(q) -> today
+            else -> weekdays.entries.firstOrNull { Regex("\\b${it.key}\\b").containsMatchIn(q) }?.let { (_, day) ->
+                var d = today.plusDays(1)
+                while (d.dayOfWeek.value != day) d = d.plusDays(1)
+                d
+            }
+        }
+
+        val time = Regex("\\b(\\d{1,2})(?:[:.](\\d{2}))?\\s*(a\\.m\\.|p\\.m\\.|am|pm|pagi|petang|malam)?(?![a-z])").findAll(q)
+            .mapNotNull { m ->
+                val hour = m.groupValues[1].toInt()
+                val minute = m.groupValues[2].toIntOrNull() ?: 0
+                val suffix = m.groupValues[3]
+                // A bare number is a time only with minutes ("20:00"); "for 2" is seats.
+                if (suffix.isEmpty() && m.groupValues[2].isEmpty()) return@mapNotNull null
+                val h = when {
+                    suffix.startsWith("p") || suffix == "petang" || suffix == "malam" -> if (hour % 12 == 0) 12 else hour % 12 + 12
+                    suffix.startsWith("a") || suffix == "pagi" -> hour % 12
+                    else -> hour
+                }
+                if (h in 0..23 && minute in 0..59) java.time.LocalTime.of(h, minute) else null
+            }.firstOrNull()
+
+        val seats = (Regex("\\b(\\d)\\s*(?:seats?|pax|orang|people|persons?|kerusi)\\b").find(q)
+            ?: Regex("\\b(?:for|untuk)\\s+(\\d)\\b(?!\\s*(?:am|pm|:))").find(q))
+            ?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(1, 6) ?: 1
+        return Result(origin, destination, date, time, seats)
     }
 }
