@@ -141,6 +141,8 @@ fun FeedScreen(
     onOfferRide: (() -> Unit)? = null,
     offerFilter: (TripOffer) -> Boolean = { true },
     viewerId: String? = null,
+    /** Pickup, destination and time carried over from the Home search (B-17). */
+    initialCriteria: FeedFilterCriteria = FeedFilterCriteria(),
 ) {
     val coroutineScope = rememberCoroutineScope()
     val dark = LocalBrandPalette.current.dark
@@ -158,7 +160,7 @@ fun FeedScreen(
     var currentOffset by remember { mutableIntStateOf(0) }
 
     var showFilterPanel by remember { mutableStateOf(true) }
-    var filterCriteria by remember { mutableStateOf(FeedFilterCriteria()) }
+    var filterCriteria by remember(initialCriteria) { mutableStateOf(initialCriteria) }
 
     // A driver never sees their own offers among rides to book.
     val eligibleOffers = rawOffers.filter { (viewerId == null || it.driverId != viewerId) && offerFilter(it) }
@@ -408,7 +410,7 @@ fun FeedScreen(
                             subtitle = stringResource(R.string.no_matching_rides_subtitle, eligibleOffers.size),
                             actionLabel = stringResource(R.string.clear_filters),
                             onAction = {
-                                filterCriteria = FeedFilterCriteria(sortBy = FeedSortOption.DEPARTURE_TIME)
+                                filterCriteria = FeedFilterCriteria(preferredTime = filterCriteria.preferredTime)
                             }
                         )
                     }
@@ -437,6 +439,20 @@ fun FeedScreen(
                                         )
                                     }
                                 }
+                            }
+                            // B-17: a few rides closest to the passenger's pickup point and time first.
+                            val recommended = FeedFilterEngine.recommendations(filteredOffers, filterCriteria)
+                            if (recommended.isNotEmpty()) {
+                                item(key = "recommended_header") { FeedSectionHeader(stringResource(R.string.feed_recommended)) }
+                                items(items = recommended, key = { "rec-" + (it.offer.tripOfferId ?: it.offer.hashCode().toString()) }) { enriched ->
+                                    FeedOfferCard(
+                                        item = enriched,
+                                        driverProfile = driverProfiles[enriched.offer.driverId]
+                                            ?: if (allowDemoFallback) demoDriverProfiles[enriched.offer.driverId] else null,
+                                        onClick = { onOfferClicked?.invoke(enriched.offer) }
+                                    )
+                                }
+                                item(key = "all_header") { FeedSectionHeader(stringResource(R.string.feed_all_rides)) }
                             }
                             items(
                                 items = filteredOffers,
@@ -518,7 +534,7 @@ private fun FeedFilterPanel(
                 onCriteriaChange(
                     criteria.copy(
                         referenceOrigin = loc,
-                        sortBy = FeedSortOption.PROXIMITY
+                        sortBy = FeedSortOption.BEST_MATCH
                     )
                 )
             }
@@ -904,4 +920,9 @@ private fun FeedEmptyPreview() {
     UMPoolingTheme {
         FeedScreen(allowDemoFallback = true, offerFilter = { false })
     }
+}
+
+@Composable
+private fun FeedSectionHeader(text: String) {
+    Text(text, Modifier.padding(top = 4.dp, start = 4.dp), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = RideInk.brandInk)
 }

@@ -2,6 +2,10 @@ package com.fopgang.umpooling.booking
 
 import com.fopgang.umpooling.R
 import com.fopgang.umpooling.coordination.CoordinationData
+import com.fopgang.umpooling.coordination.shortReference
+import com.fopgang.umpooling.data.CampusLocationProvider
+import com.fopgang.umpooling.data.GeoPoint
+import java.time.Instant
 
 import com.fopgang.umpooling.booking.CAMPUS_ZONE
 import java.time.OffsetDateTime
@@ -27,102 +31,130 @@ internal fun tripDepartureFull(value: String, locale: Locale = Locale.getDefault
         .format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy, h:mm a", locale))
 }.getOrDefault(value)
 
-/** Never infer an active reservation from a cancelled booking or fabricate missing profile data. */
-internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale.getDefault()): List<MyTripItem> {
-    fun status(booking:String?,trip:String?,offer:String?) = when {
-        booking=="cancelled" || trip=="cancelled" || offer=="cancelled" -> MyTripStatus.Cancelled
-        trip=="in_progress" -> MyTripStatus.Active
-        trip=="completed" || offer=="completed" -> MyTripStatus.Completed
-        booking=="confirmed" -> MyTripStatus.Confirmed
-        else -> MyTripStatus.Pending
+private fun place(zone: String?): String? = zone?.let { CampusLocationProvider.findById(it)?.name ?: it }
+private fun geoPlace(geo: String?): String? = GeoPoint.nearestPlace(GeoPoint.parse(geo))?.name
+private fun passed(time: String?, now: Instant): Boolean =
+    time?.let { runCatching { OffsetDateTime.parse(it).toInstant() <= now }.getOrDefault(false) } ?: false
+
+/**
+ * Trips tab items (B-24, B-25, B-27). Passenger items: my bookings and my ride requests.
+ * Driver items: my offers and the requests I offered a ride on. Never infer an active
+ * reservation from a cancelled booking or fabricate missing profile data.
+ */
+internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale.getDefault(), now: Instant = Instant.now()): List<MyTripItem> {
+    val passenger = bookings.filter { it.passengerId == owner }.map { booking ->
+        val offer = offers.firstOrNull { it.tripOfferId == booking.offerId }
+        val trip = trips.firstOrNull { it.id == booking.tripId }
+        val departure = booking.departureSnapshot ?: offer?.departureTime
+        val (state, label) = when {
+            booking.status == "rejected" -> MyTripStatus.Cancelled to R.string.trips_label_declined
+            booking.status == "cancelled" || trip?.status == "cancelled" || offer?.status == "cancelled" -> MyTripStatus.Cancelled to R.string.trips_cancelled_label
+            trip?.status == "in_progress" && booking.status == "confirmed" -> MyTripStatus.Active to R.string.trips_active_label
+            trip?.status == "completed" || booking.status in setOf("completed", "no_show") -> MyTripStatus.Completed to R.string.trips_completed_label
+            booking.status == "pending" && passed(departure, now) -> MyTripStatus.Expired to R.string.trips_label_not_accepted
+            booking.status == "pending" -> MyTripStatus.Pending to R.string.trips_label_waiting_driver
+            else -> MyTripStatus.Confirmed to R.string.trips_confirmed_label
+        }
+        MyTripItem(
+            id = "booking/" + booking.id,
+            status = state,
+            side = TripSide.PASSENGER,
+            origin = place(trip?.originZone ?: booking.originSnapshot ?: offer?.originZone),
+            destination = place(trip?.destinationZone ?: booking.destinationSnapshot ?: offer?.destinationZone),
+            departure = departure?.let { tripDeparture(it, locale) }.orEmpty(),
+            reference = shortReference(booking.reference, booking.id),
+            vehicle = trip?.plate.orEmpty(),
+            seats = booking.seats,
+            costPerSeat = booking.costSnapshot ?: offer?.costPerSeat,
+            statusLabelRes = label,
+            detailRoute = if (state == MyTripStatus.Completed && trip != null) "trip/${trip.id}" else "confirmed_ticket/${booking.id}",
+            chatRoute = when {
+                state !in setOf(MyTripStatus.Confirmed, MyTripStatus.Active, MyTripStatus.Pending) -> null
+                trip != null -> "chat/trip/${trip.id}"
+                else -> "chat/booking/${booking.id}"
+            },
+            sosRoute = trip?.takeIf { state == MyTripStatus.Active }?.let { "sos_trip/${it.id}" },
+        )
     }
-    val passenger=bookings.filter {it.passengerId==owner}.map {booking->
-        val offer=offers.firstOrNull {it.tripOfferId==booking.offerId}
-        val trip=trips.firstOrNull {it.id==booking.tripId}
-        val state=status(booking.status,trip?.status,offer?.status)
-MyTripItem(
-    id = "booking/" + booking.id,
-    status = state,
-
-    origin = trip?.originZone
-        ?: booking.originSnapshot
-        ?: offer?.originZone,
-
-    destination = trip?.destinationZone
-        ?: booking.destinationSnapshot
-        ?: offer?.destinationZone,
-
-    departure = (
-        booking.departureSnapshot ?: offer?.departureTime
-    )?.let { tripDeparture(it, locale) }.orEmpty(),
-
-    reference = booking.reference
-        ?: booking.id.take(8).uppercase(),
-
-    vehicle = trip?.plate.orEmpty(),
-    seats = booking.seats,
-
-    costPerSeat = booking.costSnapshot ?: offer?.costPerSeat,
-
-    statusLabelRes = if (state == MyTripStatus.Pending)
-        R.string.trips_pending_booking else null,
-
-    detailRoute = if (
-        state == MyTripStatus.Completed && trip != null
-    ) {
-        "trip/${trip.id}"
-    } else {
-        "confirmed_ticket/${booking.id}"
-    },
-
-    chatRoute = if (trip != null)
-        "chat/trip/${trip.id}"
-    else
-        "chat/booking/${booking.id}",
-
-    sosRoute = trip
-        ?.takeIf { state == MyTripStatus.Active }
-        ?.let { "sos_trip/${it.id}" },
-)
+    val myRequests = requests.filter { it.userId == owner && it.requestId != null }.mapNotNull { request ->
+        val offer = offers.firstOrNull { it.tripOfferId == request.tripOfferId }
+        val (state, label) = when {
+            request.status == "accepted" -> return@mapNotNull null
+            request.status in setOf("cancelled", "rejected") -> MyTripStatus.Cancelled to R.string.trips_cancelled_label
+            offer != null && passed(offer.departureTime, now) -> MyTripStatus.Expired to R.string.trips_label_expired
+            offer != null -> MyTripStatus.Pending to R.string.trips_label_driver_offered
+            passed(request.preferredTime, now) -> MyTripStatus.Expired to R.string.trips_label_expired
+            else -> MyTripStatus.Posted to R.string.trips_label_request_posted
+        }
+        MyTripItem(
+            id = "request/" + request.requestId,
+            status = state,
+            side = TripSide.PASSENGER,
+            origin = geoPlace(request.pickupGeo),
+            destination = geoPlace(request.destinationGeo),
+            departure = (offer?.departureTime ?: request.preferredTime)?.let { tripDeparture(it, locale) }.orEmpty(),
+            seats = request.requestedSeats,
+            costPerSeat = offer?.costPerSeat,
+            statusLabelRes = label,
+            detailRoute = "",
+            requestId = request.requestId,
+            actions = when (state) {
+                MyTripStatus.Pending -> listOf(TripCardAction.DECLINE_RIDE_OFFER, TripCardAction.ACCEPT_RIDE_OFFER)
+                MyTripStatus.Posted -> listOf(TripCardAction.CANCEL_REQUEST)
+                else -> emptyList()
+            },
+        )
     }
-    val driver=offers.filter {it.driverId==owner}.mapNotNull {offer->
-        val id=offer.tripOfferId ?: return@mapNotNull null
-        val trip=trips.firstOrNull {it.offerId==id}
-        val state=status(null,trip?.status,offer.status)
-MyTripItem(
-    id = "offer/" + id,
-    status = state,
-
-    origin = trip?.originZone ?: offer.originZone,
-    destination = trip?.destinationZone ?: offer.destinationZone,
-
-    departure = tripDeparture(offer.departureTime, locale),
-
-    reference = id.take(8).uppercase(),
-    vehicle = trip?.plate.orEmpty(),
-
-    statusLabelRes = if (state == MyTripStatus.Pending)
-        R.string.trips_your_offer
-    else
-        R.string.trips_your_trip,
-
-    availableSeats = offer.availableSeats,
-    costPerSeat = offer.costPerSeat,
-
-    detailRoute = if (
-        state == MyTripStatus.Completed && trip != null
-    ) {
-        "trip/${trip.id}"
-    } else {
-        "driver_offer/$id"
-    },
-
-    chatRoute = trip?.let { "chat/trip/${it.id}" },
-
-    sosRoute = trip
-        ?.takeIf { state == MyTripStatus.Active }
-        ?.let { "sos_trip/${it.id}" },
-)
+    val driver = offers.filter { it.driverId == owner }.mapNotNull { offer ->
+        val id = offer.tripOfferId ?: return@mapNotNull null
+        val trip = trips.firstOrNull { it.offerId == id && it.status != "cancelled" } ?: trips.firstOrNull { it.offerId == id }
+        val onOffer = bookings.filter { it.offerId == id }
+        val waiting = onOffer.count { it.status == "pending" }
+        val confirmed = onOffer.filter { it.status in setOf("confirmed", "completed") }
+        val (state, label) = when {
+            offer.status == "cancelled" || trip?.status == "cancelled" -> MyTripStatus.Cancelled to R.string.trips_cancelled_label
+            trip?.status == "in_progress" -> MyTripStatus.Active to R.string.trips_active_label
+            trip?.status == "completed" || offer.status == "completed" -> MyTripStatus.Completed to R.string.trips_completed_label
+            waiting > 0 && !passed(offer.departureTime, now) -> MyTripStatus.Pending to R.string.trips_label_needs_answer
+            confirmed.isNotEmpty() -> MyTripStatus.Confirmed to R.string.trips_label_passengers_confirmed
+            passed(offer.departureTime, now) -> MyTripStatus.Expired to R.string.trips_label_expired
+            else -> MyTripStatus.Posted to R.string.trips_label_offer_posted
+        }
+        MyTripItem(
+            id = "offer/$id",
+            status = state,
+            side = TripSide.DRIVER,
+            origin = place(trip?.originZone ?: offer.originZone),
+            destination = place(trip?.destinationZone ?: offer.destinationZone),
+            departure = tripDeparture(offer.departureTime, locale),
+            reference = shortReference(null, id),
+            vehicle = trip?.plate.orEmpty(),
+            seats = confirmed.sumOf { it.seats },
+            costPerSeat = offer.costPerSeat,
+            statusLabelRes = label,
+            availableSeats = offer.availableSeats,
+            waitingCount = waiting,
+            detailRoute = if (state == MyTripStatus.Completed && trip != null) "trip/${trip.id}" else "driver_offer/$id",
+            chatRoute = trip?.takeIf { state == MyTripStatus.Active }?.let { "chat/trip/${it.id}" },
+            sosRoute = trip?.takeIf { state == MyTripStatus.Active }?.let { "sos_trip/${it.id}" },
+        )
     }
-    return passenger+driver
+    val myOfferIds = offers.filter { it.driverId == owner }.mapNotNull { it.tripOfferId }.toSet()
+    val offeredRequests = requests.filter { it.userId != owner && it.tripOfferId in myOfferIds && it.status == "pending" && it.requestId != null }
+        .map { request ->
+            val offer = offers.first { it.tripOfferId == request.tripOfferId }
+            MyTripItem(
+                id = "offered/" + request.requestId,
+                status = if (passed(offer.departureTime, now)) MyTripStatus.Expired else MyTripStatus.Pending,
+                side = TripSide.DRIVER,
+                origin = geoPlace(request.pickupGeo),
+                destination = geoPlace(request.destinationGeo),
+                departure = tripDeparture(offer.departureTime, locale),
+                seats = request.requestedSeats,
+                costPerSeat = offer.costPerSeat,
+                statusLabelRes = if (passed(offer.departureTime, now)) R.string.trips_label_expired else R.string.trips_label_waiting_passenger,
+                detailRoute = "driver_offer/${offer.tripOfferId}",
+            )
+        }
+    return passenger + myRequests + driver + offeredRequests
 }

@@ -51,6 +51,7 @@ internal fun tripStatusLabel(status: String?): Int = when (status) {
     "cancelled" -> R.string.trip_status_cancelled
     "confirmed" -> R.string.trip_status_confirmed
     "no_show" -> R.string.trip_status_no_show
+    "rejected" -> R.string.trip_status_rejected
     else -> R.string.trip_status_pending
 }
 
@@ -72,8 +73,45 @@ internal fun tripErrorFor(failure: Throwable, @StringRes fallback: Int): Int {
         "already been started" in message || "already has a started trip" in message -> R.string.trip_error_already_started
         "can be cancelled" in message || "cannot be started" in message || "not in progress" in message -> R.string.trip_error_state_changed
         "no unconfirmed booking" in message -> R.string.trip_error_already_confirmed
+        "no longer waiting for you" in message || "no ride offer to answer" in message -> R.string.trip_error_state_changed
+        "no longer open" in message || "is not open" in message -> R.string.trip_error_offer_closed
+        "Not enough seats" in message -> R.string.trip_error_no_seats
+        "already offered a ride" in message -> R.string.trip_error_already_offered
+        "not on your route" in message -> R.string.trip_error_not_on_route
+        "already has a booking on that ride" in message -> R.string.trip_error_passenger_booked
+        "already departed" in message -> R.string.booking_error_departed
+        "booking already exists" in message -> R.string.booking_error_exists
+        "Offer details changed" in message -> R.string.booking_error_changed
         else -> fallback
     }
+}
+
+/**
+ * Why a lifecycle step cannot be taken yet, as (message, argument), or null when it can (B-22).
+ * Start: needs a confirmed passenger and is allowed from 2 hours before departure.
+ * Finish: needs a passenger to have confirmed the trip ended.
+ */
+internal fun lifecycleBlocker(
+    action: TripAction,
+    offer: com.fopgang.umpooling.data.TripOffer,
+    trip: TripRecord?,
+    bookings: List<BookingRecord>,
+    now: java.time.Instant = java.time.Instant.now(),
+    locale: java.util.Locale = java.util.Locale.getDefault(),
+): Pair<Int, String?>? = when (action) {
+    TripAction.START -> {
+        val departure = runCatching { java.time.OffsetDateTime.parse(offer.departureTime).toInstant() }.getOrNull()
+        val opens = departure?.minus(java.time.Duration.ofHours(2))
+        when {
+            bookings.none { it.offerId == offer.tripOfferId && it.status == "confirmed" } -> R.string.trip_wait_no_passengers to null
+            opens != null && now.isBefore(opens) -> R.string.trip_wait_too_early to opens.atZone(com.fopgang.umpooling.booking.CAMPUS_ZONE)
+                .format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM, h:mm a", locale))
+            else -> null
+        }
+    }
+    TripAction.COMPLETE -> if (bookings.none { it.tripId == trip?.id && it.status == "completed" })
+        R.string.trip_wait_passenger_confirm to null else null
+    else -> null
 }
 
 @Composable

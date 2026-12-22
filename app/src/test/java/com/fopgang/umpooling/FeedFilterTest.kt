@@ -54,7 +54,7 @@ class FeedFilterTest {
 
         val result = FeedFilterEngine.filterAndSort(
             offers = sampleOffers,
-            criteria = FeedFilterCriteria(destinationLocation = fsktm)
+            criteria = FeedFilterCriteria(destinationLocation = fsktm, sortBy = FeedSortOption.DEPARTURE_TIME)
         )
 
         assertEquals(2, result.size)
@@ -141,5 +141,31 @@ class FeedFilterTest {
         assertTrue(FeedFilterEngine.matchesTimeWindow("2026-12-21T11:15:00+00:00", FeedTimeWindow.EVENING))
         assertFalse(FeedFilterEngine.matchesTimeWindow("2026-12-21T11:15:00+00:00", FeedTimeWindow.MORNING))
         assertEquals(8, FeedFilterEngine.extractHour24("08:15"))
+    }
+
+    // ---- B-17: best match and recommendations ----
+
+    @Test
+    fun bestMatchWeighsPickupDistanceAndTime() {
+        // With a preferred time the order does not depend on the clock.
+        val preferred = java.time.Instant.parse("2026-11-20T00:00:00Z")
+        val near = CampusLocationProvider.findById("fsktm")!!
+        val items = FeedFilterEngine.filterAndSort(sampleOffers, FeedFilterCriteria(referenceOrigin = near, preferredTime = preferred))
+        val scores = items.map { FeedFilterEngine.matchScore(it, preferred) }
+        items.forEach { assertTrue(FeedFilterEngine.matchScore(it, preferred) >= 0.0) }
+        // Best match lists the lowest score (closest pickup and time) first.
+        assertEquals(scores.sorted(), scores)
+    }
+
+    @Test
+    fun recommendationsNeedAPickupPointAndMoreRidesThanTheyShow() {
+        val all = FeedFilterEngine.filterAndSort(sampleOffers, FeedFilterCriteria())
+        assertTrue(FeedFilterEngine.recommendations(all, FeedFilterCriteria()).isEmpty())
+        val near = CampusLocationProvider.findById("fsktm")!!
+        val criteria = FeedFilterCriteria(referenceOrigin = near)
+        val ranked = FeedFilterEngine.filterAndSort(sampleOffers, criteria)
+        val recommended = FeedFilterEngine.recommendations(ranked, criteria, limit = 1)
+        if (ranked.size > 1) assertTrue(recommended.size <= 1)
+        recommended.forEach { assertTrue((it.proximityKm ?: 99.0) <= 3.0) }
     }
 }

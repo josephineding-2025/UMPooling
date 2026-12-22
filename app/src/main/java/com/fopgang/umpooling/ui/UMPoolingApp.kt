@@ -104,6 +104,9 @@ private fun UMPoolingContent(
     val demo = authState.access == AuthAccess.Demo
     val protected = demo || authState.access is AuthAccess.Authenticated
     var notice by rememberSaveable { mutableIntStateOf(0) }
+    var scheduled by rememberSaveable { mutableStateOf(false) }
+    // Only a search made on Home carries pickup, destination and date into the feed (B-17).
+    var homeSearch by rememberSaveable { mutableStateOf(false) }
     var accessGate by rememberSaveable { mutableStateOf<AccessGate?>(null) }
     var pendingOffer by rememberSaveable(stateSaver = OfferRideDraftSaver) { mutableStateOf(OfferRideDraft()) }
     var criteria by rememberSaveable(stateSaver = FindRideCriteriaSaver) { mutableStateOf(FindRideCriteria()) }
@@ -161,6 +164,7 @@ private fun UMPoolingContent(
     val message: (Int) -> Unit = { notice = it }
     val navigate: (String) -> Unit = navigate@{ requested ->
         if(requested == "demo") { authViewModel.enterDemo(); return@navigate }
+        if(requested == "find_ride") homeSearch = false
         val legacy = when(requested) {
             "ticket" -> "my_trips"
             "request_current_ride" -> if (demo) BookingRoute.OfferDetails(DemoRideIds.HOME_OFFER).encode() else "find_ride"
@@ -242,7 +246,7 @@ private fun UMPoolingContent(
                     composable("home") {
                         HomeScreen(
                             navigate, unavailable,
-                            onSearch = { criteria = it; navigate("find_ride") },
+                            onSearch = { criteria = it; navigate("find_ride"); homeSearch = true },
                             showSampleRide = demo,
                             profileName = profile.profile?.displayName,
                             role = profile.profile?.usersRole,
@@ -256,16 +260,16 @@ private fun UMPoolingContent(
                             onNeedRide = { navigate("search_rides") },
                             onOfferRide = { navigate("offer_ride") },
                             viewerId = owner,
+                            initialCriteria = if (homeSearch) criteria.toFeedCriteria() else com.fopgang.umpooling.ui.matching.FeedFilterCriteria(),
                         )
                     }
                     composable("search_rides") {
                         ScheduleRideScreen(
                             back = home,
                             onModeChange = { navigate("offer_ride") },
-                            onFind = {
-                                criteria = it
-                                navigate("live_offers")
-                            },
+                            onFind = { criteria = it },
+                            // B-13: a scheduled request is saved and shown under My Trips, as passenger.
+                            onRequestCreated = { showPassengerTrips(context, owner); scheduled = true; navigate("my_trips") },
                             initialCriteria = criteria,
                             requestText = transcript,
                             onAvailableRides = { navigate("find_ride") },
@@ -277,7 +281,7 @@ private fun UMPoolingContent(
                             back = home,
                             onModeChange = { navigate("search_rides") },
                             onPost = { pendingOffer = it; if (demo) navigate("posted_offer") },
-                            onOfferCreated = { navigate("my_trips") },
+                            onOfferCreated = { showTripsSide(context, owner, com.fopgang.umpooling.booking.TripSide.DRIVER); navigate("my_trips") },
                             initialDraft = pendingOffer,
                             onAvailableRides = { navigate("find_ride") },
                             onNeedRide = { navigate("search_rides") }
@@ -340,7 +344,7 @@ private fun UMPoolingContent(
                             back = home,
                             onModeChange = { navigate("offer_ride") },
                             onFind = { criteria = it },
-                            onRequestCreated = { navigate("my_trips") },
+                            onRequestCreated = { showPassengerTrips(context, owner); scheduled = true; navigate("my_trips") },
                             initialCriteria = criteria,
                             onAvailableRides = { navigate("find_ride") },
                             onOfferRide = { navigate("offer_ride") }
@@ -388,7 +392,7 @@ private fun UMPoolingContent(
                         },reservedSeats=bookedSeats)
                     }
                     composable("my_trips") {
-                        if(!demo && owner!=null) LiveTripsScreen(owner,back,navigate)
+                        if(!demo && owner!=null) LiveTripsScreen(owner,back,navigate,role=profile.profile?.usersRole)
                         else {
                         val cards=demoTripItems().filterNot {it.status==MyTripStatus.Active && (completed || cancelled)}.map {item->
                             if(item.status==MyTripStatus.Confirmed) item.copy(
@@ -599,6 +603,9 @@ private fun UMPoolingContent(
             }) { Text(stringResource(action)) } },
             dismissButton = { TextButton({ accessGate = null }) { Text(stringResource(R.string.gate_not_now)) } })
     }
+    if (scheduled) AlertDialog(onDismissRequest = { scheduled = false },
+        title = { Text(stringResource(R.string.schedule_saved_title)) }, text = { Text(stringResource(R.string.schedule_saved)) },
+        confirmButton = { TextButton({ scheduled = false }) { Text(stringResource(R.string.close)) } })
     if(notice!=0) AlertDialog(onDismissRequest={notice=0},title={Text(stringResource(R.string.demo_title))},
         text={Text(stringResource(notice))},confirmButton={TextButton({notice=0}){Text(stringResource(R.string.close))}})
 }
@@ -631,4 +638,27 @@ internal fun accessGateFor(destination: String, role: String, hasContact: Boolea
         (booking || offering) && !hasContact -> AccessGate.CONTACT
         else -> null
     }
+}
+
+/** Opens the Trips tab on [side], e.g. passenger after scheduling a request, driver after posting an offer. */
+private fun showTripsSide(context: android.content.Context, owner: String?, side: com.fopgang.umpooling.booking.TripSide) {
+    if (owner == null) return
+    context.getSharedPreferences("trips_view", android.content.Context.MODE_PRIVATE).edit()
+        .putString("side/$owner", side.name).apply()
+}
+
+private fun showPassengerTrips(context: android.content.Context, owner: String?) =
+    showTripsSide(context, owner, com.fopgang.umpooling.booking.TripSide.PASSENGER)
+
+/** B-17: carry the Home search (pickup, destination, date) into the ride feed. Today means "as soon as possible". */
+private fun FindRideCriteria.toFeedCriteria(): com.fopgang.umpooling.ui.matching.FeedFilterCriteria {
+    fun locate(name: String) = name.trim().takeIf { it.isNotEmpty() }?.let { n ->
+        CampusLocationProvider.allLocations.firstOrNull { it.name.equals(n, true) || it.id.equals(n, true) }
+    }
+    val today = java.time.LocalDate.now(CAMPUS_ZONE)
+    return com.fopgang.umpooling.ui.matching.FeedFilterCriteria(
+        referenceOrigin = locate(origin.name),
+        destinationLocation = locate(destination.name),
+        preferredTime = departureDate.takeIf { it.isAfter(today) }?.atTime(departureTime)?.atZone(CAMPUS_ZONE)?.toInstant(),
+    )
 }

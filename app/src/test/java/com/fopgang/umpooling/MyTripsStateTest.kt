@@ -12,6 +12,8 @@ class MyTripsStateTest {
     private val offer=TripOffer("offer","driver",4.0,2,"full","2026-11-18T00:15:00Z","College","Faculty")
     private val booking=BookingRecord("booking","offer","trip","passenger",2,"confirmed")
     private val trip=TripRecord("trip","offer","driver","in_progress","WXY 1234")
+    private val beforeDeparture=java.time.Instant.parse("2026-11-17T00:00:00Z")
+    private val afterDeparture=java.time.Instant.parse("2026-11-19T00:00:00Z")
 
     @Test fun driverDetailShowsCampusTimeNotUtc() {
         assertEquals("Mon, 21 Dec 2026, 8:15 PM", tripDepartureFull("2026-12-21T12:15:00+00:00", java.util.Locale.US))
@@ -31,10 +33,11 @@ class MyTripsStateTest {
         assertNull(item.sosRoute)
     }
     @Test fun driverOfferUsesOfferIdAndDoesNotClaimPassengerBooking() {
-        val item=CoordinationData(emptyList(),listOf(offer),emptyList()).myTripItems("driver").single()
+        val item=CoordinationData(emptyList(),listOf(offer),emptyList()).myTripItems("driver", now=beforeDeparture).single()
         assertEquals("driver_offer/offer",item.detailRoute)
-        assertEquals(R.string.trips_your_offer, item.statusLabelRes)
-        assertEquals(MyTripStatus.Pending,item.status)
+        assertEquals(R.string.trips_label_offer_posted, item.statusLabelRes)
+        assertEquals(MyTripStatus.Posted,item.status)
+        assertEquals(TripSide.DRIVER,item.side)
         assertNull(item.chatRoute)
         assertNull(item.sosRoute)
     }
@@ -214,5 +217,76 @@ class MyTripsStateTest {
             booking.copy(id = "b5", passengerId = "p4", tripId = "other-trip", status = "completed"),
         )
         assertEquals(listOf("p1", "p2"), tripPassengerIds(trip, bookings))
+    }
+
+    // ---- S3: statuses and sides (B-24, B-25, B-27) ----
+
+    private fun request(id:String,user:String,offerId:String?=null,status:String="pending",time:String?="2026-11-18T00:15:00Z")=
+        com.fopgang.umpooling.data.RideRequest(id,user,offerId,status,null,time)
+
+    @Test fun pendingBookingWaitsForDriverThenExpires() {
+        val data=CoordinationData(listOf(booking.copy(status="pending",tripId=null)),listOf(offer.copy(status="open")),emptyList())
+        val waiting=data.myTripItems("passenger",now=beforeDeparture).single()
+        assertEquals(MyTripStatus.Pending,waiting.status)
+        assertEquals(R.string.trips_label_waiting_driver,waiting.statusLabelRes)
+        assertEquals(TripSide.PASSENGER,waiting.side)
+        assertEquals(MyTripStatus.Expired,data.myTripItems("passenger",now=afterDeparture).single().status)
+    }
+
+    @Test fun rejectedBookingIsCancelledAndSaysSo() {
+        val item=CoordinationData(listOf(booking.copy(status="rejected",tripId=null)),listOf(offer),emptyList()).myTripItems("passenger").single()
+        assertEquals(MyTripStatus.Cancelled,item.status)
+        assertEquals(R.string.trips_label_declined,item.statusLabelRes)
+        assertNull(item.chatRoute)
+    }
+
+    @Test fun driverOfferCountsWaitingBookingsAndNeverOffersMessageDriver() {
+        val open=offer.copy(status="open")
+        val data=CoordinationData(listOf(booking.copy(status="pending",tripId=null),booking.copy(id="b2",passengerId="p2",status="pending",tripId=null)),listOf(open),emptyList())
+        val item=data.myTripItems("driver",now=beforeDeparture).single()
+        assertEquals(MyTripStatus.Pending,item.status)
+        assertEquals(2,item.waitingCount)
+        assertEquals(TripSide.DRIVER,item.side)
+        assertNull(item.chatRoute)
+        // Once a passenger is accepted the offer reads as confirmed.
+        val accepted=CoordinationData(listOf(booking.copy(status="confirmed",tripId=null)),listOf(open),emptyList())
+            .myTripItems("driver",now=beforeDeparture).single()
+        assertEquals(MyTripStatus.Confirmed,accepted.status)
+    }
+
+    @Test fun unbookedOfferExpiresAfterDeparture() {
+        val item=CoordinationData(emptyList(),listOf(offer.copy(status="open")),emptyList()).myTripItems("driver",now=afterDeparture).single()
+        assertEquals(MyTripStatus.Expired,item.status)
+    }
+
+    @Test fun completedDriverTripIsOnTheDriverSideWithoutMessageDriver() {
+        val done=trip.copy(status="completed")
+        val item=CoordinationData(emptyList(),listOf(offer),listOf(done)).myTripItems("driver").single()
+        assertEquals(MyTripStatus.Completed,item.status)
+        assertEquals(TripSide.DRIVER,item.side)
+        assertNull(item.chatRoute)
+    }
+
+    @Test fun passengerRequestIsPostedThenOfferedThenGone() {
+        val posted=CoordinationData(emptyList(),emptyList(),emptyList(),listOf(request("r1","passenger")))
+            .myTripItems("passenger",now=beforeDeparture).single()
+        assertEquals(MyTripStatus.Posted,posted.status)
+        assertEquals(listOf(TripCardAction.CANCEL_REQUEST),posted.actions)
+        val offered=CoordinationData(emptyList(),listOf(offer.copy(status="open")),emptyList(),listOf(request("r1","passenger","offer")))
+            .myTripItems("passenger",now=beforeDeparture).single { it.side==TripSide.PASSENGER }
+        assertEquals(MyTripStatus.Pending,offered.status)
+        assertEquals(listOf(TripCardAction.DECLINE_RIDE_OFFER,TripCardAction.ACCEPT_RIDE_OFFER),offered.actions)
+        // Accepted: the booking carries the trip, so the request card disappears.
+        val accepted=CoordinationData(emptyList(),emptyList(),emptyList(),listOf(request("r1","passenger","offer","accepted")))
+            .myTripItems("passenger",now=beforeDeparture)
+        assertTrue(accepted.isEmpty())
+    }
+
+    @Test fun driverSeesRequestsTheyOfferedOnAsWaitingForPassenger() {
+        val data=CoordinationData(emptyList(),listOf(offer.copy(status="open")),emptyList(),listOf(request("r1","passenger","offer")))
+        val item=data.myTripItems("driver",now=beforeDeparture).single { it.id=="offered/r1" }
+        assertEquals(MyTripStatus.Pending,item.status)
+        assertEquals(R.string.trips_label_waiting_passenger,item.statusLabelRes)
+        assertEquals(TripSide.DRIVER,item.side)
     }
 }

@@ -111,13 +111,24 @@ internal class LiveBookingViewModel : ViewModel() {
                 bookingId = idFromServer
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                issue = R.string.live_booking_failed
+            } catch (failure: Exception) {
+                // B-14: say why the server refused instead of one generic message.
+                android.util.Log.w("LiveBooking", "Booking failed", failure)
+                issue = com.fopgang.umpooling.coordination.tripErrorFor(failure, R.string.live_booking_failed)
             } finally {
                 working = false
             }
         }
     }
+}
+
+/** B-10: the specific reason an offer cannot be booked, or null when it can. */
+internal fun TripOffer.unavailableReason(owner: String, seats: Int, now: Instant = Instant.now()): Int? = when {
+    driverId == owner -> R.string.booking_own_offer
+    departureInstant()?.isAfter(now) != true -> R.string.booking_error_departed
+    status != OfferStatus.OPEN -> R.string.trip_error_offer_closed
+    seats > availableSeats -> R.string.trip_error_no_seats
+    else -> null
 }
 
 private fun TripOffer.canBook(owner: String, seats: Int): Boolean =
@@ -204,7 +215,7 @@ internal fun LiveBookingScreenContent(
             if (working) LinearProgressIndicator()
             if (issue != 0) {
                 Text(stringResource(issue), color = MaterialTheme.colorScheme.error)
-                if (issue == R.string.live_booking_failed) {
+                if (issue != R.string.live_offer_load_failed) {
                     RideAction(stringResource(R.string.my_trips), action = onMyTrips)
                 }
                 RideAction(stringResource(R.string.live_offer_refresh), enabled = !working, action = onRefresh)
@@ -256,7 +267,7 @@ internal fun LiveBookingScreenContent(
                         Text(money(offer.costPerSeat * seats), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
-                if (!eligible) Text(stringResource(R.string.booking_not_open), color = MaterialTheme.colorScheme.error)
+                if (!eligible) Text(stringResource(offer.unavailableReason(owner, seats) ?: R.string.booking_not_open), color = MaterialTheme.colorScheme.error)
                 if (reviewing) {
                     RideAction(
                         stringResource(R.string.live_booking_confirm),

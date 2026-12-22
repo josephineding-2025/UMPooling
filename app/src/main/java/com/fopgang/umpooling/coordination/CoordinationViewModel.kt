@@ -49,4 +49,18 @@ class CoordinationViewModel(private val repository:CoordinationRepository):ViewM
    },{e->mutable.update {it.copy(busy=false,error=tripErrorFor(e,R.string.trip_error_cancel_offer))}})
   }
  }
+ /** Runs a server action, then reloads. Failures become a specific message (B-23). */
+ private fun run(@StringRes fallback:Int, block:suspend ()->Result<Unit>) {
+  if(mutable.value.busy) return
+  mutable.update {it.copy(busy=true,error=null)}
+  viewModelScope.launch {
+   block().fold({ mutable.update {it.copy(busy=false)}; refresh() },
+    { e -> mutable.update {it.copy(busy=false,error=tripErrorFor(e,fallback))} })
+  }
+ }
+ fun respondBooking(id:String,accept:Boolean) = run(R.string.trip_error_respond) { repository.respondBooking(id,accept) }
+ fun offerRideForRequest(requestId:String,offerId:String) = run(R.string.trip_error_offer_request) { repository.offerRideForRequest(requestId,offerId) }
+ fun respondRideOffer(requestId:String,accept:Boolean) = run(R.string.trip_error_respond) { repository.respondRideOffer(requestId,accept) }
+ fun cancelRequest(requestId:String) = run(R.string.trips_error_cancel) { repository.cancelRequest(requestId) }
+ fun dismissError() { mutable.update { it.copy(error=null) } }
 }

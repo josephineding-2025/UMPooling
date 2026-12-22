@@ -23,6 +23,7 @@ enum class FeedTimeWindow(val label: String, val labelRes: Int) {
 }
 
 enum class FeedSortOption(val label: String, val labelRes: Int) {
+    BEST_MATCH("Best match", R.string.sort_best_match),
     PROXIMITY("Nearest Pickup", R.string.sort_nearest_pickup),
     DEPARTURE_TIME("Earliest Time", R.string.sort_earliest_time),
     CO2_SAVED("Most CO₂ Saved", R.string.sort_most_co2_saved),
@@ -33,8 +34,10 @@ data class FeedFilterCriteria(
     val referenceOrigin: CampusLocation? = null,
     val destinationLocation: CampusLocation? = null,
     val timeWindow: FeedTimeWindow = FeedTimeWindow.ALL,
-    val sortBy: FeedSortOption = FeedSortOption.DEPARTURE_TIME,
-    val maxOriginRadiusKm: Double? = null
+    val sortBy: FeedSortOption = FeedSortOption.BEST_MATCH,
+    val maxOriginRadiusKm: Double? = null,
+    /** When the passenger wants to leave; null means "as soon as possible". */
+    val preferredTime: java.time.Instant? = null,
 )
 
 data class EnrichedTripOffer(
@@ -179,6 +182,9 @@ object FeedFilterEngine {
             .toList()
 
         return when (criteria.sortBy) {
+            FeedSortOption.BEST_MATCH -> enriched.sortedWith(
+                compareBy<EnrichedTripOffer> { matchScore(it, criteria.preferredTime) }.thenBy { it.offer.departureTime }
+            )
             FeedSortOption.PROXIMITY -> enriched.sortedWith(
                 compareBy<EnrichedTripOffer> { it.proximityKm ?: Double.MAX_VALUE }
                     .thenBy { it.offer.departureTime }
@@ -187,5 +193,30 @@ object FeedFilterEngine {
             FeedSortOption.CO2_SAVED -> enriched.sortedByDescending { it.co2Estimate.totalTripCo2Kg }
             FeedSortOption.LOWEST_COST -> enriched.sortedBy { it.offer.costPerSeat }
         }
+    }
+
+    /** One kilometre of extra walk to the pickup counts the same as 30 minutes of waiting. */
+    private const val KM_PER_HOUR = 2.0
+
+    /**
+     * B-17: how well a ride fits, lower is better: distance to its pickup point plus how far its
+     * departure is from the preferred time (or from now). Unknown distance counts as zero.
+     */
+    fun matchScore(item: EnrichedTripOffer, preferredTime: java.time.Instant?, now: java.time.Instant = java.time.Instant.now()): Double {
+        val departure = campusTime(item.offer.departureTime)?.toInstant()
+        val hours = departure?.let { kotlin.math.abs(java.time.Duration.between(preferredTime ?: now, it).toMinutes()) / 60.0 } ?: 24.0
+        return (item.proximityKm ?: 0.0) + hours * KM_PER_HOUR
+    }
+
+    /**
+     * B-17: a few rides closest to the passenger's pickup point and time, shown above the full list.
+     * Only offered when a pickup point is known, so the suggestion is about the passenger, not just the clock.
+     */
+    fun recommendations(items: List<EnrichedTripOffer>, criteria: FeedFilterCriteria, limit: Int = 3,
+                        now: java.time.Instant = java.time.Instant.now()): List<EnrichedTripOffer> {
+        if (criteria.referenceOrigin == null || items.size <= limit) return emptyList()
+        return items.filter { (it.proximityKm ?: Double.MAX_VALUE) <= 3.0 }
+            .sortedBy { matchScore(it, criteria.preferredTime, now) }
+            .take(limit)
     }
 }

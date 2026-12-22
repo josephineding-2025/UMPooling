@@ -281,7 +281,7 @@
     <string name="live_offer_empty_hint">Cuba tarikh lain atau kurangkan bilangan tempat duduk.</string>
     <string name="live_offer_unavailable">Perjalanan ini tidak lagi tersedia untuk bilangan tempat duduk yang diminta.</string>
     <string name="live_booking_review">Semak tempahan</string>
-    <string name="live_booking_confirm">Sahkan</string>
+    <string name="live_booking_confirm">Hantar permintaan tempahan</string>
     <string name="live_booking_failed">Tempahan tidak dapat disahkan. Semak Perjalanan Saya sebelum mencuba lagi. Perjalanan mungkin sudah penuh.</string>
     <string name="live_pickup">Lokasi pengambilan</string>
     <string name="live_destination">Destinasi</string>
@@ -328,7 +328,7 @@
     <!-- Need a Ride / Find Ride Form -->
     <string name="find_a_ride">Cari Perjalanan</string>
     <string name="voice_request_label">Permintaan suara · Semak dan isi medan</string>
-    <string name="confirm_and_find_rides">Sahkan &amp; Cari Perjalanan  →</string>
+    <string name="confirm_and_find_rides">Jadualkan permintaan tumpangan</string>
     <string name="posting_request">Menghantar Permintaan…</string>
     <string name="fewer_seats">Kurang tempat duduk</string>
     <string name="more_seats">Lebih tempat duduk</string>
@@ -761,7 +761,6 @@
     <string name="ride_requests_empty">Belum ada permintaan yang sepadan</string>
     <string name="ride_requests_empty_hint">Siarkan tawaran tumpangan. Permintaan penumpang di sepanjang laluan anda akan dipaparkan di sini.</string>
     <string name="ride_requests_failed">Tidak dapat memuatkan permintaan tumpangan. Ketik muat semula untuk cuba lagi.</string>
-    <string name="ride_requests_how_to_take">Untuk menerima permintaan, tawarkan tumpangan pada laluan dan masa yang sama.</string>
     <string name="ride_request_any_time">Bila-bila masa</string>
     <string name="ride_request_unknown_place">Lokasi tidak ditetapkan</string>
     <string name="my_rides_title">Tumpangan saya</string>
@@ -785,5 +784,62 @@
     </plurals>
     <plurals name="my_ratings_count">
         <item quantity="other">Daripada %d penilaian</item>
+    </plurals>
+    <string name="trips_posted">Disiarkan</string>
+    <string name="trips_expired">Tamat tempoh</string>
+    <string name="trips_side_passenger">Sebagai penumpang</string>
+    <string name="trips_side_driver">Sebagai pemandu</string>
+    <string name="trips_action_accept">Terima</string>
+    <string name="trips_action_decline">Tolak</string>
+    <string name="trips_action_cancel_request">Batal permintaan</string>
+    <string name="trips_action_review">Semak permintaan</string>
+    <string name="trips_label_declined">Ditolak oleh pemandu</string>
+    <string name="trips_label_not_accepted">Tidak diterima tepat pada masanya</string>
+    <string name="trips_label_waiting_driver">Menunggu pemandu</string>
+    <string name="trips_label_expired">Tamat tempoh</string>
+    <string name="trips_label_driver_offered">Pemandu menawarkan tumpangan</string>
+    <string name="trips_label_request_posted">Permintaan tumpangan disiarkan</string>
+    <string name="trips_label_needs_answer">Permintaan tempahan</string>
+    <string name="trips_label_passengers_confirmed">Penumpang disahkan</string>
+    <string name="trips_label_offer_posted">Menunggu tempahan</string>
+    <string name="trips_label_waiting_passenger">Menunggu penumpang</string>
+    <string name="trips_per_seat">%1$s setiap tempat</string>
+    <string name="trips_total">Jumlah %1$s</string>
+    <string name="trip_error_title">Belum boleh dilakukan</string>
+    <string name="trip_error_respond">Jawapan anda tidak dapat dihantar. Muat semula dan cuba lagi.</string>
+    <string name="trip_error_offer_request">Tumpangan anda tidak dapat ditawarkan. Muat semula dan cuba lagi.</string>
+    <string name="trip_status_rejected">Ditolak</string>
+    <string name="trip_error_offer_closed">Tumpangan ini tidak lagi dibuka untuk tempahan.</string>
+    <string name="trip_error_no_seats">Tempat duduk tidak mencukupi untuk tumpangan ini.</string>
+    <string name="trip_error_already_offered">Pemandu lain sudah menawarkan tumpangan untuk permintaan ini.</string>
+    <string name="trip_error_not_on_route">Permintaan ini tiada di laluan tumpangan itu.</string>
+    <string name="booking_error_departed">Tumpangan ini sudah bertolak.</string>
+    <string name="booking_error_exists">Anda sudah ada tempahan untuk tumpangan ini. Bukanya di Perjalanan Saya.</string>
+    <string name="booking_error_changed">Pemandu telah mengubah tumpangan ini. Muat semula untuk melihat butiran terkini sebelum menempah.</string>
+    <string name="trip_wait_no_passengers">Anda boleh bermula selepas penumpang disahkan.</string>
+    <string name="trip_wait_too_early">Anda boleh memulakan perjalanan ini dari %1$s (2 jam sebelum bertolak).</string>
+    <string name="trip_wait_passenger_confirm">Menunggu penumpang mengesahkan perjalanan tamat.</string>
+    <string name="trip_pending_bookings_title">Permintaan tempahan</string>
+    <string name="trip_pending_bookings_hint">Tempat duduk mereka ditahan sehingga anda menjawab.</string>
+    <string name="trip_reject">Tolak</string>
+    <string name="trip_accept">Terima</string>
+    <string name="ticket_waiting_driver">Menunggu pemandu menerima tempahan anda. Tempat duduk anda ditahan sehingga itu.</string>
+    <string name="schedule_saved_title">Permintaan tumpangan dijadualkan</string>
+    <string name="schedule_saved">Pemandu sehala kini boleh melihatnya. Pantau di Perjalanan Saya.</string>
+    <string name="ride_request_offered_waiting">Anda telah menawarkan tumpangan. Menunggu penumpang menerima.</string>
+    <string name="ride_request_offered_other">Pemandu lain telah menawarkan tumpangan.</string>
+    <string name="ride_request_no_fitting_offer">Tiada tumpangan anda yang dibuka mempunyai tempat duduk yang cukup untuk permintaan ini.</string>
+    <string name="ride_request_offer_my_ride">Tawarkan tumpangan saya</string>
+    <string name="ride_request_choose_offer">Tawarkan tumpangan yang mana?</string>
+    <string name="ride_request_choose_hint">Penumpang boleh menerima atau menolaknya.</string>
+    <string name="trip_error_passenger_booked">Penumpang ini sudah ada tempahan untuk tumpangan itu.</string>
+    <string name="sort_best_match">Paling sepadan</string>
+    <string name="feed_recommended">Disyorkan untuk anda</string>
+    <string name="feed_all_rides">Semua tumpangan</string>
+    <plurals name="trips_requests_to_answer">
+        <item quantity="other">%d permintaan tempahan</item>
+    </plurals>
+    <plurals name="trips_passengers_booked">
+        <item quantity="other">%d tempat ditempah</item>
     </plurals>
 </resources>

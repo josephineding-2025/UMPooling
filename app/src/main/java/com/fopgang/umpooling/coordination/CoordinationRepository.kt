@@ -72,7 +72,13 @@ data class TripRecord(
     @SerialName("co2_saved_kg")
     val co2SavedKg: Double? = null,
 )
-data class CoordinationData(val bookings:List<BookingRecord>,val offers:List<TripOffer>,val trips:List<TripRecord>)
+/** Everything the Trips tab and Trip details show. [requests]: the user's own ride requests and those the user offered a ride on. */
+data class CoordinationData(
+ val bookings:List<BookingRecord>,
+ val offers:List<TripOffer>,
+ val trips:List<TripRecord>,
+ val requests:List<com.fopgang.umpooling.data.RideRequest> = emptyList(),
+)
 enum class ConversationKind(val column:String) { BOOKING("booking_id"), TRIP("trip_id") }
 data class ConversationContext(val kind:ConversationKind,val id:String) {
  init { require(UUID.fromString(id).toString()==id.lowercase()) }
@@ -107,10 +113,15 @@ class CoordinationRepository(val owner:String):ChatGateway {
   val offers=mutableMapOf<String,TripOffer>()
   client.postgrest["trip_offers"].select { filter {eq("driver_id",owner)} }.decodeList<TripOffer>()
    .forEach { offers[it.tripOfferId!!]=it }
-  (bookings.map {it.offerId}+trips.map {it.offerId}).distinct().forEach { id->
+  // My ride requests, plus requests I offered one of my rides on (B-13, B-25).
+  val requests=client.postgrest["ride_requests"].select { filter { eq("user_id",owner) } }.decodeList<com.fopgang.umpooling.data.RideRequest>() +
+   if(offers.isEmpty()) emptyList() else client.postgrest["ride_requests"].select {
+    filter { isIn("trip_offer_id",offers.keys.toList()); neq("user_id",owner) }
+   }.decodeList<com.fopgang.umpooling.data.RideRequest>()
+  (bookings.map {it.offerId}+trips.map {it.offerId}+requests.mapNotNull {it.tripOfferId}).distinct().forEach { id->
    if(id !in offers) client.postgrest["trip_offers"].select {filter {eq("trip_offer_id",id)}}.decodeList<TripOffer>().firstOrNull()?.let {offers[id]=it}
   }
-  CoordinationData(bookings,offers.values.toList(),trips)
+  CoordinationData(bookings,offers.values.toList(),trips,requests.distinctBy { it.requestId })
  }
  suspend fun cancelBooking(id:String):Result<Unit> = suspendRunCatching {
   checkOwner()
@@ -122,6 +133,33 @@ class CoordinationRepository(val owner:String):ChatGateway {
   checkOwner()
   UUID.fromString(id)
   RideRepository().cancelTripOffer(id).getOrThrow()
+  Unit
+ }
+ /** Driver accepts or rejects a passenger's pending booking (B-18). */
+ suspend fun respondBooking(id:String,accept:Boolean):Result<Unit> = suspendRunCatching {
+  checkOwner(); UUID.fromString(id)
+  client.postgrest.rpc("respond_booking", kotlinx.serialization.json.buildJsonObject {
+   put("p_booking_id", kotlinx.serialization.json.JsonPrimitive(id)); put("p_accept", kotlinx.serialization.json.JsonPrimitive(accept)) })
+  Unit
+ }
+ /** Driver offers one of their open rides on a passenger's request (B-25). */
+ suspend fun offerRideForRequest(requestId:String,offerId:String):Result<Unit> = suspendRunCatching {
+  checkOwner(); UUID.fromString(requestId); UUID.fromString(offerId)
+  client.postgrest.rpc("offer_ride_for_request", kotlinx.serialization.json.buildJsonObject {
+   put("p_request_id", kotlinx.serialization.json.JsonPrimitive(requestId)); put("p_trip_offer_id", kotlinx.serialization.json.JsonPrimitive(offerId)) })
+  Unit
+ }
+ /** Passenger accepts or declines a driver's ride offer on their request (B-25). */
+ suspend fun respondRideOffer(requestId:String,accept:Boolean):Result<Unit> = suspendRunCatching {
+  checkOwner(); UUID.fromString(requestId)
+  client.postgrest.rpc("respond_ride_offer", kotlinx.serialization.json.buildJsonObject {
+   put("p_request_id", kotlinx.serialization.json.JsonPrimitive(requestId)); put("p_accept", kotlinx.serialization.json.JsonPrimitive(accept)) })
+  Unit
+ }
+ /** Passenger cancels a ride request that has no booking yet. */
+ suspend fun cancelRequest(requestId:String):Result<Unit> = suspendRunCatching {
+  checkOwner(); UUID.fromString(requestId)
+  RideRepository().cancelRideRequest(requestId).getOrThrow()
   Unit
  }
  suspend fun act(action:TripAction,id:String):Result<Unit> = suspendRunCatching {

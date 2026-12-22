@@ -4,7 +4,7 @@ Rules: one row per bug. Fix it on a `fix/<short-name>` branch and move the row t
 
 Test round 1: full-system run on a phone and emulator, 21 Dec 2026, found by Member 1. Bugs are grouped by test scenario. The same problem reported twice is merged into one row.
 
-Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GMT) until 19:39 on 21 Dec, so the app thought it was 8 hours later than it was. It was corrected to network time and Asia/Kuala_Lumpur. Every check that uses the device clock (offer in the future, already departed, ride now or later) must be retested: B-10, B-13 and B-14 are marked "retest". Before each test day, check that every test device shows the correct Malaysia time.
+Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GMT) until 19:39 on 21 Dec, so the app thought it was 8 hours later than it was. It was corrected to network time and Asia/Kuala_Lumpur. Every check that uses the device clock (offer in the future, already departed, ride now or later) was retested with the correct clock on 22 Dec (B-10, B-13, B-14). Before each test day, check that every test device shows the correct Malaysia time.
 
 ## Open
 
@@ -14,26 +14,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 |---|---|---|---|---|
 | B-12 | FR1.3 | Edit profile, choose Both, Car, Petrol, plate and model filled, tap Save profile | Profile saved | "Could not save. Check your connection and try again." Not reproduced on 22 Dec: saving Both, Car, Petrol with plate and model worked on the emulator. The real server error is now written to the device log (tag `ProfileRepository`), so capture it with logcat if it happens again |
 
-### S3 Find, schedule and book a ride
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-13 | FR2.1 | Home, Schedule a Ride, fill in the form, tap Confirm schedule | The scheduled request is saved and shown as confirmed (and visible to drivers) | User is sent to the Available Rides tab; the request does not appear to be scheduled. Retest: the "ride now or later" choice uses the device clock, which was 8 hours fast |
-| B-14 | FR2.2 | Find a ride (UMSC to Faculty of Dentistry, 22 Dec 09:30, 3 seats free), choose pickup point, Review booking, Confirm | Booking request is sent; the driver then accepts or rejects it | "Couldn't confirm your booking. Check My Trips before trying again. The ride may have filled up." Confirm stays disabled. Cause TBC (the generic message hides the server error). Retest with the corrected emulator clock |
-| B-17 | FR2.3 | Open Find a Carpool | All available rides, sorted by nearest pickup point and closest departure time. The app also recommends a few rides closest to the passenger's pickup point and time (and to the driver's side for requests) | Not checked yet against this rule (TBC after B-09) |
-| B-18 | FR2.2 | Passenger picks a pickup point and taps Review booking, then Confirm | Booking goes to the driver as a request; the driver must accept it before the seat is confirmed | TBC: confirm the current flow once B-14 is fixed |
-
-### S3 Offer, trips and feed (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-22 | FR4.1 | Driver starts a trip, then opens Trip details before the passenger has confirmed the trip ended | A button whose action must wait for another step is shown greyed out, with the reason (e.g. "Finish trip" disabled with "Waiting for the passenger to confirm the trip ended"). Applies to every lifecycle button | "Finish trip" can be tapped and only fails afterwards |
-| B-23 | FR4.1 | Driver taps Start trip when the departure is more than 2 hours away | A pop-up (dialog) with the exact reason, e.g. "Too early to start. You can start from 2 hours before departure" | Reason not clear enough to the driver. Related to B-11 (messages now mapped, but shown as small inline text, not a pop-up) |
-| B-24 | FR3.2 | Sign in as a Driver or Both user who has offers and also bookings, open the Trips tab | An obvious switch at the top (e.g. "As driver" / "As passenger") so the user's offers and the bookings they made as a passenger are listed separately | Offers and bookings are mixed in one list |
-| B-25 | FR3.2 | Open the Trips tab and look at the status filters | Filters and badges for every state: Posted (offer with no booking yet), Pending (passenger booked but driver has not accepted, or driver requested but passenger has not accepted), Confirmed (accepted by the other side), Active (trip started), Completed, Expired (date passed and nobody booked), Cancelled | Only All, Pending, Confirmed and Active; past offers with no booking still show as open |
-| B-26 | NFR (usability) | Open the Trips tab and leave it open | The list stays still. The user refreshes by pulling down or tapping a refresh button | The whole page keeps refreshing by itself |
-| B-27 | FR3.2 | As a driver, open the Trips tab and look at your own trip cards (e.g. "Your trip", fsktm → dentistry, Mon 4:30 PM) | Card shows you as the driver, with driver actions (e.g. passengers, Start trip). No "Message driver" on your own trip | Card reads as a passenger booking ("2 seats available · RM4 per seat") with a "Message driver" button, so the driver is shown as a passenger |
-
 ### S4 Voice request and push (test round 1, 22 Dec 2026)
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
@@ -41,20 +21,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-28 | FR2.4 (voice) | Book a Ride, AI Smart Request, press and hold "Hold To Talk", say a request (e.g. "Ride from KK12 to faculty at 8am tomorrow for 2") | The spoken words appear as text and are parsed into the booking form | Always "Could not recognize speech. Try again or type your request." straight after pressing, on both the emulator and a real phone. Cause TBC: the app uses the phone's built-in speech recogniser (Android `SpeechRecognizer`), so it depends on the device's Google speech service, microphone permission and language |
 | B-29 | FR2.4 (AI parse) | AI Smart Request, type a request (e.g. "From KK1 to KL Sentral this Friday evening, 3 seats"), press enter | Pickup, destination, date, time and seats are filled in | Nothing is filled in (no pickup point, no time). Cause found: the `parse-ride-request` Edge Function is not deployed on the live Supabase project (it returns 404 "Requested function was not found"). It also needs a `GEMINI_API_KEY` (or `OPENROUTER_API_KEY`) secret |
 | B-30 | FR2.5 (push) | Trigger an event that should notify another user: a passenger books a driver's offer, a chat message, a driver accepts | The other user's device shows a push notification | No push notification arrives for any of the three events, on both the emulator and a real phone. The push worker (`swift-worker`) is deployed; cause TBC (database webhooks, Firebase secrets or the device's FCM token) |
-
-### Display polish (found while reviewing PR #31)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-19 | FR3.2 | Open My Trips | Cards show campus names ("Faculty of Computer Science and Information Technology") | Cards show raw zone ids ("fsktm → engineering", "science") |
-| B-20 | FR3.2 | Open My Trips or a ticket | A short booking reference (e.g. 8 characters) | Full 32-character reference "UMP-4A7C7EE0DC824C569AD23C72E16691B7" squeezes the card header and wraps |
-| B-21 | FR3.2, FR4.1 | Open a ticket or Trip Details for an active trip | Readable, translated status ("In progress") | Raw database value "in_progress" (shown twice on the ticket) |
-
-### Error messages that hide the real reason
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-10 | FR2.2 | Open an offer that is yours, already departed or not open | A specific reason: own ride, already departed, not enough seats, no longer open | Button disabled with the generic text "This offer is unavailable for booking". Retest: a 21:30 offer was blocked because the emulator clock was 8 hours fast, so it looked departed |
 
 ## Closed
 
@@ -73,3 +39,17 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-08 | Member 1 | 22 Dec 2026 | Find a Carpool, Schedule a Ride and Offer a Ride ask for an emergency contact first, with "Add contact" to the Emergency contact screen |
 | B-09 | Member 1 | 22 Dec 2026 | Passenger: no Offer a Ride, offering is blocked with a reason. Driver: "Ready to drive?" card, Ride requests (requests that overlap the driver's offers), booking is blocked with a reason. Both: Find a Carpool asks "Passenger or Driver" every time |
 | B-31 | Member 1 | 22 Dec 2026 | `RequestStatus` now uses the live `request_status` labels (pending, accepted, rejected, cancelled). Cancelling a request sends `cancelled`; Ride requests filters `pending` on the server again. Test schema updated to match. Retest B-13 with this fix |
+| B-10 | Member 1 | 22 Dec 2026 | Trip Details says exactly why a ride cannot be booked: your own ride, already left, no longer open, or not enough seats |
+| B-13 | Member 1 | 22 Dec 2026 | Schedule a Ride saves the request, shows "Ride request scheduled" and opens My Trips (passenger side), where the request is Posted and can be cancelled. Cause: the screen sent users to Available Rides and My Trips never loaded ride requests |
+| B-14 | Member 1 | 22 Dec 2026 | Booking failures show the server reason in a pop-up. A passenger can book again after a cancelled or rejected booking on the same ride (it used to fail with "a booking already exists"). Booking verified end to end on two emulators (migration 18) |
+| B-17 | Member 1 | 22 Dec 2026 | Find a Carpool keeps the Home search (pickup, destination, date), sorts by "Best match" (pickup distance plus closeness to the preferred time) and shows up to 3 "Recommended for you" rides near the pickup |
+| B-18 | Member 1 | 22 Dec 2026 | A booking starts as "Waiting for driver" and holds its seats; the driver accepts or rejects it in Trip details (respond_booking, migration 18). Pending bookings are rejected when the trip starts |
+| B-19 | Member 1 | 22 Dec 2026 | Trip cards show campus names |
+| B-20 | Member 1 | 22 Dec 2026 | Trip cards and tickets show "UMP-" plus 8 characters |
+| B-21 | Member 1 | 22 Dec 2026 | Statuses are translated labels; the ticket shows the status once |
+| B-22 | Member 1 | 22 Dec 2026 | Start trip and Finish trip are greyed out with the reason: no confirmed passenger, too early (with the exact start time), or waiting for a passenger to confirm the end |
+| B-23 | Member 1 | 22 Dec 2026 | Failed trip, booking and request actions explain the reason in a pop-up |
+| B-24 | Member 1 | 22 Dec 2026 | Trips tab has an "As passenger / As driver" switch for Both, remembered between visits; Passenger and Driver see only their side |
+| B-25 | Member 1 | 22 Dec 2026 | Filters and badges: Posted, Pending, Confirmed, Active, Completed, Expired, Cancelled. Drivers offer one of their rides on a passenger request ("Offer my ride"); the passenger accepts or declines on the Trips card (migrations 18 and 19) |
+| B-26 | Member 1 | 22 Dec 2026 | Trips and Trip details load on open only; pull down or tap refresh to reload |
+| B-27 | Member 1 | 22 Dec 2026 | Driver offers and trips use the driver card: seats left and booked, Review requests or Details, never "Message driver" |

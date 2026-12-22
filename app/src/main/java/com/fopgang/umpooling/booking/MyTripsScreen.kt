@@ -22,6 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -43,13 +45,27 @@ import com.fopgang.umpooling.ui.theme.UMPoolingTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** B-25: every state a trip card can be in, in filter order. */
 enum class MyTripStatus(@StringRes val labelRes: Int) {
+    Posted(R.string.trips_posted),
     Pending(R.string.trips_pending),
     Confirmed(R.string.confirmed),
     Active(R.string.trips_active),
     Completed(R.string.trips_completed),
+    Expired(R.string.trips_expired),
     Cancelled(R.string.trips_cancelled),
 }
+
+/** B-24: which side of the app a trip belongs to. */
+enum class TripSide { PASSENGER, DRIVER }
+
+/** Buttons a card can show besides opening its details. */
+enum class TripCardAction(@StringRes val labelRes: Int) {
+    ACCEPT_RIDE_OFFER(R.string.trips_action_accept),
+    DECLINE_RIDE_OFFER(R.string.trips_action_decline),
+    CANCEL_REQUEST(R.string.trips_action_cancel_request),
+}
+
 data class MyTripItem(
     val id: String,
     val status: MyTripStatus,
@@ -66,10 +82,14 @@ data class MyTripItem(
     val detailRoute: String,
     val chatRoute: String? = null,
     val sosRoute: String? = null,
+    val side: TripSide = TripSide.PASSENGER,
+    val waitingCount: Int = 0,
+    val requestId: String? = null,
+    val actions: List<TripCardAction> = emptyList(),
 )
 
-/** Responsive trip list. Resource IDs/routes remain separate from display text. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Responsive trip list. Loads only on open, pull-down or the refresh button (B-26). */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun MyTripsScreen(
     trips: List<MyTripItem>,
@@ -78,12 +98,26 @@ fun MyTripsScreen(
     loading: Boolean = false,
     error: String? = null,
     refresh: (() -> Unit)? = null,
+    role: String? = null,
+    side: TripSide? = null,
+    onSideChange: (TripSide) -> Unit = {},
+    onAction: (MyTripItem, TripCardAction) -> Unit = { _, _ -> },
 ) {
     val dark = LocalBrandPalette.current.dark
     val colors = MaterialTheme.colorScheme
     var filter by rememberSaveable { mutableStateOf<MyTripStatus?>(null) }
-    val visible=trips.filter {filter == null || it.status == filter}
-        .sortedBy {when(it.status) {MyTripStatus.Active->0;MyTripStatus.Confirmed->1;MyTripStatus.Pending->2;else->3}}
+    // Both gets the switch; Passenger and Driver see only their own side. Without a known role
+    // (demo), the switch appears when there are trips on both sides.
+    val hasBothSides = trips.any { it.side == TripSide.PASSENGER } && trips.any { it.side == TripSide.DRIVER }
+    val showSwitch = role == "both" || (role == null && hasBothSides)
+    val currentSide = when {
+        showSwitch -> side ?: TripSide.PASSENGER
+        role == "drivers" -> TripSide.DRIVER
+        role == "passengers" -> TripSide.PASSENGER
+        else -> trips.firstOrNull()?.side ?: TripSide.PASSENGER
+    }
+    val sideTrips = trips.filter { it.side == currentSide }
+    val visible = sideTrips.filter { filter == null || it.status == filter }.sortedBy { it.status.ordinal.let { o -> if (it.status == MyTripStatus.Active) -1 else o } }
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp,
         LocalTextStyle provides LocalTextStyle.current.copy(fontFamily=RideFont,fontSize=13.sp,lineHeight=18.sp,color=TripsInk.brandInk)) {
         Box(Modifier.fillMaxSize().background(Color(0xFFFCE9E0).brandSurface).darkBrandBackdrop().lightBrandGlow {
@@ -91,50 +125,50 @@ fun MyTripsScreen(
             val light=Brush.radialGradient(listOf(Color(0xFFFDECE3),Color.Transparent),Offset(0f,size.height*.68f),size.width*1.5f)
             onDrawBehind {drawRect(top);drawRect(light)}
         }) {
-            Column(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+            androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                isRefreshing = loading, onRefresh = { refresh?.invoke() }, modifier = Modifier.fillMaxSize(),
+            ) {
+                LazyColumn(Modifier.fillMaxSize(),
                     contentPadding=PaddingValues(start=20.dp,end=20.dp,top=38.dp,bottom=24.dp + LocalCommuterNavigationPadding.current),
                     verticalArrangement=Arrangement.spacedBy(10.dp)) {
                     item {
-                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             Text(stringResource(R.string.my_trips),Modifier.weight(1f),fontSize=29.sp,lineHeight=36.sp,fontWeight=FontWeight.ExtraBold)
-                            Surface(onClick={navigate("notifications")},modifier=Modifier.size(if (dark) 48.dp else 46.dp).darkBrandGlass(CircleShape),
-                                shape=CircleShape,color=if (dark) Color.Transparent else Color.White.copy(alpha=.25f).brandSurface,
-                                border=if (dark) null else BorderStroke(1.dp,Color.White)) {
-                                Box(contentAlignment=Alignment.Center) {
-                                    FeatureIcon(FeatureSymbol.Bell, tint=if (dark) Color.White else PoolDesign.Strong,
-                                        description=stringResource(R.string.notifications))
-                                    Box(Modifier.align(Alignment.TopEnd).padding(top=11.dp,end=12.dp)
-                                        .size(9.dp).background(Color(0xFFF36955),RoundedCornerShape(3.dp))
-                                        .border(1.dp,Color.White,RoundedCornerShape(3.dp)))
+                            refresh?.let { action ->
+                                HeaderCircle(onClick = action, enabled = !loading) {
+                                    Icon(androidx.compose.material.icons.Icons.Filled.Refresh, stringResource(R.string.trip_refresh),
+                                        tint = if (dark) Color.White else PoolDesign.Strong)
                                 }
                             }
+                            HeaderCircle(onClick = { navigate("notifications") }) {
+                                FeatureIcon(FeatureSymbol.Bell, tint=if (dark) Color.White else PoolDesign.Strong,
+                                    description=stringResource(R.string.notifications))
+                            }
                         }
-                        Spacer(Modifier.height(14.dp))
+                        if (showSwitch) {
+                            Spacer(Modifier.height(14.dp))
+                            SideSwitch(currentSide) { filter = null; onSideChange(it) }
+                        }
+                        Spacer(Modifier.height(12.dp))
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                             horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            (listOf(null) + MyTripStatus.entries.filter { status ->
-                                status in listOf(MyTripStatus.Pending, MyTripStatus.Confirmed, MyTripStatus.Active) || trips.any { it.status == status }
-                            }).forEach { status ->
-                                val count=trips.count {it.status == status}
+                            (listOf(null) + MyTripStatus.entries).forEach { status ->
+                                val count = sideTrips.count { it.status == status }
                                 val selected = filter == status
                                 val treatment = if (selected) Modifier.darkBrandAction(CircleShape) else Modifier.darkBrandGlass(CircleShape)
-                                val labelColor = if (selected) {
-                                    if (dark) colors.onPrimary else Color.White
-                                } else TripsInk.brandInk
+                                val labelColor = if (selected) { if (dark) colors.onPrimary else Color.White } else TripsInk.brandInk
                                 Surface(selected=selected,onClick={filter = status},shape=CircleShape,modifier=treatment,
                                     color=if (dark) Color.Transparent else if (selected) TripsInk else Color.White.copy(alpha=.5f).brandSurface,
                                     border=if (dark || selected) null else BorderStroke(1.dp,Color.White)) {
                                     Row(Modifier.heightIn(min=34.dp).padding(horizontal=16.dp,vertical=8.dp),
                                         verticalAlignment=Alignment.CenterVertically) {
                                         Text(stringResource(status?.labelRes ?: R.string.ui_all),fontSize=13.sp,fontWeight=FontWeight.SemiBold,color=labelColor)
-                                        if(status != null) Text(" $count",color=if (selected) labelColor else if (dark) colors.primary else Color(0xFFCF4F35),fontSize=13.sp,fontWeight=FontWeight.Bold)
+                                        if(status != null && count > 0) Text(" $count",color=if (selected) labelColor else if (dark) colors.primary else Color(0xFFCF4F35),fontSize=13.sp,fontWeight=FontWeight.Bold)
                                     }
                                 }
                             }
                         }
                     }
-                    if(loading) item {LinearProgressIndicator(Modifier.fillMaxWidth())}
                     if(error!=null) item {
                         Text(error,color=MaterialTheme.colorScheme.error)
                         refresh?.let {TextButton(it) {Text(stringResource(R.string.booking_retry))}}
@@ -143,33 +177,21 @@ fun MyTripsScreen(
                         val shape = RoundedCornerShape(25.dp)
                         Surface(Modifier.darkBrandGlass(shape, highlighted = true), shape=shape,
                             color=if (dark) Color.Transparent else Color.White.copy(alpha=.7f).brandSurface) {
-                            Column(Modifier.fillMaxWidth().padding(24.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(stringResource(R.string.trips_empty),fontWeight=FontWeight.Bold,fontSize=17.sp)
                                 Text(stringResource(if (filter == null) R.string.trips_empty_all else R.string.trips_empty_filter))
-                                Surface(
-                                    onClick = { navigate("find_ride") },
-                                    modifier = Modifier.padding(top = 8.dp).darkBrandAction(CircleShape),
-                                    shape = CircleShape,
-                                    color = if (dark) Color.Transparent else Color.Black,
-                                ) {
-                                    Text(
-                                        stringResource(R.string.find_ride),
-                                        Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                        color = if (dark) colors.onPrimary else Color.White,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        lineHeight = 12.sp,
-                                    )
+                                val (label, route) = if (currentSide == TripSide.DRIVER) R.string.offer_ride to "offer_ride" else R.string.find_ride to "find_ride"
+                                Surface(onClick = { navigate(route) }, modifier = Modifier.padding(top = 8.dp).darkBrandAction(CircleShape),
+                                    shape = CircleShape, color = if (dark) Color.Transparent else Color.Black) {
+                                    Text(stringResource(label), Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                        color = if (dark) colors.onPrimary else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
                     }
                     items(visible,key={it.id}) {trip->
-                        when(trip.status) {
-                            MyTripStatus.Active -> ActiveTripCard(trip,navigate) {onSos(trip)}
-                            MyTripStatus.Pending -> PendingTripCard(trip,navigate)
-                            else -> BookingTripCard(trip,navigate)
-                        }
+                        if (trip.status == MyTripStatus.Active) ActiveTripCard(trip,navigate) {onSos(trip)}
+                        else TripListCard(trip, navigate) { onAction(trip, it) }
                     }
                 }
             }
@@ -179,6 +201,40 @@ fun MyTripsScreen(
 
 private val TripsInk=Color(0xFF272322)
 private val TripsMuted=Color(0xFF805F55)
+
+@Composable
+private fun HeaderCircle(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
+    val dark = LocalBrandPalette.current.dark
+    Surface(onClick=onClick, enabled=enabled, modifier=Modifier.size(if (dark) 48.dp else 46.dp).darkBrandGlass(CircleShape),
+        shape=CircleShape,color=if (dark) Color.Transparent else Color.White.copy(alpha=.25f).brandSurface,
+        border=if (dark) null else BorderStroke(1.dp,Color.White)) {
+        Box(contentAlignment=Alignment.Center) { content() }
+    }
+}
+
+/** B-24: an obvious two-way switch between my bookings and my offers. */
+@Composable
+private fun SideSwitch(side: TripSide, onChange: (TripSide) -> Unit) {
+    val dark = LocalBrandPalette.current.dark
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth().darkBrandGlass(CircleShape), shape = CircleShape,
+        color = if (dark) Color.Transparent else Color.White.copy(alpha = .55f).brandSurface,
+        border = if (dark) null else BorderStroke(1.dp, Color.White)) {
+        Row(Modifier.padding(4.dp)) {
+            listOf(TripSide.PASSENGER to R.string.trips_side_passenger, TripSide.DRIVER to R.string.trips_side_driver).forEach { (value, label) ->
+                val selected = value == side
+                Surface(onClick = { onChange(value) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                    .semantics { this.selected = selected; role = androidx.compose.ui.semantics.Role.Tab },
+                    shape = CircleShape, color = if (selected) (if (dark) colors.primary else TripsInk) else Color.Transparent) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(stringResource(label), fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            color = if (selected) (if (dark) colors.onPrimary else Color.White) else TripsInk.brandInk)
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun TripPill(label:String, dark:Boolean=false, active:Boolean=false) {
@@ -210,7 +266,6 @@ private fun TripPill(label:String, dark:Boolean=false, active:Boolean=false) {
 @Composable
 private fun ActiveTripCard(trip:MyTripItem,navigate:(String)->Unit,sos:()->Unit) {
     val dark = LocalBrandPalette.current.dark
-    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(26.dp)
     Surface(onClick={navigate(trip.detailRoute)},shape=shape,
         modifier=Modifier.darkBrandGlass(shape, highlighted = true),
@@ -225,7 +280,7 @@ private fun ActiveTripCard(trip:MyTripItem,navigate:(String)->Unit,sos:()->Unit)
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                     Text("${trip.originLabel()} → ${trip.destinationLabel()}",fontSize=14.sp,lineHeight=19.sp,fontWeight=FontWeight.Bold)
-                    Text(listOf(trip.vehicle,trip.seats?.let { pluralStringResource(R.plurals.home_seats, it, it) }.orEmpty()).filter {it.isNotBlank()}.joinToString(" · "),
+                    Text(listOf(trip.vehicle,trip.seats?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.home_seats, it, it) }.orEmpty()).filter {it.isNotBlank()}.joinToString(" · "),
                         color=TripsMuted.brandInk,fontSize=11.sp)
                 }
                 trip.chatRoute?.let {route->
@@ -241,99 +296,91 @@ private fun ActiveTripCard(trip:MyTripItem,navigate:(String)->Unit,sos:()->Unit)
     }
 }
 
+/** One card for every non-active trip; buttons depend on the side (B-27: no "Message driver" on your own offer). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BookingTripCard(trip:MyTripItem,navigate:(String)->Unit) {
+private fun TripListCard(trip: MyTripItem, navigate: (String) -> Unit, onAction: (TripCardAction) -> Unit) {
     val dark = LocalBrandPalette.current.dark
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(26.dp)
-    Surface(onClick={navigate(trip.detailRoute)},shape=shape,
-        modifier=Modifier.darkBrandGlass(shape, highlighted = true),
-        color=if (dark) Color.Transparent else Color.White.copy(alpha=.78f).brandSurface,
-        border=if (dark) null else BorderStroke(1.dp,Color.White)) {
-        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                TripPill(stringResource(trip.statusLabelRes ?: when (trip.status) {
-                    MyTripStatus.Confirmed -> R.string.trips_confirmed_label
-                    MyTripStatus.Completed -> R.string.trips_completed_label
-                    else -> R.string.trips_cancelled_label
-                }),dark=true)
-                Text(trip.reference,Modifier.padding(top=3.dp),color=TripsMuted.brandInk,fontSize=11.sp,fontWeight=FontWeight.Bold)
+    val waiting = trip.status in setOf(MyTripStatus.Posted, MyTripStatus.Pending)
+    val faded = trip.status in setOf(MyTripStatus.Expired, MyTripStatus.Cancelled)
+    val dashColor = if (dark) colors.primary.copy(alpha = .8f) else Color(0xFFE8A38F)
+    val open = trip.detailRoute.isNotEmpty()
+    Surface(onClick = { if (open) navigate(trip.detailRoute) }, enabled = open, shape = shape,
+        color = if (dark) Color.Transparent else Color.White.copy(alpha = if (waiting) .65f else .78f).brandSurface,
+        border = if (dark || waiting) null else BorderStroke(1.dp, Color.White),
+        modifier = Modifier.darkBrandGlass(shape, outlined = !waiting).alpha(if (faded) .72f else 1f).drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            onDrawWithContent {
+                drawContent()
+                if (waiting) drawOutline(outline, dashColor, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))))
+            }
+        }) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TripPill(trip.statusLabelRes?.let { if (it == R.string.trips_label_needs_answer)
+                    pluralStringResource(R.plurals.trips_requests_to_answer, trip.waitingCount, trip.waitingCount) else stringResource(it) }
+                    ?: stringResource(trip.status.labelRes), dark = !waiting)
+                Text(trip.departure, Modifier.padding(top = 3.dp), color = TripsMuted.brandInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
             Box(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(start=26.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                    FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                        Text(trip.originLabel(),fontSize=14.sp,fontWeight=FontWeight.Bold)
-                        Text(trip.departure,color=TripsMuted.brandInk,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
-                    }
-                    Text(trip.destinationLabel(),fontSize=14.sp,fontWeight=FontWeight.Bold)
+                Column(Modifier.fillMaxWidth().padding(start = 26.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(trip.originLabel(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(trip.destinationLabel(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 RouteDots(Modifier.matchParentSize())
             }
-            HorizontalDivider(color=if (dark) colors.outline else Color(0xFFEED4C8))
-            FlowRow(Modifier.fillMaxWidth().padding(top=5.dp),horizontalArrangement=Arrangement.SpaceBetween,
-                verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                val cost=trip.costPerSeat
-                val summary = trip.summaryLabel()
-                val breakdown = if (trip.seats != null && cost != null) {
-                    stringResource(R.string.trips_price_breakdown,
-                        pluralStringResource(R.plurals.home_seats, trip.seats, trip.seats), money(cost), trip.seats)
-                } else null
-                Text(buildAnnotatedString {
-                    if (breakdown != null && trip.seats != null && cost != null) {
-                        append(breakdown)
-                        append(" ")
-                        withStyle(SpanStyle(fontWeight=FontWeight.Bold,color=TripsInk.brandInk)) {append("RM${money(cost*trip.seats)}")}
-                    } else append(summary)
-                },
-                    Modifier.padding(top=8.dp),fontSize=12.sp,color=Color(0xFF6F5A52).brandInk)
-                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                    trip.chatRoute?.let {route->Surface(onClick={navigate(route)},shape=CircleShape,
-                        modifier=Modifier.darkBrandGlass(CircleShape),color=if (dark) Color.Transparent else Color.White) {
-                        Text(stringResource(R.string.trips_message_driver),Modifier.padding(horizontal=12.dp,vertical=9.dp),fontWeight=FontWeight.Bold,color=TripsInk.brandInk,fontSize=11.sp)
-                    }}
-                    Surface(onClick={navigate(trip.detailRoute)},shape=CircleShape,
-                        modifier=Modifier.darkBrandAction(CircleShape),color=if (dark) Color.Transparent else TripsInk) {
-                        Text(stringResource(if (trip.status == MyTripStatus.Confirmed && trip.statusLabelRes == null) R.string.trips_ticket else R.string.ui_details),
-                            Modifier.padding(horizontal=12.dp,vertical=9.dp),color=if (dark) colors.onPrimary else Color.White,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
-                    }
+            HorizontalDivider(color = if (dark) colors.outline else Color(0xFFEED4C8))
+            Text(trip.detailLine(), fontSize = 12.sp, color = Color(0xFF6F5A52).brandInk)
+            val buttons = trip.actions.isNotEmpty() || (trip.side == TripSide.PASSENGER && trip.chatRoute != null) || open
+            if (buttons) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (trip.side == TripSide.PASSENGER) trip.chatRoute?.let { route ->
+                    CardButton(stringResource(R.string.trips_message_driver), primary = false) { navigate(route) }
                 }
+                trip.actions.forEach { action ->
+                    CardButton(stringResource(action.labelRes), primary = action == TripCardAction.ACCEPT_RIDE_OFFER) { onAction(action) }
+                }
+                if (open) CardButton(stringResource(when {
+                    trip.side == TripSide.PASSENGER && trip.status == MyTripStatus.Confirmed -> R.string.trips_ticket
+                    trip.side == TripSide.DRIVER && trip.status == MyTripStatus.Pending && trip.waitingCount > 0 -> R.string.trips_action_review
+                    else -> R.string.ui_details
+                }), primary = trip.actions.none { it == TripCardAction.ACCEPT_RIDE_OFFER }) { navigate(trip.detailRoute) }
             }
-            Text(stringResource(R.string.trips_contribution_note),color=TripsMuted.brandInk,fontSize=10.sp,lineHeight=14.sp)
+            if (trip.side == TripSide.PASSENGER && trip.costPerSeat != null && !faded)
+                Text(stringResource(R.string.trips_contribution_note), color = TripsMuted.brandInk, fontSize = 10.sp, lineHeight = 14.sp)
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PendingTripCard(trip:MyTripItem,navigate:(String)->Unit) {
-    val shape=RoundedCornerShape(26.dp)
+private fun CardButton(label: String, primary: Boolean, onClick: () -> Unit) {
     val dark = LocalBrandPalette.current.dark
     val colors = MaterialTheme.colorScheme
-    val dashColor = if (dark) colors.primary.copy(alpha = .8f) else Color(0xFFE8A38F)
-    Surface(onClick={navigate(trip.detailRoute)},shape=shape,color=if (dark) Color.Transparent else Color.White.copy(alpha=.65f).brandSurface,
-        modifier=Modifier.darkBrandGlass(shape, outlined = false).drawWithCache {
-            val outline=shape.createOutline(size,layoutDirection,this)
-            onDrawWithContent {
-                drawContent()
-                drawOutline(outline,dashColor,style=Stroke(1.dp.toPx(),pathEffect=PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(),3.dp.toPx()))))
-            }
-        }) {
-        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                TripPill(stringResource(trip.statusLabelRes ?: R.string.trips_pending_group))
-                Text(trip.departure,color=TripsMuted.brandInk,fontSize=11.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(top=4.dp))
-            }
-            Text(stringResource(R.string.trips_pickup_route, trip.originLabel(), trip.destinationLabel()),fontSize=14.sp,lineHeight=19.sp,fontWeight=FontWeight.Bold)
-            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text(trip.summaryLabel(),color=Color(0xFF6F5A52).brandInk,fontSize=12.sp)
-                TextButton({navigate(trip.detailRoute)},contentPadding=PaddingValues(0.dp),modifier=Modifier.heightIn(min=24.dp)) {
-                    Text(stringResource(if (trip.statusLabelRes == null) R.string.trips_review_offer else R.string.ui_view_details),color=if (dark) colors.primary else Color(0xFFA9442F),fontWeight=FontWeight.Bold,fontSize=11.sp)
-                }
-            }
-            Text(stringResource(if (trip.statusLabelRes == R.string.trips_your_offer) R.string.trips_manage_offer else R.string.trips_no_seat_reserved),color=TripsMuted.brandInk,fontSize=10.sp,lineHeight=14.sp)
-        }
+    Surface(onClick = onClick, shape = CircleShape,
+        modifier = if (primary) Modifier.darkBrandAction(CircleShape) else Modifier.darkBrandGlass(CircleShape),
+        color = when { dark -> Color.Transparent; primary -> TripsInk; else -> Color.White },
+        border = if (!primary && !dark) BorderStroke(1.dp, Color(0xFFEED4C8)) else null) {
+        Text(label, Modifier.padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            color = if (primary) (if (dark) colors.onPrimary else Color.White) else TripsInk.brandInk)
     }
+}
+
+/** Seats, contribution and what happens next, in one line under the route. */
+@Composable
+private fun MyTripItem.detailLine(): String {
+    val cost = costPerSeat?.let { "RM" + money(it) }
+    val seatsText = seats?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.home_seats, it, it) }
+    return when (side) {
+        TripSide.DRIVER -> listOfNotNull(
+            availableSeats?.let { pluralStringResource(R.plurals.trips_seats_available, it, it) },
+            seats?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.trips_passengers_booked, it, it) },
+            cost?.let { stringResource(R.string.trips_per_seat, it) },
+        ).joinToString(" · ")
+        TripSide.PASSENGER -> listOfNotNull(seatsText, cost?.let { c -> seats?.let { stringResource(R.string.trips_total, "RM" + money(costPerSeat!! * it)) } ?: c },
+            reference.takeIf { it.isNotBlank() }).joinToString(" · ")
+    }.ifEmpty { summary }
 }
 
 @Composable
@@ -395,21 +442,6 @@ private fun MyTripItem.originLabel() = origin ?: stringResource(R.string.trips_p
 
 @Composable
 private fun MyTripItem.destinationLabel() = destination ?: stringResource(R.string.trips_destination_missing)
-
-@Composable
-private fun MyTripItem.summaryLabel(): String {
-    val count = availableSeats
-    val cost = costPerSeat
-    return when {
-        count != null && cost != null -> stringResource(
-            R.string.trips_offer_summary,
-            pluralStringResource(R.plurals.trips_seats_available, count, count),
-            money(cost),
-        )
-        statusLabelRes == R.string.trips_pending_booking -> stringResource(R.string.trips_awaiting_booking)
-        else -> summary
-    }
-}
 
 internal fun money(value:Double)=java.text.DecimalFormat("0.##").format(value)
 

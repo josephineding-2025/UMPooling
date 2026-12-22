@@ -136,7 +136,8 @@ private fun TicketMap(pickup:String="UM\n(Main\nCampus)",destination:String="Mid
 
 @Composable
 fun ConfirmedTripTicketScreen(bookingId: String, back: () -> Unit, messageDriver: (String) -> Unit, sos: (String) -> Unit, reservedSeats: Int = 1,
-    details: TicketDetails? = null, onTripControls: (() -> Unit)? = null, loading:Boolean=false,error:String?=null,onCancelBooking:(()->Unit)?=null, onImpact: (() -> Unit)? = null) {
+    details: TicketDetails? = null, onTripControls: (() -> Unit)? = null, loading:Boolean=false,error:String?=null,onCancelBooking:(()->Unit)?=null, onImpact: (() -> Unit)? = null,
+    waitingForDriver: Boolean = false) {
     RidePage {
         Box(Modifier.padding(horizontal = 20.dp)) { RideHeader("Trip Details",back,true) }
         if(loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -145,6 +146,8 @@ fun ConfirmedTripTicketScreen(bookingId: String, back: () -> Unit, messageDriver
         Surface(shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp), color = Color(0xFFFFD6D1).copy(alpha = .6f).brandSurface) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Surface(shape = CircleShape, color = Color(0xFFFAD0AC)) { Text(details?.status ?: "✓ Seat Confirmed",Modifier.padding(horizontal = 14.dp,vertical = 7.dp),color = Color(0xFFB65C28),fontWeight = FontWeight.Bold,fontSize = 15.sp) }
+                // B-18: a booking stays pending until the driver accepts it; its seats are held meanwhile.
+                if (waitingForDriver) Text(stringResource(R.string.ticket_waiting_driver), color = RideMuted.brandInk, fontSize = 14.sp)
                 Surface(shape = RoundedCornerShape(28.dp),color = Color(0xFFFFF4F1).brandSurface) {
                     Column(Modifier.padding(22.dp),verticalArrangement = Arrangement.spacedBy(18.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +155,6 @@ fun ConfirmedTripTicketScreen(bookingId: String, back: () -> Unit, messageDriver
                                 Text("Departure",color = RideMuted.brandInk,fontSize = 12.sp,fontWeight = FontWeight.Bold)
                                 Text(details?.departure ?: "Mon, 2 Nov · 08:15",fontSize = 22.sp,fontWeight = FontWeight.ExtraBold)
                             }
-                            Surface(shape = CircleShape,color = RideInk,shadowElevation = 0.dp) { Text(details?.status ?: "Confirmed",Modifier.padding(10.dp),color = Color.White,fontSize = 12.sp,fontWeight = FontWeight.Bold) }
                         }
                         TicketStop("PICKUP",details?.pickup ?: "Kolej Kediaman 11, main lobby",false)
                         TicketStop(if(details==null) "DESTINATION · ETA 08:35" else "DESTINATION",details?.destination ?: "Faculty of Engineering, Block A",true)

@@ -335,7 +335,7 @@
     <string name="live_offer_empty_hint">Try a different date or request fewer seats.</string>
     <string name="live_offer_unavailable">This ride is no longer available for your requested seats.</string>
     <string name="live_booking_review">Review booking</string>
-    <string name="live_booking_confirm">Confirm</string>
+    <string name="live_booking_confirm">Send booking request</string>
     <string name="live_booking_failed">Couldn’t confirm your booking. Check My Trips before trying again. The ride may have filled up.</string>
     <string name="live_pickup">Pickup location</string>
     <string name="live_destination">Destination</string>
@@ -383,7 +383,7 @@
     <!-- Need a Ride / Find Ride Form -->
     <string name="find_a_ride">Find a ride</string>
     <string name="voice_request_label">Voice request · Review and fill in fields</string>
-    <string name="confirm_and_find_rides">Confirm &amp; Find Rides  →</string>
+    <string name="confirm_and_find_rides">Schedule ride request</string>
     <string name="posting_request">Posting Request…</string>
     <string name="fewer_seats">Fewer seats</string>
     <string name="more_seats">More seats</string>
@@ -767,7 +767,6 @@
     <string name="ride_requests_empty">No matching requests yet</string>
     <string name="ride_requests_empty_hint">Post a ride offer. Passenger requests along your route will appear here.</string>
     <string name="ride_requests_failed">Couldn\u2019t load ride requests. Tap refresh to try again.</string>
-    <string name="ride_requests_how_to_take">To take a request, offer a ride on the same route and time.</string>
     <string name="ride_request_any_time">Any time</string>
     <string name="ride_request_unknown_place">Location not set</string>
     <string name="my_rides_title">My rides</string>
@@ -794,5 +793,64 @@
     <plurals name="my_ratings_count">
         <item quantity="one">From %d rating</item>
         <item quantity="other">From %d ratings</item>
+    </plurals>
+    <string name="trips_posted">Posted</string>
+    <string name="trips_expired">Expired</string>
+    <string name="trips_side_passenger">As passenger</string>
+    <string name="trips_side_driver">As driver</string>
+    <string name="trips_action_accept">Accept</string>
+    <string name="trips_action_decline">Decline</string>
+    <string name="trips_action_cancel_request">Cancel request</string>
+    <string name="trips_action_review">Review requests</string>
+    <string name="trips_label_declined">Declined by driver</string>
+    <string name="trips_label_not_accepted">Not accepted in time</string>
+    <string name="trips_label_waiting_driver">Waiting for driver</string>
+    <string name="trips_label_expired">Expired</string>
+    <string name="trips_label_driver_offered">Driver offered a ride</string>
+    <string name="trips_label_request_posted">Ride request posted</string>
+    <string name="trips_label_needs_answer">Booking requests</string>
+    <string name="trips_label_passengers_confirmed">Passengers confirmed</string>
+    <string name="trips_label_offer_posted">Waiting for bookings</string>
+    <string name="trips_label_waiting_passenger">Waiting for passenger</string>
+    <string name="trips_per_seat">%1$s per seat</string>
+    <string name="trips_total">Total %1$s</string>
+    <string name="trip_error_title">Can\u2019t do that yet</string>
+    <string name="trip_error_respond">Couldn\u2019t send your answer. Refresh and try again.</string>
+    <string name="trip_error_offer_request">Couldn\u2019t offer your ride. Refresh and try again.</string>
+    <string name="trip_status_rejected">Declined</string>
+    <string name="trip_error_offer_closed">This ride is no longer open for bookings.</string>
+    <string name="trip_error_no_seats">There are not enough seats left on this ride.</string>
+    <string name="trip_error_already_offered">Another driver has already offered a ride on this request.</string>
+    <string name="trip_error_not_on_route">This request is not on the route of that ride.</string>
+    <string name="booking_error_departed">This ride has already left.</string>
+    <string name="booking_error_exists">You already have a booking on this ride. Open it from My Trips.</string>
+    <string name="booking_error_changed">The driver changed this ride. Refresh to see the latest details before booking.</string>
+    <string name="trip_wait_no_passengers">You can start once a passenger is confirmed.</string>
+    <string name="trip_wait_too_early">You can start this trip from %1$s (2 hours before departure).</string>
+    <string name="trip_wait_passenger_confirm">Waiting for a passenger to confirm the trip ended.</string>
+    <string name="trip_pending_bookings_title">Booking requests</string>
+    <string name="trip_pending_bookings_hint">Their seats are held until you answer.</string>
+    <string name="trip_reject">Reject</string>
+    <string name="trip_accept">Accept</string>
+    <string name="ticket_waiting_driver">Waiting for the driver to accept your booking. Your seats are held until then.</string>
+    <string name="schedule_saved_title">Ride request scheduled</string>
+    <string name="schedule_saved">Drivers going your way can now see it. Track it in My Trips.</string>
+    <string name="ride_request_offered_waiting">You offered a ride. Waiting for the passenger to accept.</string>
+    <string name="ride_request_offered_other">Another driver has offered a ride.</string>
+    <string name="ride_request_no_fitting_offer">None of your open rides has enough seats for this request.</string>
+    <string name="ride_request_offer_my_ride">Offer my ride</string>
+    <string name="ride_request_choose_offer">Offer which ride?</string>
+    <string name="ride_request_choose_hint">The passenger can accept or decline it.</string>
+    <string name="trip_error_passenger_booked">This passenger already has a booking on that ride.</string>
+    <string name="sort_best_match">Best match</string>
+    <string name="feed_recommended">Recommended for you</string>
+    <string name="feed_all_rides">All rides</string>
+    <plurals name="trips_requests_to_answer">
+        <item quantity="one">%d booking request</item>
+        <item quantity="other">%d booking requests</item>
+    </plurals>
+    <plurals name="trips_passengers_booked">
+        <item quantity="one">%d seat booked</item>
+        <item quantity="other">%d seats booked</item>
     </plurals>
 </resources>

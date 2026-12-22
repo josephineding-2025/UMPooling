@@ -53,6 +53,25 @@ internal class RideRequestsViewModel : ViewModel() {
         private set
     var failed by mutableStateOf(false)
         private set
+    /** My open offers that have not departed: the rides I can offer on a request. */
+    var myOffers by mutableStateOf<List<com.fopgang.umpooling.data.TripOffer>>(emptyList())
+        private set
+    var actionError by mutableStateOf<Int?>(null) // a string resource
+
+    /** B-25: offer one of my rides on a passenger's request; the passenger then accepts or declines. */
+    fun offer(driverId: String, requestId: String, offerId: String) {
+        if (loading) return
+        loading = true
+        viewModelScope.launch {
+            try {
+                com.fopgang.umpooling.coordination.CoordinationRepository(driverId).offerRideForRequest(requestId, offerId)
+                    .onFailure { actionError = com.fopgang.umpooling.coordination.tripErrorFor(it, R.string.trip_error_offer_request) }
+            } finally {
+                loading = false
+            }
+            refresh(driverId)
+        }
+    }
 
     /** Loads only when asked: on first open and when the driver taps refresh (no auto refresh). */
     fun refresh(driverId: String) {
@@ -62,6 +81,10 @@ internal class RideRequestsViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 repository.getMatchedRideRequests(driverId).fold({ requests = it }, { android.util.Log.w("RideRequests", "Load failed", it); failed = true })
+                val now = java.time.Instant.now()
+                myOffers = repository.getMyTripOffers(driverId).getOrDefault(emptyList()).filter {
+                    it.status == com.fopgang.umpooling.data.OfferStatus.OPEN && it.departureInstantOrNull()?.isAfter(now) == true
+                }.sortedBy { it.departureTime }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } finally {
@@ -91,6 +114,11 @@ fun RideRequestsScreen(
                 }
             }
             Text(stringResource(R.string.ride_requests_subtitle), color = RideMuted.brandInk, fontSize = 14.sp)
+            model.actionError?.let { error ->
+                androidx.compose.material3.AlertDialog(onDismissRequest = { model.actionError = null },
+                    title = { Text(stringResource(R.string.trip_error_title)) }, text = { Text(stringResource(error)) },
+                    confirmButton = { androidx.compose.material3.TextButton({ model.actionError = null }) { Text(stringResource(R.string.close)) } })
+            }
             if (model.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             when {
                 model.failed -> Text(stringResource(R.string.ride_requests_failed), color = MaterialTheme.colorScheme.error)
@@ -103,8 +131,11 @@ fun RideRequestsScreen(
                     RideAction(stringResource(R.string.offer_ride)) { navigate("offer_ride") }
                 }
                 else -> {
-                    requests.forEach { request -> RideRequestCard(request) }
-                    Text(stringResource(R.string.ride_requests_how_to_take), color = RideMuted.brandInk, fontSize = 13.sp)
+                    requests.forEach { request ->
+                        RideRequestCard(request, model.myOffers, enabled = !model.loading) { offerId ->
+                            request.requestId?.let { model.offer(owner, it, offerId) }
+                        }
+                    }
                     RideAction(stringResource(R.string.offer_ride)) { navigate("offer_ride") }
                 }
             }
@@ -113,8 +144,18 @@ fun RideRequestsScreen(
     }
 }
 
+private fun com.fopgang.umpooling.data.TripOffer.departureInstantOrNull() =
+    runCatching { java.time.OffsetDateTime.parse(departureTime).toInstant() }.getOrNull()
+
 @Composable
-private fun RideRequestCard(request: RideRequest) {
+private fun RideRequestCard(
+    request: RideRequest,
+    myOffers: List<com.fopgang.umpooling.data.TripOffer>,
+    enabled: Boolean,
+    onOffer: (String) -> Unit,
+) {
+    var choosing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val fitting = myOffers.filter { it.availableSeats >= request.requestedSeats }
     val pickup = GeoPoint.nearestPlace(GeoPoint.parse(request.pickupGeo))?.name
     val destination = GeoPoint.nearestPlace(GeoPoint.parse(request.destinationGeo))?.name
     TripCard {
@@ -123,5 +164,30 @@ private fun RideRequestCard(request: RideRequest) {
         TripStop(stringResource(R.string.trip_label_destination), destination ?: stringResource(R.string.ride_request_unknown_place), destination = true)
         TripInfoRow(stringResource(R.string.trip_label_seats),
             pluralStringResource(R.plurals.ride_request_seats, request.requestedSeats, request.requestedSeats))
+        when {
+            request.tripOfferId != null && myOffers.any { it.tripOfferId == request.tripOfferId } ->
+                Text(stringResource(R.string.ride_request_offered_waiting), color = RideMuted.brandInk, fontSize = 13.sp)
+            request.tripOfferId != null -> Text(stringResource(R.string.ride_request_offered_other), color = RideMuted.brandInk, fontSize = 13.sp)
+            fitting.isEmpty() -> Text(stringResource(R.string.ride_request_no_fitting_offer), color = RideMuted.brandInk, fontSize = 13.sp)
+            else -> RideAction(stringResource(R.string.ride_request_offer_my_ride), enabled = enabled) { choosing = true }
+        }
     }
+    if (choosing) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { choosing = false },
+        title = { Text(stringResource(R.string.ride_request_choose_offer)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.ride_request_choose_hint), fontSize = 13.sp, color = RideMuted.brandInk)
+                fitting.forEach { offer ->
+                    androidx.compose.material3.OutlinedButton({ choosing = false; offer.tripOfferId?.let(onOffer) }, Modifier.fillMaxWidth()) {
+                        Text(listOf(tripDepartureFull(offer.departureTime),
+                            com.fopgang.umpooling.data.CampusLocationProvider.findById(offer.destinationZone.orEmpty())?.name ?: offer.destinationZone.orEmpty(),
+                            pluralStringResource(R.plurals.trips_seats_available, offer.availableSeats, offer.availableSeats)).joinToString(" · "))
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { androidx.compose.material3.TextButton({ choosing = false }) { Text(stringResource(R.string.change_role_keep)) } },
+    )
 }
