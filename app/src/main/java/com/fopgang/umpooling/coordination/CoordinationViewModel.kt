@@ -58,8 +58,9 @@ class CoordinationViewModel(private val repository:CoordinationRepository):ViewM
     { e -> mutable.update {it.copy(busy=false,error=tripErrorFor(e,fallback))} })
   }
  }
- fun respondBooking(id:String,accept:Boolean) = run(R.string.trip_error_respond) { repository.respondBooking(id,accept) }
+ fun respondBooking(id:String,accept:Boolean,costPerSeat:Double?=null) = run(R.string.trip_error_respond) { repository.respondBooking(id,accept,costPerSeat) }
  fun offerRideForRequest(requestId:String,offerId:String) = run(R.string.trip_error_offer_request) { repository.offerRideForRequest(requestId,offerId) }
+ fun respondPrice(id:String,accept:Boolean) = run(R.string.trip_error_respond) { repository.respondPrice(id,accept) }
  fun respondRideOffer(requestId:String,accept:Boolean) = run(R.string.trip_error_respond) { repository.respondRideOffer(requestId,accept) }
  fun cancelRequest(requestId:String) = run(R.string.trips_error_cancel) { repository.cancelRequest(requestId) }
  fun dismissError() { mutable.update { it.copy(error=null) } }

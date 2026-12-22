@@ -85,6 +85,13 @@ class RolesAndProfileScreensTest {
         assertNull(GeoPoint.nearestPlace(null))
     }
 
+    @Test fun everyPickupPointNamesItsOwnPlace() {
+        // A booking stores the chosen place's pickup point; it must read back as that place (not a neighbour).
+        com.fopgang.umpooling.data.CampusLocationProvider.allLocations.filter { it.pickupLat != null && it.pickupLng != null }.forEach { place ->
+            assertEquals(place.name, place.id, GeoPoint.nearestPlace(place.pickupLng!! to place.pickupLat!!)?.id)
+        }
+    }
+
     private fun le(value: Double): String {
         val bits = java.lang.Double.doubleToLongBits(value)
         return (0 until 8).joinToString("") { "%02X".format((bits shr (8 * it)) and 0xFF) }

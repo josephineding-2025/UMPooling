@@ -64,6 +64,8 @@ enum class TripCardAction(@StringRes val labelRes: Int) {
     ACCEPT_RIDE_OFFER(R.string.trips_action_accept),
     DECLINE_RIDE_OFFER(R.string.trips_action_decline),
     CANCEL_REQUEST(R.string.trips_action_cancel_request),
+    ACCEPT_PRICE(R.string.trips_action_accept_price),
+    DECLINE_PRICE(R.string.trips_action_decline),
 }
 
 data class MyTripItem(
@@ -85,6 +87,7 @@ data class MyTripItem(
     val side: TripSide = TripSide.PASSENGER,
     val waitingCount: Int = 0,
     val requestId: String? = null,
+    val bookingId: String? = null,
     val actions: List<TripCardAction> = emptyList(),
 )
 
@@ -340,13 +343,13 @@ private fun TripListCard(trip: MyTripItem, navigate: (String) -> Unit, onAction:
                     CardButton(stringResource(R.string.trips_message_driver), primary = false) { navigate(route) }
                 }
                 trip.actions.forEach { action ->
-                    CardButton(stringResource(action.labelRes), primary = action == TripCardAction.ACCEPT_RIDE_OFFER) { onAction(action) }
+                    CardButton(stringResource(action.labelRes), primary = action in setOf(TripCardAction.ACCEPT_RIDE_OFFER, TripCardAction.ACCEPT_PRICE)) { onAction(action) }
                 }
                 if (open) CardButton(stringResource(when {
                     trip.side == TripSide.PASSENGER && trip.status == MyTripStatus.Confirmed -> R.string.trips_ticket
                     trip.side == TripSide.DRIVER && trip.status == MyTripStatus.Pending && trip.waitingCount > 0 -> R.string.trips_action_review
                     else -> R.string.ui_details
-                }), primary = trip.actions.none { it == TripCardAction.ACCEPT_RIDE_OFFER }) { navigate(trip.detailRoute) }
+                }), primary = trip.actions.isEmpty()) { navigate(trip.detailRoute) }
             }
             if (trip.side == TripSide.PASSENGER && trip.costPerSeat != null && !faded)
                 Text(stringResource(R.string.trips_contribution_note), color = TripsMuted.brandInk, fontSize = 10.sp, lineHeight = 14.sp)

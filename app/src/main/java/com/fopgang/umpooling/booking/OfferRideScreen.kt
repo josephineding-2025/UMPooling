@@ -385,14 +385,15 @@ fun OfferRideScreen(
                     GradientSlider(
                         value = amount,
                         onValueChange = { draft = draft.copy(contributionSen = (it * 100).roundToInt()) },
-                        valueRange = (if (screenState.policy.maxContributionSen > 200) 2f else 0f)..maxOf(.01f, screenState.policy.maxContributionSen / 100f),
+                        // Contribution may be anything from RM0 up to the server's cap (RM8).
+                        valueRange = 0f..maxOf(.01f, screenState.policy.maxContributionSen / 100f),
                         enabled = enabled && screenState.policy.maxContributionSen > 0,
                         modifier = Modifier.fillMaxWidth().height(32.dp),
                     )
                     Spacer(Modifier.height(4.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         listOf(
-                            if (screenState.policy.maxContributionSen > 200) "RM 2" else "RM 0",
+                            "RM 0",
                             String.format(Locale.getDefault(), "RM %.2f suggested", minOf(400, screenState.policy.maxContributionSen) / 100f),
                             String.format(Locale.getDefault(), "RM %.2f", screenState.policy.maxContributionSen / 100f)
                         ).forEach { Text(it, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF594B44).brandInk) }

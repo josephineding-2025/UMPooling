@@ -69,6 +69,9 @@ internal class LiveBookingViewModel : ViewModel() {
         private set
     var bookingId by mutableStateOf<String?>(null)
         private set
+    /** The passenger's active booking on this ride, if they already have one. */
+    var existingBookingId by mutableStateOf<String?>(null)
+        private set
 
     var selectedPickup by mutableStateOf<CampusLocation?>(null)
 
@@ -86,6 +89,11 @@ internal class LiveBookingViewModel : ViewModel() {
                 check(client.auth.currentUserOrNull()?.id == owner)
                 offer = loaded
                 driver = repository.getPublicProfiles(setOf(loaded.driverId)).getOrNull()?.get(loaded.driverId)
+                existingBookingId = client.postgrest["bookings"].select(io.github.jan.supabase.postgrest.query.Columns.list("booking_id", "status")) {
+                    filter { eq("trip_offer_id", offerId); eq("passenger_id", owner) }
+                }.decodeList<kotlinx.serialization.json.JsonObject>()
+                    .firstOrNull { it["status"]?.toString()?.trim('"') in setOf("pending", "confirmed", "completed") }
+                    ?.get("booking_id")?.toString()?.trim('"')
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -96,6 +104,8 @@ internal class LiveBookingViewModel : ViewModel() {
             }
         }
     }
+
+    fun dismissIssue() { issue = 0 }
 
     fun reserve(owner: String, seats: Int, longitude: Double, latitude: Double) {
         val row = offer ?: return
@@ -161,6 +171,8 @@ internal fun LiveBookingScreen(
         working = model.working,
         issue = model.issue,
         bookingId = model.bookingId,
+        existingBookingId = model.existingBookingId,
+        onDismissIssue = model::dismissIssue,
         selectedPickup = model.selectedPickup,
         onRefresh = { model.refresh(offerId, owner) },
         onSelectPickup = { model.selectedPickup = it },
@@ -183,19 +195,17 @@ internal fun LiveBookingScreenContent(
     working: Boolean,
     issue: Int,
     bookingId: String?,
+    existingBookingId: String? = null,
+    onDismissIssue: () -> Unit = {},
     selectedPickup: CampusLocation?,
     onRefresh: () -> Unit,
     onSelectPickup: (CampusLocation?) -> Unit,
     onReserve: (seats: Int, longitude: Double, latitude: Double) -> Unit,
 ) {
     var seats by rememberSaveable(offerId) { mutableIntStateOf(criteria.seats.coerceAtLeast(1)) }
-    val origin = criteria.origin.name.trim()
-    val searchPickup = CampusLocationProvider.allLocations.firstOrNull {
-        it.pickupLat != null && it.pickupLng != null &&
-            (it.id.equals(origin, true) || it.name.equals(origin, true))
-    }
-    val pickup = selectedPickup ?: searchPickup
-        ?: offer?.originZone?.let(CampusLocationProvider::findById)
+    // The pickup starts at where the ride starts; the passenger changes it here. It is never taken
+    // from an earlier search, which could silently replace the place the passenger picked.
+    val pickup = selectedPickup ?: offer?.originZone?.let(CampusLocationProvider::findById)
     val latitude = pickup?.pickupLat
     val longitude = pickup?.pickupLng
 
@@ -213,12 +223,16 @@ internal fun LiveBookingScreenContent(
                 { if (!reviewing || !working) back() },
             )
             if (working) LinearProgressIndicator()
-            if (issue != 0) {
+            if (issue == R.string.live_offer_load_failed) {
                 Text(stringResource(issue), color = MaterialTheme.colorScheme.error)
-                if (issue != R.string.live_offer_load_failed) {
-                    RideAction(stringResource(R.string.my_trips), action = onMyTrips)
-                }
                 RideAction(stringResource(R.string.live_offer_refresh), enabled = !working, action = onRefresh)
+            } else if (issue != 0) {
+                // B-23: a booking that fails explains why in a pop-up.
+                androidx.compose.material3.AlertDialog(onDismissRequest = onDismissIssue,
+                    title = { Text(stringResource(R.string.trip_error_title)) },
+                    text = { Text(stringResource(issue)) },
+                    confirmButton = { androidx.compose.material3.TextButton({ onDismissIssue(); onMyTrips() }) { Text(stringResource(R.string.my_trips)) } },
+                    dismissButton = { androidx.compose.material3.TextButton(onDismissIssue) { Text(stringResource(R.string.close)) } })
             }
             offer?.let { offer ->
                 val ownOffer = offer.driverId == owner
@@ -241,6 +255,12 @@ internal fun LiveBookingScreenContent(
                 if (ownOffer) {
                     Text(stringResource(R.string.booking_own_offer), color = RideMuted.brandInk)
                     RideAction(stringResource(R.string.my_trips), action = onMyTrips)
+                    return@let
+                }
+                // Already booked: say so and open that booking instead of offering a second one.
+                if (existingBookingId != null && bookingId == null) {
+                    Text(stringResource(R.string.booking_already_booked), color = RideMuted.brandInk, fontWeight = FontWeight.SemiBold)
+                    RideAction(stringResource(R.string.booking_open_existing)) { onBooked(existingBookingId) }
                     return@let
                 }
                 TripCard {

@@ -76,11 +76,13 @@ fun LiveTripsScreen(
   var side by remember(owner) { mutableStateOf(prefs.getString("side/$owner", null)?.let { runCatching { TripSide.valueOf(it) }.getOrNull() }) }
   MyTripsScreen(data?.myTripItems(owner, locale).orEmpty(),navigate,loading=state.loading,error=if (data == null) error else null,refresh=vm::refresh,
    role=role, side=side, onSideChange={ side = it; prefs.edit().putString("side/$owner", it.name).apply() },
-   onAction={ item, action -> item.requestId?.let { id -> when (action) {
-    TripCardAction.ACCEPT_RIDE_OFFER -> vm.respondRideOffer(id, true)
-    TripCardAction.DECLINE_RIDE_OFFER -> vm.respondRideOffer(id, false)
-    TripCardAction.CANCEL_REQUEST -> vm.cancelRequest(id)
-   } } })
+   onAction={ item, action -> when (action) {
+    TripCardAction.ACCEPT_RIDE_OFFER -> item.requestId?.let { vm.respondRideOffer(it, true) }
+    TripCardAction.DECLINE_RIDE_OFFER -> item.requestId?.let { vm.respondRideOffer(it, false) }
+    TripCardAction.CANCEL_REQUEST -> item.requestId?.let(vm::cancelRequest)
+    TripCardAction.ACCEPT_PRICE -> item.bookingId?.let { vm.respondPrice(it, true) }
+    TripCardAction.DECLINE_PRICE -> item.bookingId?.let { vm.respondPrice(it, false) }
+   } })
   return
  }
  if(bookingId!=null && data!=null && !sos) {
@@ -100,7 +102,8 @@ fun LiveTripsScreen(
     details=TicketDetails(
      status=stringResource(tripStatusLabel(trip?.status ?: booking.status)),
      departure=booking.departureSnapshot?.let { tripDeparture(it) } ?: "Departure snapshot unavailable",
-     pickup=booking.originSnapshot?.let { CampusLocationProvider.findById(it)?.name ?: it }
+     // The passenger's own pickup point, which may differ from where the driver starts.
+     pickup=booking.pickupPlace()?.name ?: booking.originSnapshot?.let { CampusLocationProvider.findById(it)?.name ?: it }
       ?: stringResource(R.string.trips_pickup_missing),
      destination=booking.destinationSnapshot?.let { CampusLocationProvider.findById(it)?.name ?: it }
       ?: stringResource(R.string.trips_destination_missing),
@@ -110,8 +113,10 @@ fun LiveTripsScreen(
     onTripControls=trip?.let {{navigate("trip/${it.id}")}},loading=state.loading || state.busy,error=error,
     onImpact=trip?.takeIf { it.status == "completed" && booking.status == "completed" }
      ?.let { finished -> { navigate("trip_impact/${finished.id}") } },
-    onCancelBooking=if(booking.tripId==null && booking.status in setOf("pending","confirmed") && booking.passengerId==owner) {{vm.cancelBooking(booking.id)}} else null,
-    waitingForDriver=booking.status=="pending")
+    onCancelBooking=if(booking.tripId==null && booking.status in setOf("pending","price_proposed","confirmed") && booking.passengerId==owner) {{vm.cancelBooking(booking.id)}} else null,
+    waitingForDriver=booking.status=="pending",
+    proposedPrice=booking.proposedCost?.takeIf { booking.status=="price_proposed" },
+    onPriceAnswer={ accept -> vm.respondPrice(booking.id, accept) })
    return
   }
  }
@@ -150,7 +155,9 @@ fun LiveTripsScreen(
      StatusPill(tripStatusLabel(trip?.status ?: booking?.status ?: offer.status))
      TripCard {
       TripDeparture(tripDepartureFull(offer.departureTime))
-      TripStop(stringResource(R.string.trip_label_pickup), place(offer.originZone), destination = false)
+      // A passenger sees their own pickup point; the driver sees where the ride starts.
+      TripStop(stringResource(R.string.trip_label_pickup),
+       booking?.takeIf { !isDriver }?.pickupPlace()?.name ?: place(offer.originZone), destination = false)
       TripStop(stringResource(R.string.trip_label_destination), place(offer.destinationZone), destination = true)
       HorizontalDivider(color = Color(0xFFF0CBBB))
       if (isDriver) {
@@ -179,7 +186,7 @@ fun LiveTripsScreen(
      // B-18: the driver answers bookings that are waiting for them.
      if (isDriver && trip == null) {
       val waiting = data.bookings.filter { it.offerId == offer.tripOfferId && it.status == "pending" }
-      if (waiting.isNotEmpty()) PendingBookingsCard(waiting, enabled, vm::respondBooking)
+      if (waiting.isNotEmpty()) PendingBookingsCard(waiting, offer, enabled, vm::respondBooking)
      }
 
      // Main lifecycle step, one black button. B-22: a step that is waiting for something else is
@@ -290,25 +297,56 @@ fun LiveChatScreen(owner:String,kind:ConversationKind,id:String,back:()->Unit) {
  }
 }
 
-/** Bookings waiting for the driver, each with Accept and Reject (B-18). */
+/**
+ * Bookings waiting for the driver, each with Accept and Reject (B-18). When a passenger's pickup
+ * point is not where the driver starts, it is highlighted and the driver can set the price per
+ * seat for that booking before accepting (checked against the cap on the server).
+ */
 @Composable
-private fun PendingBookingsCard(waiting: List<BookingRecord>, enabled: Boolean, respond: (String, Boolean) -> Unit) {
+private fun PendingBookingsCard(
+ waiting: List<BookingRecord>,
+ offer: com.fopgang.umpooling.data.TripOffer,
+ enabled: Boolean,
+ respond: (String, Boolean, Double?) -> Unit,
+) {
  var names by remember(waiting.map { it.passengerId }) { mutableStateOf<Map<String, String>>(emptyMap()) }
+ var cap by remember { mutableStateOf(8.0) }
  LaunchedEffect(waiting.map { it.passengerId }) {
   names = RideRepository().getPublicProfiles(waiting.map { it.passengerId }.toSet()).getOrDefault(emptyMap())
    .mapValues { it.value.displayName.orEmpty() }
+  RideRepository().maxCostPerSeat().onSuccess { cap = it }
  }
+ val money = { value: Double -> String.format(java.util.Locale.getDefault(), "RM %.2f", value) }
  TripCard {
   TripSectionTitle(stringResource(R.string.trip_pending_bookings_title))
   Text(stringResource(R.string.trip_pending_bookings_hint), color = RideMuted.brandInk, fontSize = 13.sp)
   waiting.forEachIndexed { index, booking ->
+   val pickup = booking.pickupPlace()
+   val differs = pickup != null && pickup.id != offer.originZone
+   var price by rememberSaveable(booking.id) { mutableStateOf(booking.costSnapshot ?: offer.costPerSeat) }
    HorizontalDivider(color = Color(0xFFF0CBBB))
    TripInfoRow(names[booking.passengerId]?.takeIf { it.isNotBlank() } ?: stringResource(R.string.trip_record_passenger_n, index + 1),
     androidx.compose.ui.res.pluralStringResource(R.plurals.home_seats, booking.seats, booking.seats))
+   TripInfoRow(stringResource(R.string.trip_label_pickup_point), pickup?.name ?: place(offer.originZone))
+   if (differs) {
+    Text(stringResource(R.string.trip_pickup_differs, place(offer.originZone)), color = Color(0xFFAB4934), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+     Text(stringResource(R.string.trip_price_for_pickup), Modifier.weight(1f), color = RideMuted.brandInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+     OutlinedButton({ price = (price - .5).coerceAtLeast(0.0) }, Modifier.size(40.dp), enabled = enabled && price > 0,
+      shape = androidx.compose.foundation.shape.CircleShape, contentPadding = PaddingValues(0.dp)) { Text("−") }
+     Text(money(price), Modifier.padding(horizontal = 12.dp), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+     OutlinedButton({ price = (price + .5).coerceAtMost(cap) }, Modifier.size(40.dp), enabled = enabled && price < cap,
+      shape = androidx.compose.foundation.shape.CircleShape, contentPadding = PaddingValues(0.dp)) { Text("+") }
+    }
+   }
    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    Box(Modifier.weight(1f)) { TripSecondaryAction(stringResource(R.string.trip_reject), enabled) { respond(booking.id, false) } }
-    Box(Modifier.weight(1f)) { RideAction(stringResource(R.string.trip_accept), enabled = enabled) { respond(booking.id, true) } }
+    Box(Modifier.weight(1f)) { TripSecondaryAction(stringResource(R.string.trip_reject), enabled) { respond(booking.id, false, null) } }
+    Box(Modifier.weight(1f)) { RideAction(stringResource(R.string.trip_accept), enabled = enabled) {
+     respond(booking.id, true, price.takeIf { differs && it != (booking.costSnapshot ?: offer.costPerSeat) })
+    } }
    }
   }
  }
 }
+
+private fun place(zone: String?): String = zone?.let { CampusLocationProvider.findById(it)?.name ?: it } ?: "-"

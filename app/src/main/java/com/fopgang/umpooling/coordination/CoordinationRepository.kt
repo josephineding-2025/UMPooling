@@ -33,7 +33,15 @@ import java.util.UUID
  @SerialName("origin_zone_snapshot") val originSnapshot:String?=null,
  @SerialName("destination_zone_snapshot") val destinationSnapshot:String?=null,
  @SerialName("departure_time_snapshot") val departureSnapshot:String?=null,
+ /** Where the passenger asked to be picked up (hex EWKB); may differ from the offer's start. */
+ @SerialName("pickup_geo") val pickupGeo:String?=null,
+ /** A new price the driver proposed; the booking waits ('price_proposed') until the passenger agrees. */
+ @SerialName("proposed_cost_per_seat") val proposedCost:Double?=null,
 )
+
+/** The passenger's own pickup point as a campus place, or null when it is not recorded. */
+internal fun BookingRecord.pickupPlace():com.fopgang.umpooling.data.CampusLocation? =
+ com.fopgang.umpooling.data.GeoPoint.nearestPlace(com.fopgang.umpooling.data.GeoPoint.parse(pickupGeo))
 
 @Serializable
 data class TripRecord(
@@ -136,9 +144,18 @@ class CoordinationRepository(val owner:String):ChatGateway {
   Unit
  }
  /** Driver accepts or rejects a passenger's pending booking (B-18). */
- suspend fun respondBooking(id:String,accept:Boolean):Result<Unit> = suspendRunCatching {
+ suspend fun respondBooking(id:String,accept:Boolean,costPerSeat:Double?=null):Result<Unit> = suspendRunCatching {
   checkOwner(); UUID.fromString(id)
   client.postgrest.rpc("respond_booking", kotlinx.serialization.json.buildJsonObject {
+   put("p_booking_id", kotlinx.serialization.json.JsonPrimitive(id)); put("p_accept", kotlinx.serialization.json.JsonPrimitive(accept))
+   // A price set for a different pickup point (checked against the cap on the server).
+   costPerSeat?.let { put("p_cost_per_seat", kotlinx.serialization.json.JsonPrimitive(it)) } })
+  Unit
+ }
+ /** Passenger accepts or declines a new price the driver proposed. */
+ suspend fun respondPrice(id:String,accept:Boolean):Result<Unit> = suspendRunCatching {
+  checkOwner(); UUID.fromString(id)
+  client.postgrest.rpc("respond_price", kotlinx.serialization.json.buildJsonObject {
    put("p_booking_id", kotlinx.serialization.json.JsonPrimitive(id)); put("p_accept", kotlinx.serialization.json.JsonPrimitive(accept)) })
   Unit
  }

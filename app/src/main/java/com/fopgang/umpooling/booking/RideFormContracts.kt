@@ -39,7 +39,7 @@ data class FindRideCriteria(
 }
 
 /** Inject the server's cap when app_config is connected. Amounts are integer sen. */
-data class RideFormPolicy(val maxSeats: Int = 4, val maxContributionSen: Int = 500) {
+data class RideFormPolicy(val maxSeats: Int = 4, val maxContributionSen: Int = 800) {
     init { require(maxSeats > 0); require(maxContributionSen >= 0) }
 }
 

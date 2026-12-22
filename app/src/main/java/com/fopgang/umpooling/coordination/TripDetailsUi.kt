@@ -52,6 +52,7 @@ internal fun tripStatusLabel(status: String?): Int = when (status) {
     "confirmed" -> R.string.trip_status_confirmed
     "no_show" -> R.string.trip_status_no_show
     "rejected" -> R.string.trip_status_rejected
+    "price_proposed" -> R.string.trip_status_price_proposed
     else -> R.string.trip_status_pending
 }
 

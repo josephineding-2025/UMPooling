@@ -289,4 +289,19 @@ class MyTripsStateTest {
         assertEquals(R.string.trips_label_waiting_passenger,item.statusLabelRes)
         assertEquals(TripSide.DRIVER,item.side)
     }
+
+    @Test fun proposedPriceWaitsForThePassengerToAgree() {
+        val open=offer.copy(status="open")
+        val proposed=booking.copy(status="price_proposed",tripId=null,costSnapshot=4.0,proposedCost=6.0)
+        val passenger=CoordinationData(listOf(proposed),listOf(open),emptyList()).myTripItems("passenger",now=beforeDeparture).single()
+        assertEquals(MyTripStatus.Pending,passenger.status)
+        assertEquals(R.string.trips_label_new_price,passenger.statusLabelRes)
+        assertEquals(6.0,passenger.costPerSeat!!,0.0)
+        assertEquals(listOf(TripCardAction.DECLINE_PRICE,TripCardAction.ACCEPT_PRICE),passenger.actions)
+        assertEquals("booking",passenger.bookingId)
+        // The driver sees the offer waiting for the passenger, not "Confirmed".
+        val driver=CoordinationData(listOf(proposed),listOf(open),emptyList()).myTripItems("driver",now=beforeDeparture).single()
+        assertEquals(MyTripStatus.Pending,driver.status)
+        assertEquals(R.string.trips_label_waiting_passenger,driver.statusLabelRes)
+    }
 }

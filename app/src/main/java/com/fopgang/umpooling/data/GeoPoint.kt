@@ -41,11 +41,17 @@ object GeoPoint {
     private fun valid(lng: Double, lat: Double) =
         if (lng in -180.0..180.0 && lat in -90.0..90.0) lng to lat else null
 
-    /** The campus place closest to [point], so a raw request location reads as a name. */
+    /**
+     * The campus place a raw location belongs to, so it reads as a name. Bookings and requests store
+     * a place's designated pickup point, which can sit nearer another place's centre, so a place's
+     * own pickup point counts as well as its centre.
+     */
     fun nearestPlace(point: Pair<Double, Double>?): CampusLocation? {
         val (lng, lat) = point ?: return null
-        return CampusLocationProvider.allLocations
-            .filter { it.lat != null && it.lng != null }
-            .minByOrNull { Haversine.haversineKm(lat, lng, it.lat!!, it.lng!!) }
+        fun distance(place: CampusLocation): Double = listOfNotNull(
+            place.pickupLat?.let { pLat -> place.pickupLng?.let { pLng -> Haversine.haversineKm(lat, lng, pLat, pLng) } },
+            place.lat?.let { cLat -> place.lng?.let { cLng -> Haversine.haversineKm(lat, lng, cLat, cLng) } },
+        ).minOrNull() ?: Double.MAX_VALUE
+        return CampusLocationProvider.allLocations.minByOrNull(::distance)?.takeIf { distance(it) < Double.MAX_VALUE }
     }
 }

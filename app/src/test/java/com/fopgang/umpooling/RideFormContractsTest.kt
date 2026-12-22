@@ -59,7 +59,9 @@ class RideFormContractsTest {
         assertTrue(valid.copy(seats = 2).validate(policy, clock).isEmpty())
         assertTrue(valid.validate(policy, clock).contains(RideFormIssue.INVALID_SEATS))
         assertTrue(valid.copy(seats = 0).validate(clock = clock).contains(RideFormIssue.INVALID_SEATS))
-        assertTrue(valid.copy(contributionSen = 501).validate(clock = clock).contains(RideFormIssue.INVALID_CONTRIBUTION))
+        // Default cap is RM8: RM8.00 is allowed, RM8.01 is not.
+        assertFalse(valid.copy(contributionSen = 800).validate(clock = clock).contains(RideFormIssue.INVALID_CONTRIBUTION))
+        assertTrue(valid.copy(contributionSen = 801).validate(clock = clock).contains(RideFormIssue.INVALID_CONTRIBUTION))
         assertTrue(valid.copy(contributionSen = -1).validate(clock = clock).contains(RideFormIssue.INVALID_CONTRIBUTION))
         assertFalse(valid.copy(contributionSen = 0).validate(clock = clock).contains(RideFormIssue.INVALID_CONTRIBUTION))
     }

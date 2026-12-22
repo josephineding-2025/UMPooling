@@ -356,7 +356,8 @@ private fun UMPoolingContent(
                             LiveBookingScreen(
                                 id, owner, criteria, reviewing = false, back = back,
                                 onReview = { navigate(BookingRoute.Confirmation(id).encode()) },
-                                onBooked = {}, onMyTrips = { navigate("my_trips") },
+                                // Only reached for a booking the passenger already has: open its ticket.
+                                onBooked = { bookingId -> navigate(BookingRoute.Ticket(bookingId).encode()) }, onMyTrips = { navigate("my_trips") },
                             )
                         } else {
                             RideMatchScreen(id,back,{ navigate(BookingRoute.Confirmation(it).encode()) },

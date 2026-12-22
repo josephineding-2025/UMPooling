@@ -842,4 +842,15 @@
     <plurals name="trips_passengers_booked">
         <item quantity="other">%d tempat ditempah</item>
     </plurals>
+    <string name="trip_label_pickup_point">Tempat ambil</string>
+    <string name="trip_pickup_differs">Bukan tempat anda bermula (%1$s). Anda boleh menetapkan harga untuk tempat ambil ini.</string>
+    <string name="trip_price_for_pickup">Harga setiap tempat</string>
+    <string name="booking_open_existing">Buka tempahan saya</string>
+    <string name="booking_already_booked">Anda sudah ada tempahan untuk tumpangan ini.</string>
+    <string name="trip_status_price_proposed">Harga baharu untuk diterima</string>
+    <string name="trips_action_accept_price">Terima harga</string>
+    <string name="trips_label_new_price">Harga baharu daripada pemandu</string>
+    <string name="ticket_price_proposed">Pemandu mencadangkan %1$s setiap tempat untuk tempat ambil anda. Terima untuk mengesahkan tempat anda, atau tolak untuk membatalkan tempahan ini.</string>
+    <string name="booking_cancel_title">Batalkan tempahan ini?</string>
+    <string name="booking_cancel_body">Tempat duduk anda akan dilepaskan. Anda boleh menempah semula selagi tumpangan masih dibuka.</string>
 </resources>

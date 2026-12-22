@@ -853,4 +853,15 @@
         <item quantity="one">%d seat booked</item>
         <item quantity="other">%d seats booked</item>
     </plurals>
+    <string name="trip_label_pickup_point">Pickup point</string>
+    <string name="trip_pickup_differs">Not where you start (%1$s). You can set a price for this pickup.</string>
+    <string name="trip_price_for_pickup">Price per seat</string>
+    <string name="booking_open_existing">Open my booking</string>
+    <string name="booking_already_booked">You already have a booking on this ride.</string>
+    <string name="trip_status_price_proposed">New price to accept</string>
+    <string name="trips_action_accept_price">Accept price</string>
+    <string name="trips_label_new_price">New price from driver</string>
+    <string name="ticket_price_proposed">The driver proposed %1$s per seat for your pickup point. Accept it to confirm your seat, or decline to cancel this booking.</string>
+    <string name="booking_cancel_title">Cancel this booking?</string>
+    <string name="booking_cancel_body">Your seat will be given up. You can book again while the ride is still open.</string>
 </resources>

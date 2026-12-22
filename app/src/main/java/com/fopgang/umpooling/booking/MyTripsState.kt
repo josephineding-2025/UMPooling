@@ -3,6 +3,7 @@ package com.fopgang.umpooling.booking
 import com.fopgang.umpooling.R
 import com.fopgang.umpooling.coordination.CoordinationData
 import com.fopgang.umpooling.coordination.shortReference
+import com.fopgang.umpooling.coordination.pickupPlace
 import com.fopgang.umpooling.data.CampusLocationProvider
 import com.fopgang.umpooling.data.GeoPoint
 import java.time.Instant
@@ -51,7 +52,8 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
             booking.status == "cancelled" || trip?.status == "cancelled" || offer?.status == "cancelled" -> MyTripStatus.Cancelled to R.string.trips_cancelled_label
             trip?.status == "in_progress" && booking.status == "confirmed" -> MyTripStatus.Active to R.string.trips_active_label
             trip?.status == "completed" || booking.status in setOf("completed", "no_show") -> MyTripStatus.Completed to R.string.trips_completed_label
-            booking.status == "pending" && passed(departure, now) -> MyTripStatus.Expired to R.string.trips_label_not_accepted
+            booking.status in setOf("pending", "price_proposed") && passed(departure, now) -> MyTripStatus.Expired to R.string.trips_label_not_accepted
+            booking.status == "price_proposed" -> MyTripStatus.Pending to R.string.trips_label_new_price
             booking.status == "pending" -> MyTripStatus.Pending to R.string.trips_label_waiting_driver
             else -> MyTripStatus.Confirmed to R.string.trips_confirmed_label
         }
@@ -59,14 +61,19 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
             id = "booking/" + booking.id,
             status = state,
             side = TripSide.PASSENGER,
-            origin = place(trip?.originZone ?: booking.originSnapshot ?: offer?.originZone),
+            // The passenger's own pickup point, which may differ from where the driver starts.
+            origin = booking.pickupPlace()?.name ?: place(trip?.originZone ?: booking.originSnapshot ?: offer?.originZone),
             destination = place(trip?.destinationZone ?: booking.destinationSnapshot ?: offer?.destinationZone),
             departure = departure?.let { tripDeparture(it, locale) }.orEmpty(),
             reference = shortReference(booking.reference, booking.id),
             vehicle = trip?.plate.orEmpty(),
             seats = booking.seats,
-            costPerSeat = booking.costSnapshot ?: offer?.costPerSeat,
+            // While a new price waits for the passenger, show that price.
+            costPerSeat = booking.proposedCost?.takeIf { booking.status == "price_proposed" } ?: booking.costSnapshot ?: offer?.costPerSeat,
             statusLabelRes = label,
+            bookingId = booking.id,
+            actions = if (booking.status == "price_proposed" && state == MyTripStatus.Pending)
+                listOf(TripCardAction.DECLINE_PRICE, TripCardAction.ACCEPT_PRICE) else emptyList(),
             detailRoute = if (state == MyTripStatus.Completed && trip != null) "trip/${trip.id}" else "confirmed_ticket/${booking.id}",
             chatRoute = when {
                 state !in setOf(MyTripStatus.Confirmed, MyTripStatus.Active, MyTripStatus.Pending) -> null
@@ -110,12 +117,14 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
         val trip = trips.firstOrNull { it.offerId == id && it.status != "cancelled" } ?: trips.firstOrNull { it.offerId == id }
         val onOffer = bookings.filter { it.offerId == id }
         val waiting = onOffer.count { it.status == "pending" }
+        val priceAsked = onOffer.count { it.status == "price_proposed" }
         val confirmed = onOffer.filter { it.status in setOf("confirmed", "completed") }
         val (state, label) = when {
             offer.status == "cancelled" || trip?.status == "cancelled" -> MyTripStatus.Cancelled to R.string.trips_cancelled_label
             trip?.status == "in_progress" -> MyTripStatus.Active to R.string.trips_active_label
             trip?.status == "completed" || offer.status == "completed" -> MyTripStatus.Completed to R.string.trips_completed_label
             waiting > 0 && !passed(offer.departureTime, now) -> MyTripStatus.Pending to R.string.trips_label_needs_answer
+            priceAsked > 0 && !passed(offer.departureTime, now) -> MyTripStatus.Pending to R.string.trips_label_waiting_passenger
             confirmed.isNotEmpty() -> MyTripStatus.Confirmed to R.string.trips_label_passengers_confirmed
             passed(offer.departureTime, now) -> MyTripStatus.Expired to R.string.trips_label_expired
             else -> MyTripStatus.Posted to R.string.trips_label_offer_posted
