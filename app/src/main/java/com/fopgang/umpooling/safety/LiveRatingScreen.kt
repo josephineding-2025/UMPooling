@@ -8,6 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fopgang.umpooling.coordination.CoordinationRepository
 import com.fopgang.umpooling.data.repository.RatingsRepository
+import com.fopgang.umpooling.data.repository.RideRepository
+import com.fopgang.umpooling.coordination.TripRecord
+import com.fopgang.umpooling.data.CampusLocationProvider
 import kotlinx.coroutines.launch
 
 @Composable
@@ -36,6 +39,11 @@ fun LiveRatingScreen(
     var submitting by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
     var submissionFailed by remember { mutableStateOf(false) }
+    // B-38: the real name of the person being rated and the trip, not the sample "Daniel".
+    var revieweeName by remember(revieweeId) { mutableStateOf<String?>(null) }
+    var tripSummary by remember(tripId) { mutableStateOf<String?>(null) }
+    val fallbackName = androidx.compose.ui.res.stringResource(com.fopgang.umpooling.R.string.review_someone)
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
 
     LaunchedEffect(owner, tripId, revieweeId) {
         loading = true
@@ -45,6 +53,10 @@ fun LiveRatingScreen(
 
         result.onSuccess { data ->
             val trip = data.trips.firstOrNull { it.id == tripId }
+            val offer = trip?.let { t -> data.offers.firstOrNull { it.tripOfferId == t.offerId } }
+            tripSummary = trip?.let { ratingTripSummary(it, offer?.departureTime, locale) }
+            revieweeName = RideRepository().getPublicProfiles(setOf(revieweeId)).getOrNull()
+                ?.get(revieweeId)?.displayName?.trim()?.takeIf { it.isNotBlank() }
 
             eligible = trip != null &&
                 revieweeId in RatingEligibility.eligibleReviewees(
@@ -121,6 +133,8 @@ fun LiveRatingScreen(
                 ReviewScreen(
                     back = back,
                     message = message,
+                    revieweeName = revieweeName ?: fallbackName,
+                    tripSummary = tripSummary,
                     onSubmit = { draft ->
                         if (!submitting && !submitted) {
                             submitting = true
@@ -149,4 +163,17 @@ fun LiveRatingScreen(
             }
         }
     }
+}
+
+/** "Faculty of Computer Science and Information Technology → Faculty of Engineering · 22 Dec, 7:41 PM". */
+internal fun ratingTripSummary(trip: TripRecord, departure: String?, locale: java.util.Locale): String {
+    fun place(id: String?) = id?.let { CampusLocationProvider.findById(it)?.name ?: it }
+    val route = listOfNotNull(place(trip.originZone), place(trip.destinationZone)).joinToString(" → ")
+    val time = (trip.startTime ?: departure)?.let {
+        runCatching {
+            java.time.OffsetDateTime.parse(it).atZoneSameInstant(com.fopgang.umpooling.booking.CAMPUS_ZONE)
+                .format(java.time.format.DateTimeFormatter.ofPattern("d MMM, h:mm a", locale))
+        }.getOrNull()
+    }
+    return listOfNotNull(route.ifBlank { null }, time).joinToString(" · ")
 }

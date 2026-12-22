@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -45,6 +46,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.fopgang.umpooling.R
 import com.fopgang.umpooling.booking.CAMPUS_ZONE
+import com.fopgang.umpooling.booking.homeUpcoming
 import com.fopgang.umpooling.booking.RideLocation
 import com.fopgang.umpooling.data.CampusLocation
 import com.fopgang.umpooling.ui.matching.LocationPicker
@@ -88,7 +90,11 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
     showSampleRide: Boolean = false,
     profileName: String? = null,
     role: String? = null,
+    /** B-45: the user's upcoming, pending and ongoing rides. Null while loading; failure offers a retry. */
+    upcomingTrips: Result<List<com.fopgang.umpooling.booking.MyTripItem>>? = null,
+    onRetryTrips: () -> Unit = {},
 ) {
+    var showAllActions by rememberSaveable { mutableStateOf(false) }
     // B-09: Passenger books, Driver offers, Both does either. Null (demo) shows everything.
     val canBook = role != UserRole.DRIVERS
     val canOffer = role != UserRole.PASSENGERS
@@ -159,7 +165,8 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                 }
                 val userDisplayName = remember(profileName) {
                     if (!profileName.isNullOrBlank()) {
-                        val name = profileName.trim().split(" ").firstOrNull { it.isNotBlank() } ?: profileName.trim()
+                        // B-42: the whole display name, e.g. "Shao Ern!", not only the first word.
+                        val name = profileName.trim().replace(Regex("\\s+"), " ")
                         if (name.endsWith("!")) name else "$name!"
                     } else {
                         null
@@ -175,7 +182,8 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                         if (showSampleRide) R.string.sample_name else R.string.home_default_commuter_name
                     ),
                     Modifier.padding(start = 3.dp),
-                    fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 35.sp, fontWeight = FontWeight.Black,
+                    fontFamily = FontFamily.Serif, fontSize = if ((userDisplayName?.length ?: 0) > 16) 29.sp else 34.sp,
+                    lineHeight = if ((userDisplayName?.length ?: 0) > 16) 31.sp else 35.sp, fontWeight = FontWeight.Black,
                     color = if (dark) MaterialTheme.colorScheme.primary else HomeInk)
                 Spacer(Modifier.height(17.dp))
 
@@ -282,14 +290,14 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                 ) {
                     SectionHeading(stringResource(R.string.quick_actions), Modifier.weight(1f))
                     Row(
-                        Modifier.heightIn(min = 40.dp).clickable(role = Role.Button) { onNavigate("saved") },
+                        Modifier.heightIn(min = 40.dp).clickable(role = Role.Button) { showAllActions = !showAllActions },
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val linkColor = Color(0xFF624657).brandInk
-                        Text(stringResource(R.string.see_all), fontSize = 13.sp,
+                        Text(stringResource(if (showAllActions) R.string.home_show_less else R.string.see_all), fontSize = 13.sp,
                             fontWeight = FontWeight.Bold, color = linkColor)
-                        FeatureIcon(FeatureSymbol.Chevron, Modifier.size(11.dp), tint = linkColor)
+                        FeatureIcon(FeatureSymbol.Chevron, Modifier.size(11.dp).graphicsLayer { rotationZ = if (showAllActions) -90f else 90f }, tint = linkColor)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -302,7 +310,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                     }
                     if (canBook) QuickAction(stringResource(R.string.quick_action_schedule), Modifier.weight(1f), { onNavigate("search_rides") }) {
                         QuickActionIcon(R.drawable.home_frame7)
-                    } else QuickAction(stringResource(R.string.home_ride_requests), Modifier.weight(1f), { onNavigate("ride_requests") }) {
+                    } else QuickAction(stringResource(R.string.home_action_ride_requests), Modifier.weight(1f), { onNavigate("ride_requests") }) {
                         QuickActionIcon(R.drawable.home_frame4)
                     }
                     QuickAction(stringResource(R.string.carbon_footprint), Modifier.weight(1f), { onNavigate("dashboard") }) {
@@ -317,7 +325,26 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                         }
                     }
                     QuickAction(stringResource(R.string.saved), Modifier.weight(1f), { onNavigate("saved") }) {
-                        QuickActionIcon(R.drawable.home_frame8)
+                        QuickActionIcon(R.drawable.sos_frame2)
+                    }
+                }
+                // B-44: See All shows every quick action, not Saved Routes.
+                if (showAllActions) {
+                    val more = buildList<Triple<Int, Int, String>> {
+                        if (canBook && canOffer) add(Triple(R.string.home_action_ride_requests, R.drawable.home_frame4, "ride_requests"))
+                        add(Triple(R.string.my_trips, R.drawable.home_frame12, "my_trips"))
+                        add(Triple(R.string.home_action_ride_history, R.drawable.profile_frame4, "my_rides"))
+                        add(Triple(R.string.home_action_ratings, R.drawable.home_frame8, "my_ratings"))
+                        add(Triple(R.string.home_action_emergency, R.drawable.sos_frame3, "emergency_contacts"))
+                    }
+                    more.chunked(4).forEach { row ->
+                        Spacer(Modifier.height(4.dp))
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            row.forEach { (label, icon, route) ->
+                                QuickAction(stringResource(label), Modifier.weight(1f), { onNavigate(route) }) { QuickActionIcon(icon) }
+                            }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                 }
 
@@ -327,12 +354,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                     Spacer(Modifier.height(10.dp))
                     RideCard(ride) { onNavigate(com.fopgang.umpooling.booking.BookingRoute.OfferDetails(ride.offerId).encode()) }
                 } else {
-                    TextButton(
-                        onClick = { onNavigate(if (canBook) "find_ride" else "ride_requests") },
-                        contentPadding = PaddingValues(horizontal = 3.dp),
-                    ) {
-                        SectionHeading(stringResource(if (canBook) R.string.available_rides else R.string.home_ride_requests))
-                    }
+                    HomeRidesSection(upcomingTrips, role, canBook, onNavigate, onRetryTrips)
                 }
             }
         }
@@ -587,6 +609,60 @@ private fun HomePreview() {
                 onUnavailable = {},
                 showSampleRide = true,
             )
+        }
+    }
+}
+
+/** B-45: the user's own upcoming, pending and ongoing rides, up to three, with a link to My Trips. */
+@Composable
+private fun HomeRidesSection(
+    trips: Result<List<com.fopgang.umpooling.booking.MyTripItem>>?,
+    role: String?,
+    canBook: Boolean,
+    onNavigate: (String) -> Unit,
+    onRetry: () -> Unit,
+) {
+    val dark = LocalBrandPalette.current.dark
+    val upcoming = remember(trips, role) { trips?.getOrNull()?.homeUpcoming(role) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        SectionHeading(stringResource(R.string.home_your_rides), Modifier.weight(1f))
+        if (!upcoming.isNullOrEmpty()) Row(
+            Modifier.heightIn(min = 40.dp).clickable(role = Role.Button) { onNavigate("my_trips") },
+            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val linkColor = Color(0xFF624657).brandInk
+            Text(stringResource(R.string.see_all), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = linkColor)
+            FeatureIcon(FeatureSymbol.Chevron, Modifier.size(11.dp), tint = linkColor)
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    val shape = RoundedCornerShape(22.dp)
+    when {
+        trips == null -> Row(Modifier.padding(horizontal = 3.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(stringResource(R.string.home_rides_loading), fontSize = 14.sp, color = Color(0xFF6F5A52).brandInk)
+        }
+        trips.isFailure -> Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.home_rides_failed), Modifier.weight(1f), fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
+            TextButton(onRetry) { Text(stringResource(R.string.booking_retry), fontWeight = FontWeight.Bold) }
+        }
+        upcoming.isNullOrEmpty() -> Surface(Modifier.fillMaxWidth().darkBrandGlass(shape), shape = shape,
+            color = if (dark) Color.Transparent else Color.White.copy(alpha = .6f),
+            border = if (dark) null else BorderStroke(1.dp, Color.White)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.home_rides_empty), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.home_rides_empty_hint), fontSize = 13.sp, lineHeight = 18.sp, color = Color(0xFF6F5A52).brandInk)
+                val (label, route) = if (canBook) R.string.find_carpool to "find_ride" else R.string.offer_ride to "offer_ride"
+                Surface(onClick = { onNavigate(route) }, modifier = Modifier.padding(top = 8.dp).darkBrandAction(CircleShape),
+                    shape = CircleShape, color = if (dark) Color.Transparent else Color.Black) {
+                    Text(stringResource(label), Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                        color = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            upcoming.take(3).forEach { com.fopgang.umpooling.booking.HomeTripRow(it, onNavigate) }
         }
     }
 }

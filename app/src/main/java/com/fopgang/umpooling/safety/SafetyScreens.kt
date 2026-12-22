@@ -249,8 +249,13 @@ fun ReviewScreen(
     message: (Int) -> Unit,
     onSubmit: (RatingDraft) -> Unit = {
         message(R.string.not_connected)
-    }
+    },
+    /** The person being rated and the trip, e.g. "FSKTM -> KK12 · 22 Dec, 7:41 PM". Null shows the demo sample. */
+    revieweeName: String? = null,
+    tripSummary: String? = null,
 ) {
+    val initials = revieweeName?.split(" ")?.filter { it.isNotBlank() }?.take(2)
+        ?.joinToString("") { it.first().uppercase() }?.ifBlank { null } ?: "DT"
     var rating by rememberSaveable { mutableIntStateOf(4) }
     var selected by rememberSaveable { mutableStateOf(listOf(R.string.punctual, R.string.friendly, R.string.clean_car)) }
     var review by rememberSaveable { mutableStateOf("") }
@@ -265,13 +270,13 @@ fun ReviewScreen(
                     Box(Modifier.size(61.dp, 58.dp).background(
                         Brush.linearGradient(listOf(Color(0xFFBC957A), Color(0xFF79543E))), CircleShape),
                         contentAlignment = Alignment.Center) {
-                        Text("DT", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text(initials, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(20.dp))
-                    Text(stringResource(R.string.review_question), fontSize = 20.sp, lineHeight = 25.sp,
+                    Text(revieweeName?.let { stringResource(R.string.review_question_named, it) } ?: stringResource(R.string.review_question), fontSize = 20.sp, lineHeight = 25.sp,
                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, letterSpacing = (-.7).sp)
                     Spacer(Modifier.height(3.dp))
-                    Text(stringResource(R.string.review_trip), fontSize = 13.sp, lineHeight = 18.sp,
+                    Text(tripSummary ?: stringResource(R.string.review_trip), fontSize = 13.sp, lineHeight = 18.sp,
                         color = SafetyMuted, textAlign = TextAlign.Center, letterSpacing = (-.3).sp)
                     Spacer(Modifier.height(17.dp))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
@@ -336,7 +341,7 @@ fun ReviewScreen(
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FigmaIcon(R.drawable.sos_frame3, Modifier.size(16.dp))
-                Text(stringResource(R.string.review_note), Modifier.weight(1f), fontSize = 12.sp,
+                Text(revieweeName?.let { stringResource(R.string.review_note_named, it) } ?: stringResource(R.string.review_note), Modifier.weight(1f), fontSize = 12.sp,
                     lineHeight = 17.sp, color = Color(0xFF55514F))
             }
             Spacer(Modifier.height(6.dp))

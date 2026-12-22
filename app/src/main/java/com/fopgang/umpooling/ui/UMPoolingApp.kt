@@ -3,6 +3,9 @@ package com.fopgang.umpooling.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.core.content.edit
+import androidx.compose.ui.platform.LocalConfiguration
+import com.fopgang.umpooling.booking.myTripItems
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -244,12 +247,22 @@ private fun UMPoolingContent(
                     composable("verify") { VerificationScreen(authViewModel::logout,message,navigate,authState,authViewModel::verify,authViewModel::resend) }
                 } else {
                     composable("home") {
+                        // B-45: the user's own rides, reloaded each time Home opens.
+                        val homeLocale = LocalConfiguration.current.locales[0]
+                        var homeTripsAttempt by remember { mutableIntStateOf(0) }
+                        val homeTrips by produceState<Result<List<com.fopgang.umpooling.booking.MyTripItem>>?>(null, owner, demo, homeTripsAttempt) {
+                            value = null
+                            if (!demo && owner != null) value = com.fopgang.umpooling.coordination.CoordinationRepository(owner).load()
+                                .map { it.myTripItems(owner, homeLocale) }
+                        }
                         HomeScreen(
                             navigate, unavailable,
                             onSearch = { criteria = it; navigate("find_ride"); homeSearch = true },
                             showSampleRide = demo,
                             profileName = profile.profile?.displayName,
                             role = profile.profile?.usersRole,
+                            upcomingTrips = homeTrips,
+                            onRetryTrips = { homeTripsAttempt++ },
                         )
                     }
                     composable("find_ride") {
@@ -645,8 +658,7 @@ internal fun accessGateFor(destination: String, role: String, hasContact: Boolea
 /** Opens the Trips tab on [side], e.g. passenger after scheduling a request, driver after posting an offer. */
 private fun showTripsSide(context: android.content.Context, owner: String?, side: com.fopgang.umpooling.booking.TripSide) {
     if (owner == null) return
-    context.getSharedPreferences("trips_view", android.content.Context.MODE_PRIVATE).edit()
-        .putString("side/$owner", side.name).apply()
+    context.getSharedPreferences("trips_view", android.content.Context.MODE_PRIVATE).edit { putString("side/$owner", side.name) }
 }
 
 private fun showPassengerTrips(context: android.content.Context, owner: String?) =

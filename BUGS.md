@@ -51,10 +51,7 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
-| B-42 | FR1.3 | Set display name "Shao Ern", open Home | Greeting uses the display name (e.g. "Good Evening, Shao Ern!"), and other screens never fall back to a sample name | Greeting shows only "Shao"; some screens fall back to the sample name "Nisha" |
 | B-43 | FR1.3, FR2.2 | Driver with a 7-seater opens Offer a Ride | My vehicle records passenger seats (4 for a standard car, up to 6 for a 7-seater); Offer a Ride allows up to that number | Offer a Ride is fixed at a maximum of 4 passenger seats |
-| B-44 | NFR (usability) | Home, Quick Actions, tap "See All" | Shows all quick actions | Opens Saved Routes |
-| B-45 | FR3.2 | Open Home | The section under Quick Actions shows the user's upcoming, pending or ongoing rides | It is an "Available Rides" heading with nothing under it |
 
 ### S12 Saved routes (test round 1, 22 Dec 2026)
 
@@ -104,3 +101,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-29 | Member 1 | 22 Dec 2026 | parse-ride-request deployed. Enter sends the request; the result opens Schedule a Ride filled in (pickup, destination, date, time, seats). Parser names map to campus places, off-campus hubs (KL Sentral, Mid Valley, ...) added, "8 a.m." and "KK12" handled in both parsers, no time means "Leave now". Add GEMINI_API_KEY for AI parsing; without it the rule-based parser is used |
 | B-39 | Member 1 | 22 Dec 2026 | Cause: the SOS page (scrollable) was drawn inside the trip page (also scrollable), which crashes Compose. The SOS page now opens on its own for an in-progress trip. Its button reads "Prepare message" so it fits, and the trip line and message use place names instead of codes. Verified on the emulator; no SOS message was sent |
 | B-40 | Member 1 | 22 Dec 2026 | Call button removed from the message page; driver and passenger contact each other only through in-app messages |
+| B-42 | Member 1 | 22 Dec 2026 | Home greets with the whole display name (a long name uses a slightly smaller font so it fits). The sample name "Nisha" appears only in demo mode. The rating screen fallback is tracked in B-38 |
+| B-44 | Member 1 | 22 Dec 2026 | "See All" opens every quick action in place (Ride Requests for Both, My Trips, Ride History, My Ratings, Emergency Contact) and turns into "Show less". Saved uses a pin icon so the star is only for ratings. Removed 80 unused strings and two lint warnings on the way (lint 144 to 58 warnings) |
+| B-45 | Member 1 | 22 Dec 2026 | Home shows "Your rides": the user's active, confirmed, pending and posted rides (passenger, driver or both by role), active first then soonest, up to 3, with "See All" to My Trips. Rides more than 2 hours past departure that never started are left out. Loading, failure with Retry, and an empty state with Find a Carpool or Offer a Ride |

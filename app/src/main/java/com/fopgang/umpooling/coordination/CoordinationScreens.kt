@@ -1,6 +1,7 @@
 package com.fopgang.umpooling.coordination
 
 import androidx.compose.runtime.*
+import androidx.core.content.edit
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -75,7 +76,7 @@ fun LiveTripsScreen(
   // B-24: Both opens on the side used last.
   var side by remember(owner) { mutableStateOf(prefs.getString("side/$owner", null)?.let { runCatching { TripSide.valueOf(it) }.getOrNull() }) }
   MyTripsScreen(data?.myTripItems(owner, locale).orEmpty(),navigate,loading=state.loading,error=if (data == null) error else null,refresh=vm::refresh,
-   role=role, side=side, onSideChange={ side = it; prefs.edit().putString("side/$owner", it.name).apply() },
+   role=role, side=side, onSideChange={ side = it; prefs.edit { putString("side/$owner", it.name) } },
    onAction={ item, action -> when (action) {
     TripCardAction.ACCEPT_RIDE_OFFER -> item.requestId?.let { vm.respondRideOffer(it, true) }
     TripCardAction.DECLINE_RIDE_OFFER -> item.requestId?.let { vm.respondRideOffer(it, false) }

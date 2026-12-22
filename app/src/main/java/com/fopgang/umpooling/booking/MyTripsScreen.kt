@@ -74,6 +74,8 @@ data class MyTripItem(
     val origin: String?,
     val destination: String?,
     val departure: String = "",
+    /** Raw ISO departure time, for sorting. */
+    val departureAt: String? = null,
     val reference: String = "",
     val vehicle: String = "",
     val seats: Int? = null,
@@ -322,9 +324,7 @@ private fun TripListCard(trip: MyTripItem, navigate: (String) -> Unit, onAction:
         }) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                TripPill(trip.statusLabelRes?.let { if (it == R.string.trips_label_needs_answer)
-                    pluralStringResource(R.plurals.trips_requests_to_answer, trip.waitingCount, trip.waitingCount) else stringResource(it) }
-                    ?: stringResource(trip.status.labelRes), dark = !waiting)
+                TripPill(trip.pillLabel(), dark = !waiting)
                 Text(trip.departure, Modifier.padding(top = 3.dp), color = TripsMuted.brandInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
             Box(Modifier.fillMaxWidth()) {
@@ -353,6 +353,35 @@ private fun TripListCard(trip: MyTripItem, navigate: (String) -> Unit, onAction:
             }
             if (trip.side == TripSide.PASSENGER && trip.costPerSeat != null && !faded)
                 Text(stringResource(R.string.trips_contribution_note), color = TripsMuted.brandInk, fontSize = 10.sp, lineHeight = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun MyTripItem.pillLabel(): String = statusLabelRes?.let { if (it == R.string.trips_label_needs_answer)
+    pluralStringResource(R.plurals.trips_requests_to_answer, waitingCount, waitingCount) else stringResource(it) }
+    ?: stringResource(status.labelRes)
+
+/** B-45: a compact trip row for Home: status, time and route. Tapping opens the trip, or My Trips for a request. */
+@Composable
+internal fun HomeTripRow(trip: MyTripItem, navigate: (String) -> Unit) {
+    val dark = LocalBrandPalette.current.dark
+    val shape = RoundedCornerShape(22.dp)
+    val active = trip.status == MyTripStatus.Active
+    val waiting = trip.status in setOf(MyTripStatus.Posted, MyTripStatus.Pending)
+    Surface(onClick = { navigate(trip.detailRoute.ifEmpty { "my_trips" }) }, shape = shape,
+        modifier = Modifier.fillMaxWidth().darkBrandGlass(shape, highlighted = active),
+        color = if (dark) Color.Transparent else Color.White.copy(alpha = .72f).brandSurface,
+        border = if (dark) null else BorderStroke(1.dp, Color.White)) {
+        Column(Modifier.padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TripPill(trip.pillLabel(), dark = !active && !waiting, active = active)
+                Spacer(Modifier.weight(1f))
+                Text(trip.departure, color = TripsMuted.brandInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Text("${trip.originLabel()} → ${trip.destinationLabel()}", fontSize = 14.sp, lineHeight = 19.sp,
+                fontWeight = FontWeight.Bold, color = TripsInk.brandInk, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }

@@ -65,6 +65,7 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
             origin = booking.pickupPlace()?.name ?: place(trip?.originZone ?: booking.originSnapshot ?: offer?.originZone),
             destination = place(trip?.destinationZone ?: booking.destinationSnapshot ?: offer?.destinationZone),
             departure = departure?.let { tripDeparture(it, locale) }.orEmpty(),
+            departureAt = departure,
             reference = shortReference(booking.reference, booking.id),
             vehicle = trip?.plate.orEmpty(),
             seats = booking.seats,
@@ -100,6 +101,7 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
             origin = geoPlace(request.pickupGeo),
             destination = geoPlace(request.destinationGeo),
             departure = (offer?.departureTime ?: request.preferredTime)?.let { tripDeparture(it, locale) }.orEmpty(),
+            departureAt = offer?.departureTime ?: request.preferredTime,
             seats = request.requestedSeats,
             costPerSeat = offer?.costPerSeat,
             statusLabelRes = label,
@@ -136,6 +138,7 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
             origin = place(trip?.originZone ?: offer.originZone),
             destination = place(trip?.destinationZone ?: offer.destinationZone),
             departure = tripDeparture(offer.departureTime, locale),
+            departureAt = offer.departureTime,
             reference = shortReference(null, id),
             vehicle = trip?.plate.orEmpty(),
             seats = confirmed.sumOf { it.seats },
@@ -159,6 +162,7 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
                 origin = geoPlace(request.pickupGeo),
                 destination = geoPlace(request.destinationGeo),
                 departure = tripDeparture(offer.departureTime, locale),
+                departureAt = offer.departureTime,
                 seats = request.requestedSeats,
                 costPerSeat = offer.costPerSeat,
                 statusLabelRes = if (passed(offer.departureTime, now)) R.string.trips_label_expired else R.string.trips_label_waiting_passenger,
@@ -167,3 +171,16 @@ internal fun CoordinationData.myTripItems(owner: String, locale: Locale = Locale
         }
     return passenger + myRequests + driver + offeredRequests
 }
+
+/** B-45: what Home shows under Quick Actions: rides still to happen or happening now, soonest first, active on top. */
+internal fun List<MyTripItem>.homeUpcoming(role: String?, now: Instant = Instant.now()): List<MyTripItem> = filter { item ->
+    item.status in setOf(MyTripStatus.Active, MyTripStatus.Confirmed, MyTripStatus.Pending, MyTripStatus.Posted) &&
+        // A ride that never started is no longer "upcoming" 2 hours after its departure time.
+        (item.status == MyTripStatus.Active || !passed(item.departureAt, now.minus(java.time.Duration.ofHours(2)))) &&
+        when (role) {
+            "passengers" -> item.side == TripSide.PASSENGER
+            "drivers" -> item.side == TripSide.DRIVER
+            else -> true
+        }
+}.sortedWith(compareBy<MyTripItem> { it.status != MyTripStatus.Active }
+    .thenBy { it.departureAt?.let { t -> runCatching { java.time.OffsetDateTime.parse(t).toInstant() }.getOrNull() } ?: Instant.MAX })
