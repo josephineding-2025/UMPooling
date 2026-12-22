@@ -14,11 +14,13 @@ object UserRole {
     val selectable = listOf(PASSENGERS, DRIVERS, BOTH)
 }
 
-// Enum labels in the live database (case matters). Send these exact strings.
+// request_status labels in the live database, checked with
+// select enum_range(null::public.request_status) on 22 Dec 2026 (B-31). Case matters.
 object RequestStatus {
-    const val PENDING = "PENDING"
-    const val SUCCESS = "SUCCESS"
-    const val ERROR = "ERROR"
+    const val PENDING = "pending"
+    const val ACCEPTED = "accepted"
+    const val REJECTED = "rejected"
+    const val CANCELLED = "cancelled"
 }
 
 object OfferStatus {

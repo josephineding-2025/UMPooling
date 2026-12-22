@@ -95,7 +95,7 @@ class RouteOverlapTest {
         val requests = listOf(
             RideRequest("r1", "u1", null, RequestStatus.PENDING, null, "2026-11-25T11:30:00+08:00"), // active
             RideRequest("r2", "u1", null, RequestStatus.PENDING, null, "2026-11-25T08:30:00+08:00"), // expired
-            RideRequest("r3", "u1", null, RequestStatus.ERROR, null, "2026-11-25T12:00:00+08:00")    // cancelled
+            RideRequest("r3", "u1", null, RequestStatus.CANCELLED, null, "2026-11-25T12:00:00+08:00")    // cancelled
         )
 
         val activeRequests = RouteOverlapEngine.filterActiveRequests(requests, nowMs)

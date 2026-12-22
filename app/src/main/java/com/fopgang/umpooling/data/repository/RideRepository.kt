@@ -160,7 +160,7 @@ class RideRepository {
 
     // 10. Cancel a pending ride request (FR2.2)
     suspend fun cancelRideRequest(requestId: String): Result<Unit> =
-        updateRequestStatus(requestId, com.fopgang.umpooling.data.RequestStatus.ERROR)
+        updateRequestStatus(requestId, com.fopgang.umpooling.data.RequestStatus.CANCELLED)
 
     // 11. Fetch driver's own trip offers for cancellation & expiry management (FR2.2)
     suspend fun getMyTripOffers(driverId: String): Result<List<TripOffer>> = suspendRunCatching {
@@ -176,15 +176,11 @@ class RideRepository {
         SupabaseClientProvider.client.postgrest["ride_requests"]
             .select(Columns.ALL) {
                 filter {
+                    eq("status", com.fopgang.umpooling.data.RequestStatus.PENDING)
                     neq("user_id", driverId)
                 }
                 order("preferred_time", order = Order.ASCENDING)
             }.decodeList<RideRequest>()
-            .filter { request ->
-                // The live request_status labels differ in case from the test schema, so compare
-                // here instead of in the query (an unknown enum label makes the whole query fail).
-                request.status.equals(com.fopgang.umpooling.data.RequestStatus.PENDING, ignoreCase = true)
-            }
             .filter { request ->
                 // Hide requests whose time has passed; keep those with no time ("any time").
                 request.preferredTime?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().isAfter(java.time.Instant.now()) }.getOrDefault(true) } ?: true

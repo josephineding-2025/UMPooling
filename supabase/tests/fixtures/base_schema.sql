@@ -22,7 +22,7 @@ grant usage on schema public,auth to anon,authenticated,service_role;
 create type public.user_role as enum('passengers','drivers','both','staffAnalyst');
 create type public.offer_status as enum('open','full','cancelled','completed');
 create type public.trip_status as enum('scheduled','in_progress','completed','cancelled');
-create type public.request_status as enum('PENDING','SUCCESS','ERROR');
+create type public.request_status as enum('pending','accepted','rejected','cancelled');
 create type public.sos_status as enum('active','resolved','false_alarm');
 create table public.users(
     "usersId" uuid primary key references auth.users(id),"usersEmail" text not null unique,
@@ -44,7 +44,7 @@ create table public.trip_offers(
 create table public.ride_requests(
     request_id uuid primary key default gen_random_uuid(),user_id uuid not null references public.users("usersId"),
     trip_offer_id uuid references public.trip_offers(trip_offer_id),pickup_geo geography(Point,4326) not null,
-    status public.request_status default 'PENDING',requested_at timestamptz default now()
+    status public.request_status default 'pending',requested_at timestamptz default now()
 );
 create table public.trips(
     trip_id uuid primary key default gen_random_uuid(),trip_offer_id uuid not null references public.trip_offers(trip_offer_id),
