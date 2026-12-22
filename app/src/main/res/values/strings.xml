@@ -340,8 +340,6 @@
     <string name="live_pickup">Pickup location</string>
     <string name="live_destination">Destination</string>
     <string name="live_pickup_required">Choose a pickup location with a designated pickup point.</string>
-    <string name="live_booking_seats">Seats requested: %1$d · Available: %2$d</string>
-    <string name="live_booking_total">Total: RM %1$.2f</string>
     <string name="seats">Seats</string>
     <string name="booking_date">Date</string>
     <string name="live_departure">Departure</string>
@@ -455,7 +453,6 @@
     <string name="booking_load_failed">Unable to load this offer. Please retry.</string>
     <string name="booking_submit_failed">Reservation failed. Retry or refresh the offer.</string>
     <string name="booking_seats">Seats requested: %1$d</string>
-    <string name="booking_total">RM %1$.2f per seat · Total RM %2$.2f</string>
     <string name="booking_pickup">Choose your pickup point</string>
     <string name="booking_not_open">This offer is unavailable for booking.</string>
     <string name="booking_completed_impact">Distance: %1$.2f km · Confirmed passengers: %2$d · CO₂ saved: %3$.2f kg</string>
@@ -694,6 +691,10 @@
     <string name="trip_label_booking_ref">Booking reference</string>
     <string name="trip_per_seat">%1$s per seat</string>
     <string name="trip_label_total">Total</string>
+    <string name="booking_your_booking">Your booking</string>
+    <string name="booking_pickup_point">Pickup point</string>
+    <string name="booking_driver_unnamed">UM driver</string>
+    <string name="booking_own_offer">This is your own ride offer, so you can\'t book it. Manage it from My Trips.</string>
     <string name="trip_action_start">Start trip</string>
     <string name="trip_action_confirm_end">Confirm trip ended</string>
     <string name="trip_action_complete">Finish trip</string>

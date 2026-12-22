@@ -94,7 +94,7 @@ internal fun RideAction(label: String, modifier: Modifier = Modifier, enabled: B
         Button(
             action, buttonSize, enabled = enabled, shape = CircleShape,
             colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 12.dp)
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
         ) {
             Text(label, color = LocalContentColor.current, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }

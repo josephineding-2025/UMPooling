@@ -105,6 +105,15 @@ internal fun TripInfoRow(label: String, value: String) {
     }
 }
 
+/** Departure time as the headline of a trip card. */
+@Composable
+internal fun TripDeparture(value: String) {
+    Column {
+        Text(stringResource(R.string.trip_label_departure), color = RideMuted.brandInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(value, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+    }
+}
+
 @Composable
 internal fun TripStop(label: String, place: String, destination: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -51,10 +51,13 @@ class RideRepository {
             }.decodeList<TripOffer>()
     }
 
-    // 2b. Paginated fetch of open trip offers for the filterable feed (FR2.3)
+    // 2b. Paginated fetch of bookable trip offers for the filterable feed (FR2.3).
+    // Past departures and the viewer's own offers are excluded on the server so every
+    // page holds rides the viewer can actually book.
     suspend fun getOpenTripOffersPaged(
         limit: Int = 20,
-        offset: Int = 0
+        offset: Int = 0,
+        excludeDriverId: String? = null,
     ): Result<List<TripOffer>> = suspendRunCatching {
         val safeLimit = limit.coerceAtLeast(1)
         val safeOffset = offset.coerceAtLeast(0)
@@ -63,6 +66,8 @@ class RideRepository {
                 filter {
                     eq("status", OfferStatus.OPEN)
                     gt("available_seats", 0)
+                    gt("departure_time", java.time.Instant.now().toString())
+                    excludeDriverId?.let { neq("driver_id", it) }
                 }
                 order("departure_time", order = Order.ASCENDING)
                 range(from = safeOffset.toLong(), to = (safeOffset + safeLimit - 1).toLong())

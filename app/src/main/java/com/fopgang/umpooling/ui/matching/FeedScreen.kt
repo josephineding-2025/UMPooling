@@ -140,6 +140,7 @@ fun FeedScreen(
     onNeedRide: (() -> Unit)? = null,
     onOfferRide: (() -> Unit)? = null,
     offerFilter: (TripOffer) -> Boolean = { true },
+    viewerId: String? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val dark = LocalBrandPalette.current.dark
@@ -159,7 +160,8 @@ fun FeedScreen(
     var showFilterPanel by remember { mutableStateOf(true) }
     var filterCriteria by remember { mutableStateOf(FeedFilterCriteria()) }
 
-    val eligibleOffers = rawOffers.filter(offerFilter)
+    // A driver never sees their own offers among rides to book.
+    val eligibleOffers = rawOffers.filter { (viewerId == null || it.driverId != viewerId) && offerFilter(it) }
     val filteredOffers = remember(eligibleOffers, filterCriteria) {
         FeedFilterEngine.filterAndSort(eligibleOffers, filterCriteria)
     }
@@ -177,7 +179,7 @@ fun FeedScreen(
         isLoading = true
         loadFailed = false
         coroutineScope.launch {
-            repository.getOpenTripOffersPaged(limit = FEED_PAGE_SIZE, offset = 0).fold(
+            repository.getOpenTripOffersPaged(limit = FEED_PAGE_SIZE, offset = 0, excludeDriverId = viewerId).fold(
                 onSuccess = { page ->
                     val activeOffers = RouteOverlapEngine.filterActiveOffers(page)
                     driverProfiles = repository.getPublicProfiles(activeOffers.map { it.driverId }.toSet())
@@ -196,7 +198,7 @@ fun FeedScreen(
         if (isLoading || isLoadingMore || !hasMorePages) return
         isLoadingMore = true
         coroutineScope.launch {
-            repository.getOpenTripOffersPaged(limit = FEED_PAGE_SIZE, offset = currentOffset).fold(
+            repository.getOpenTripOffersPaged(limit = FEED_PAGE_SIZE, offset = currentOffset, excludeDriverId = viewerId).fold(
                 onSuccess = { nextPage ->
                     val existingIds = rawOffers.mapNotNull { it.tripOfferId }.toSet()
                     val uniqueNext = nextPage.filter {

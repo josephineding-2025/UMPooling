@@ -129,10 +129,7 @@ fun LiveTripsScreen(
      val actions = permittedActions(owner, offer, booking, trip)
      StatusPill(tripStatusLabel(trip?.status ?: booking?.status ?: offer.status))
      TripCard {
-      Column {
-       Text(stringResource(R.string.trip_label_departure), color = RideMuted.brandInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-       Text(tripDepartureFull(offer.departureTime), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-      }
+      TripDeparture(tripDepartureFull(offer.departureTime))
       TripStop(stringResource(R.string.trip_label_pickup), place(offer.originZone), destination = false)
       TripStop(stringResource(R.string.trip_label_destination), place(offer.destinationZone), destination = true)
       HorizontalDivider(color = Color(0xFFF0CBBB))

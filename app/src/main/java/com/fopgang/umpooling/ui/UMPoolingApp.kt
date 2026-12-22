@@ -231,7 +231,8 @@ private fun UMPoolingContent(
                             onOfferClicked = { offer -> offer.tripOfferId?.let(openOffer) },
                             onBack = home,
                             onNeedRide = { navigate("search_rides") },
-                            onOfferRide = { navigate("offer_ride") }
+                            onOfferRide = { navigate("offer_ride") },
+                            viewerId = owner,
                         )
                     }
                     composable("search_rides") {
@@ -273,11 +274,12 @@ private fun UMPoolingContent(
                                 onOfferRide = { navigate("offer_ride") },
                                 offerFilter = { offer ->
                                     val departure = offer.departureInstant()
-                                    offer.tripOfferId != null && offer.driverId != owner &&
+                                    offer.tripOfferId != null &&
                                         offer.availableSeats >= criteria.seats &&
                                         departure != null && departure.isAfter(now) &&
                                         departure.atZone(CAMPUS_ZONE).toLocalDate() == criteria.departureDate
                                 },
+                                viewerId = owner,
                             )
                         }
                     }
@@ -292,7 +294,7 @@ private fun UMPoolingContent(
                             onOfferRide = { navigate("offer_ride") },
                             offerFilter = { offer ->
                                 val departure = offer.departureInstant()?.atZone(CAMPUS_ZONE)
-                                offer.tripOfferId != null && offer.driverId != owner &&
+                                offer.tripOfferId != null &&
                                     offer.availableSeats >= criteria.seats &&
                                     (pickup == null || offer.originZone in pickup) &&
                                     (destination == null || offer.destinationZone in destination) &&
@@ -301,6 +303,7 @@ private fun UMPoolingContent(
                                         criteria.departureTime, departure.toLocalTime()
                                     )) <= 60)
                             },
+                            viewerId = owner,
                         )
                     }
                     composable("immediate_results") {

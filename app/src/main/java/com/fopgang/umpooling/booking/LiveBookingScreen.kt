@@ -1,20 +1,30 @@
 package com.fopgang.umpooling.booking
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -22,17 +32,26 @@ import com.fopgang.umpooling.R
 import com.fopgang.umpooling.SupabaseClientProvider
 import com.fopgang.umpooling.data.CampusLocation
 import com.fopgang.umpooling.data.CampusLocationProvider
+import com.fopgang.umpooling.coordination.StatusPill
+import com.fopgang.umpooling.coordination.TripCard
+import com.fopgang.umpooling.coordination.TripDeparture
+import com.fopgang.umpooling.coordination.TripInfoRow
+import com.fopgang.umpooling.coordination.TripSectionTitle
+import com.fopgang.umpooling.coordination.TripStop
+import com.fopgang.umpooling.coordination.tripStatusLabel
 import com.fopgang.umpooling.data.OfferStatus
+import com.fopgang.umpooling.data.PublicProfile
 import com.fopgang.umpooling.data.TripOffer
 import com.fopgang.umpooling.data.repository.RideRepository
 import com.fopgang.umpooling.ui.matching.LocationSelectorField
 import com.fopgang.umpooling.ui.theme.UMPoolingTheme
+import com.fopgang.umpooling.ui.theme.brandInk
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 internal fun TripOffer.departureInstant(): Instant? =
@@ -41,6 +60,8 @@ internal fun TripOffer.departureInstant(): Instant? =
 internal class LiveBookingViewModel : ViewModel() {
     private val repository = RideRepository()
     var offer by mutableStateOf<TripOffer?>(null)
+        private set
+    var driver by mutableStateOf<PublicProfile?>(null)
         private set
     var working by mutableStateOf(false)
         private set
@@ -64,6 +85,7 @@ internal class LiveBookingViewModel : ViewModel() {
                 }.decodeSingle<TripOffer>()
                 check(client.auth.currentUserOrNull()?.id == owner)
                 offer = loaded
+                driver = repository.getPublicProfiles(setOf(loaded.driverId)).getOrNull()?.get(loaded.driverId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -124,6 +146,7 @@ internal fun LiveBookingScreen(
         onBooked = onBooked,
         onMyTrips = onMyTrips,
         offer = model.offer,
+        driver = model.driver,
         working = model.working,
         issue = model.issue,
         bookingId = model.bookingId,
@@ -145,6 +168,7 @@ internal fun LiveBookingScreenContent(
     onBooked: (String) -> Unit,
     onMyTrips: () -> Unit,
     offer: TripOffer?,
+    driver: PublicProfile?,
     working: Boolean,
     issue: Int,
     bookingId: String?,
@@ -186,29 +210,54 @@ internal fun LiveBookingScreenContent(
                 RideAction(stringResource(R.string.live_offer_refresh), enabled = !working, action = onRefresh)
             }
             offer?.let { offer ->
+                val ownOffer = offer.driverId == owner
                 val eligible = offer.canBook(owner, seats)
-                val origin = offer.originZone
-                val destination = offer.destinationZone
-                Glass {
-                    Text(CampusLocationProvider.findById(origin.orEmpty())?.name ?: origin ?: stringResource(R.string.live_pickup))
-                    Text(CampusLocationProvider.findById(destination.orEmpty())?.name ?: destination ?: stringResource(R.string.live_destination))
-                    offer.departureInstant()?.let {
-                        Text(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm").format(it.atZone(CAMPUS_ZONE)))
+                val money = { value: Double -> String.format(Locale.getDefault(), "RM %.2f", value) }
+                StatusPill(tripStatusLabel(offer.status))
+                TripCard {
+                    TripDeparture(tripDepartureFull(offer.departureTime))
+                    TripStop(stringResource(R.string.trip_label_pickup), zoneName(offer.originZone, R.string.live_pickup), false)
+                    TripStop(stringResource(R.string.trip_label_destination), zoneName(offer.destinationZone, R.string.live_destination), true)
+                    HorizontalDivider(color = RideMuted.copy(alpha = .18f))
+                    driver?.let { profile ->
+                        val name = profile.displayName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.booking_driver_unnamed)
+                        TripInfoRow(stringResource(R.string.trip_label_driver),
+                            profile.trustRating?.let { "$name · ★ %.1f".format(Locale.getDefault(), it) } ?: name)
                     }
-                    Text(stringResource(R.string.live_booking_seats, seats, offer.availableSeats))
-                    Text(stringResource(R.string.booking_total, offer.costPerSeat, offer.costPerSeat * seats))
+                    TripInfoRow(stringResource(R.string.trip_label_seats_left), offer.availableSeats.toString())
+                    TripInfoRow(stringResource(R.string.trip_label_contribution), stringResource(R.string.trip_per_seat, money(offer.costPerSeat)))
+                }
+                if (ownOffer) {
+                    Text(stringResource(R.string.booking_own_offer), color = RideMuted.brandInk)
+                    RideAction(stringResource(R.string.my_trips), action = onMyTrips)
+                    return@let
+                }
+                TripCard {
+                    TripSectionTitle(stringResource(R.string.booking_your_booking))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.trip_label_seats), Modifier.weight(1f),
+                            color = RideMuted.brandInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        if (reviewing) SeatStepper(seats, !working, offer.availableSeats) { seats = it }
+                        else Text(seats.toString(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    if (reviewing) {
+                        LocationSelectorField(stringResource(R.string.booking_pickup), pickup, {
+                            if (!working) onSelectPickup(it)
+                        })
+                        if (latitude == null || longitude == null) {
+                            Text(stringResource(R.string.live_pickup_required), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        } else if (pickup.pickupName != pickup.name) {
+                            TripInfoRow(stringResource(R.string.booking_pickup_point), pickup.pickupName)
+                        }
+                    }
+                    HorizontalDivider(color = RideMuted.copy(alpha = .18f))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.trip_label_total), Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(money(offer.costPerSeat * seats), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
                 if (!eligible) Text(stringResource(R.string.booking_not_open), color = MaterialTheme.colorScheme.error)
                 if (reviewing) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { seats-- }, enabled = !working && seats > 1) { Text("−") }
-                        OutlinedButton(onClick = { seats++ }, enabled = !working && seats < offer.availableSeats) { Text("+") }
-                    }
-                    LocationSelectorField(stringResource(R.string.booking_pickup), pickup, {
-                        if (!working) onSelectPickup(it)
-                    })
-                    if (latitude == null || longitude == null) Text(stringResource(R.string.live_pickup_required))
-                    else Text(pickup.pickupName)
                     RideAction(
                         stringResource(R.string.live_booking_confirm),
                         enabled = !working && issue == 0 && bookingId == null &&
@@ -219,6 +268,28 @@ internal fun LiveBookingScreenContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun zoneName(zone: String?, @StringRes fallback: Int): String =
+    zone?.let { CampusLocationProvider.findById(it)?.name ?: it } ?: stringResource(fallback)
+
+/** Compact minus / count / plus control for the seats requested. */
+@Composable
+private fun SeatStepper(seats: Int, enabled: Boolean, max: Int, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        StepButton("−", enabled && seats > 1) { onChange(seats - 1) }
+        Text(seats.toString(), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+        StepButton("+", enabled && seats < max) { onChange(seats + 1) }
+    }
+}
+
+@Composable
+private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(onClick, Modifier.size(40.dp), enabled = enabled, shape = CircleShape,
+        contentPadding = PaddingValues(0.dp), border = BorderStroke(1.dp, RideInk.copy(alpha = if (enabled) .35f else .12f))) {
+        Text(label, color = RideInk.brandInk.copy(alpha = if (enabled) 1f else .35f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -247,6 +318,7 @@ private fun LiveBookingScreenPreview() {
             onBooked = {},
             onMyTrips = {},
             offer = sampleOffer,
+            driver = PublicProfile("demo-driver-1", "Aina", 4.8),
             working = false,
             issue = 0,
             bookingId = null,

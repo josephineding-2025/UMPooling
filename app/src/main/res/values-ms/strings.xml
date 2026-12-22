@@ -286,8 +286,6 @@
     <string name="live_pickup">Lokasi pengambilan</string>
     <string name="live_destination">Destinasi</string>
     <string name="live_pickup_required">Pilih lokasi yang mempunyai tempat pengambilan yang ditetapkan.</string>
-    <string name="live_booking_seats">Tempat duduk diminta: %1$d · Tersedia: %2$d</string>
-    <string name="live_booking_total">Jumlah: RM %1$.2f</string>
     <string name="seats">Tempat duduk</string>
     <string name="booking_date">Tarikh</string>
     <string name="live_departure">Masa Berlepas</string>
@@ -452,7 +450,6 @@
     <string name="booking_load_failed">Tawaran ini tidak dapat dimuatkan. Sila cuba semula.</string>
     <string name="booking_submit_failed">Tempahan gagal. Cuba semula atau muat semula tawaran.</string>
     <string name="booking_seats">Tempat duduk dimohon: %1$d</string>
-    <string name="booking_total">RM %1$.2f setiap tempat duduk · Jumlah RM %2$.2f</string>
     <string name="booking_pickup">Pilih tempat pengambilan anda</string>
     <string name="booking_not_open">Tawaran ini tidak tersedia untuk tempahan.</string>
     <string name="booking_completed_impact">Jarak: %1$.2f km · Penumpang disahkan: %2$d · CO₂ dijimatkan: %3$.2f kg</string>
@@ -688,6 +685,10 @@
     <string name="trip_label_booking_ref">Rujukan tempahan</string>
     <string name="trip_per_seat">%1$s setiap tempat</string>
     <string name="trip_label_total">Jumlah</string>
+    <string name="booking_your_booking">Tempahan anda</string>
+    <string name="booking_pickup_point">Tempat ambil</string>
+    <string name="booking_driver_unnamed">Pemandu UM</string>
+    <string name="booking_own_offer">Ini tawaran tumpangan anda sendiri, jadi anda tidak boleh menempahnya. Uruskannya di Perjalanan Saya.</string>
     <string name="trip_action_start">Mulakan perjalanan</string>
     <string name="trip_action_confirm_end">Sahkan perjalanan tamat</string>
     <string name="trip_action_complete">Selesaikan perjalanan</string>
