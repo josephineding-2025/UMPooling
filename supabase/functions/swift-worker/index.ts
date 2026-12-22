@@ -1,5 +1,5 @@
 // Deploy with Verify JWT OFF. The Vault x-webhook-secret authenticates requests.
-// Requires migrations 6,9,10,11,14 and server-only Firebase/Webhook secrets.
+// Requires migrations 6,9,10,11,14,23 and server-only Firebase/Webhook secrets.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.2";
 import { JWT } from "https://esm.sh/google-auth-library@9.15.1";
@@ -175,6 +175,19 @@ async function handleRequest(req: Request): Promise<Response> {
                     data: baseData,
                 });
             }
+        } else if (event.table === "notifications") {
+            // Inbox row (migration 23): one recipient, text written by the database trigger.
+            const data: Record<string, string> = { ...baseData, kind: String(record.kind) };
+            for (const [key, value] of Object.entries(record.payload ?? {})) {
+                if (/_id$/.test(key) && typeof value === "string") data[key] = value;
+            }
+            notices.push({
+                userId: record.user_id,
+                title: record.title,
+                body: record.body,
+                data,
+                high: record.kind === "driver_arrived",
+            });
         } else if (event.table === "sos_alerts") {
             const staff = must(
                 await db.from("users").select("usersId").eq(

@@ -1,6 +1,7 @@
 package com.fopgang.umpooling.coordination
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.focus.focusRequester
 import androidx.core.content.edit
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
@@ -61,6 +62,8 @@ fun LiveTripsScreen(
  val state by vm.state.collectAsState()
  // B-26: load when the screen opens; after that only pull-down, the refresh button or an action reloads.
  LaunchedEffect(owner,bookingId,tripId,offerId) { vm.refresh() }
+ // A new ride update (passenger confirmed, driver arrived, ...) reloads the open screen at once.
+ LaunchedEffect(vm) { com.fopgang.umpooling.notifications.InboxLive.inserts.collect { vm.refresh() } }
  val data=state.data
  val error = state.error?.let { stringResource(it) }
  // B-23: an action that fails explains why in a pop-up instead of a line that is easy to miss.
@@ -97,6 +100,11 @@ fun LiveTripsScreen(
     driverName = RideRepository().getPublicProfiles(setOf(offer.driverId)).getOrNull()
      ?.get(offer.driverId)?.displayName?.takeIf { it.isNotBlank() }
    }
+   // B-36: the code the driver types to start; needed only while the passenger is not picked up yet.
+   val needsCode = booking.status == "confirmed" && booking.pickedUpAt == null && booking.passengerId == owner &&
+    trip?.status != "completed" && trip?.status != "cancelled"
+   var startCode by remember(owner) { mutableStateOf<String?>(null) }
+   LaunchedEffect(owner, needsCode) { if (needsCode && startCode == null) startCode = repo.myStartCode().getOrNull() }
    ConfirmedTripTicketScreen(booking.id,back,
     {navigate("chat/booking/${booking.id}")},
     {if(active) navigate("sos_trip/${trip!!.id}")},reservedSeats=booking.seats,
@@ -117,7 +125,15 @@ fun LiveTripsScreen(
     onCancelBooking=if(booking.tripId==null && booking.status in setOf("pending","price_proposed","confirmed") && booking.passengerId==owner) {{vm.cancelBooking(booking.id)}} else null,
     waitingForDriver=booking.status=="pending",
     proposedPrice=booking.proposedCost?.takeIf { booking.status=="price_proposed" },
-    onPriceAnswer={ accept -> vm.respondPrice(booking.id, accept) })
+    onPriceAnswer={ accept -> vm.respondPrice(booking.id, accept) },
+    startCode=startCode?.takeIf { needsCode },
+    progress=when {
+     booking.status != "confirmed" || trip?.status == "completed" -> null
+     booking.pickedUpAt != null -> R.string.ticket_progress_picked_up
+     booking.driverArrivedAt != null -> R.string.ticket_progress_arrived
+     offer.onTheWayAt != null -> R.string.ticket_progress_on_the_way
+     else -> null
+    })
    return
   }
  }
@@ -200,6 +216,21 @@ fun LiveTripsScreen(
       val waiting = data.bookings.filter { it.offerId == offer.tripOfferId && it.status == "pending" }
       if (waiting.isNotEmpty()) PendingBookingsCard(waiting, offer, enabled, vm::respondBooking)
      }
+     // B-34 to B-36: on the way, arrived and start codes, before the trip and for later pickups during it.
+     if (isDriver && (trip == null || trip.status == "in_progress") && offer.status in setOf(OfferStatus.OPEN, OfferStatus.FULL)) {
+      val riders = data.bookings.filter { it.offerId == offer.tripOfferId && it.status == "confirmed" && (trip == null || it.tripId == trip.id) }
+      if (riders.isNotEmpty()) PickupsCard(riders, offer, tripStarted = trip != null, enabled = enabled,
+       onTheWay = { offer.tripOfferId?.let(vm::driverOnTheWay) }, arrived = vm::driverArrived, confirm = vm::confirmPickup)
+     }
+     // B-37: one side has confirmed the end; the trip finishes when the other side does too.
+     if (trip?.status == "in_progress") {
+      val waitingNote = when {
+       isDriver && trip.driverEndedAt != null -> R.string.trip_ended_waiting_passengers
+       !isDriver && booking?.status == "completed" -> R.string.trip_ended_waiting_driver
+       else -> null
+      }
+      waitingNote?.let { TripCard { Text(stringResource(it), color = RideInk.brandInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) } }
+     }
 
      // Main lifecycle step, one black button. B-22: a step that is waiting for something else is
      // greyed out with the reason, instead of failing after the tap.
@@ -207,12 +238,13 @@ fun LiveTripsScreen(
       val label = when (action) {
        TripAction.START -> R.string.trip_action_start
        TripAction.CONFIRM_END -> R.string.trip_action_confirm_end
-       else -> R.string.trip_action_complete
+       else -> if (trip?.driverEndedAt == null) R.string.trip_action_end else R.string.trip_action_finish_now
       }
-      val blocked = lifecycleBlocker(action, offer, trip, data.bookings)
+      val blocked = lifecycleBlocker(action, offer, trip, data.bookings, booking = booking)
       RideAction(stringResource(label), enabled = enabled && blocked == null) {
        val actionId = if (action == TripAction.START) offer.tripOfferId!! else trip!!.id
-       vm.act(action, actionId) { if (action == TripAction.COMPLETE) navigate("trip_impact/$actionId") }
+       // The driver sees the CO2 summary as soon as the trip is finished (both sides confirmed).
+       vm.act(action, actionId) { passengers -> if (action == TripAction.COMPLETE && passengers > 0) navigate("trip_impact/$actionId") }
       }
       blocked?.let { (reason, arg) ->
        Text(if (arg != null) stringResource(reason, arg) else stringResource(reason), color = RideMuted.brandInk, fontSize = 13.sp,
@@ -361,3 +393,88 @@ private fun PendingBookingsCard(
 }
 
 private fun place(zone: String?): String = zone?.let { CampusLocationProvider.findById(it)?.name ?: it } ?: "-"
+
+private fun clockTime(value: String?, locale: java.util.Locale): String? = value?.let {
+ runCatching { java.time.OffsetDateTime.parse(it).atZoneSameInstant(com.fopgang.umpooling.booking.CAMPUS_ZONE)
+  .format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", locale)) }.getOrNull()
+}
+
+/**
+ * B-34, B-35, B-36: the driver tells the passengers they have left ("I'm on my way"), marks
+ * arrival at each pickup point and enters each passenger's start code. The server checks the code.
+ */
+@Composable
+private fun PickupsCard(
+ riders: List<BookingRecord>,
+ offer: com.fopgang.umpooling.data.TripOffer,
+ tripStarted: Boolean,
+ enabled: Boolean,
+ onTheWay: () -> Unit,
+ arrived: (String) -> Unit,
+ confirm: (String, String) -> Unit,
+) {
+ val locale = LocalConfiguration.current.locales[0]
+ var names by remember(riders.map { it.passengerId }) { mutableStateOf<Map<String, String>>(emptyMap()) }
+ LaunchedEffect(riders.map { it.passengerId }) {
+  names = RideRepository().getPublicProfiles(riders.map { it.passengerId }.toSet()).getOrDefault(emptyMap())
+   .mapValues { it.value.displayName.orEmpty() }
+ }
+ var codeFor by remember { mutableStateOf<Pair<BookingRecord, String>?>(null) }
+ TripCard {
+  TripSectionTitle(stringResource(R.string.pickup_title))
+  if (!tripStarted) {
+   val since = clockTime(offer.onTheWayAt, locale)
+   if (since == null) {
+    Text(stringResource(R.string.pickup_on_the_way_hint), color = RideMuted.brandInk, fontSize = 13.sp)
+    RideAction(stringResource(R.string.pickup_on_the_way), enabled = enabled) { onTheWay() }
+   } else Text(stringResource(R.string.pickup_on_the_way_since, since), color = Color(0xFF2F6B4F), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+  }
+  riders.forEachIndexed { index, booking ->
+   val name = names[booking.passengerId]?.takeIf { it.isNotBlank() } ?: stringResource(R.string.trip_record_passenger_n, index + 1)
+   HorizontalDivider(color = Color(0xFFF0CBBB))
+   Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(name, Modifier.weight(1f), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = RideInk.brandInk)
+    val (label, tone) = when {
+     booking.pickedUpAt != null -> R.string.pickup_state_picked_up to Color(0xFFD9F0E3)
+     booking.driverArrivedAt != null -> R.string.pickup_state_arrived to Color(0xFFFAD0AC)
+     else -> R.string.pickup_state_waiting to Color(0xFFF3E7E2)
+    }
+    Surface(shape = androidx.compose.foundation.shape.CircleShape, color = tone) {
+     Text(stringResource(label), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = RideInk)
+    }
+   }
+   TripInfoRow(stringResource(R.string.trip_label_pickup_point), booking.pickupPlace()?.name ?: place(offer.originZone))
+   if (booking.pickedUpAt == null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    if (booking.driverArrivedAt == null) Box(Modifier.weight(1f)) {
+     TripSecondaryAction(stringResource(R.string.pickup_arrived), enabled) { arrived(booking.id) }
+    }
+    Box(Modifier.weight(1f)) { RideAction(stringResource(R.string.pickup_enter_code), enabled = enabled) { codeFor = booking to name } }
+   }
+  }
+ }
+ codeFor?.let { (booking, name) ->
+  var code by rememberSaveable(booking.id) { mutableStateOf("") }
+  val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+  LaunchedEffect(booking.id) { focus.requestFocus() }
+  AlertDialog(onDismissRequest = { codeFor = null },
+   title = { Text(stringResource(R.string.pickup_code_title)) },
+   text = {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+     Text(stringResource(R.string.pickup_code_body, name))
+     OutlinedTextField(code, { value -> code = value.filter { it.isLetterOrDigit() }.take(4).uppercase() },
+      label = { Text(stringResource(R.string.pickup_code_label)) }, singleLine = true,
+      modifier = Modifier.focusRequester(focus),
+      textStyle = LocalTextStyle.current.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 6.sp),
+      keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+       capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters,
+       keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii,
+       imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+      keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
+       if (code.length == 4) { confirm(booking.id, code); codeFor = null }
+      }))
+    }
+   },
+   confirmButton = { TextButton({ confirm(booking.id, code); codeFor = null }, enabled = code.length == 4) { Text(stringResource(R.string.pickup_code_confirm)) } },
+   dismissButton = { TextButton({ codeFor = null }) { Text(stringResource(R.string.gate_not_now)) } })
+ }
+}

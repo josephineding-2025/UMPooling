@@ -14,32 +14,11 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 |---|---|---|---|---|
 | B-12 | FR1.3 | Edit profile, choose Both, Car, Petrol, plate and model filled, tap Save profile | Profile saved | "Could not save. Check your connection and try again." Not reproduced on 22 Dec: saving Both, Car, Petrol with plate and model worked on the emulator. The real server error is now written to the device log (tag `ProfileRepository`), so capture it with logcat if it happens again |
 
-### S4 Voice request and push (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-30 | FR2.5 (push) | Trigger an event that should notify another user: a passenger books a driver's offer, a chat message, a driver accepts | The other user's device shows a push notification | No push notification arrives for any of the three events, on both the emulator and a real phone. The database reaches the push worker, but it answers "Delivery failed" (503): it fails before sending, most likely at the Firebase sign-in, so the Firebase service-account secrets (FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY) do not match the app's Firebase project. Waiting for the Firebase project owner. swift-worker now logs the failing step |
-
 ### S6 Chat (test round 1, 22 Dec 2026)
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
-| B-33 | FR3.3 (chat) | Driver and passenger on a booking send each other messages, one with the chat closed or the app in the background | Real-time delivery: a new message appears in an open chat at once. A push notification arrives when the app is in the background. A user who is not on the booking or trip cannot see the chat | No notification for either side; a new message only shows after opening the message page again. Related to B-30 (push) |
-
-### S7 Trip completion (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-34 | FR4.1 | Driver reaches the pickup point | Driver taps "I have arrived"; the passenger gets a pop-up (app open) or a notification (app in background) | No way to tell the passenger the driver has arrived |
-| B-35 | FR4.1 | Driver leaves for the pickup | Driver marks "On the way"; the passenger is notified | No "On the way" step and no notification |
-| B-36 | FR4.1 | Driver starts the trip | The driver can start only after entering the passenger's start code: the last 4 digits of the passenger's matric number (e.g. 5876 for 25005876@siswa.um.edu.my) | Start trip needs no code |
-| B-37 | FR4.1, FR5 | Trip ends | Both the passenger and the driver confirm the trip ended; then the trip is finalised and both see the CO2 summary | Only the passenger confirms the end and the driver finalises |
-
-### S8 Ratings (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-38 | FR4.3 | Open the rating screen after a trip | The real driver or passenger name is shown | Shows a placeholder name such as "Daniel" or "Nisha" |
+| B-33 | FR3.3 (chat) | Driver and passenger on a booking send each other messages, one with the chat closed or the app in the background | Real-time delivery: a new message appears in an open chat at once. A push notification arrives when the app is in the background. A user who is not on the booking or trip cannot see the chat | Push now arrives in the background (verified 23 Dec, see B-30) and messages are in the Notifications tab. Still to check: a new message appearing at once in an open chat. The chat header shows "Conversation" instead of the other person's name |
 
 ### S10 Staff view (test round 1, 22 Dec 2026)
 
@@ -58,12 +37,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
 | B-46 | FR2.1 | Home, Saved (or See All), add a route (pickup, destination, preferred time), reopen the app or sign in on another device | Saved routes live in the database only (`saved_routes`), appear on every device, can be edited and deleted, and "Find ride" on a route opens the feed already filtered to that pickup, destination and time. Saved places open a search from that place. A failed save says why | Not complete. Code review on 22 Dec: each new route is saved twice, once on the phone (shown again as a second card) and once in the database, so routes duplicate; database save and delete failures are silent; "Find ride" opens the unfiltered feed; the Saved places chips (KK11, FSKTM, Library, KL Sentral) do nothing; preferred time is free text; "Delete route" is a plain text link with no confirm. Whether the live `saved_routes` table accepts the insert is still to be checked on a device |
-
-### S13 Notifications tab (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-47 | FR2.5 | After bookings, accepts, offers on requests and chat messages, open the Notifications tab (All, Matches, Bookings, Messages) | A list of the user's ride updates and messages, newest first, the same on every device, with unread ones marked | Always "You're all caught up". Cause found in code: the list is stored only on the phone and filled only when a push notification arrives, so with push not working (B-30) it stays empty, and it never shows anything that happened before install or on another device. Needs an inbox kept on the server |
 
 ## Closed
 
@@ -104,3 +77,10 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-42 | Member 1 | 22 Dec 2026 | Home greets with the whole display name (a long name uses a slightly smaller font so it fits). The sample name "Nisha" appears only in demo mode. The rating screen fallback is tracked in B-38 |
 | B-44 | Member 1 | 22 Dec 2026 | "See All" opens every quick action in place (Ride Requests for Both, My Trips, Ride History, My Ratings, Emergency Contact) and turns into "Show less". Saved uses a pin icon so the star is only for ratings. Removed 80 unused strings and two lint warnings on the way (lint 144 to 58 warnings) |
 | B-45 | Member 1 | 22 Dec 2026 | Home shows "Your rides": the user's active, confirmed, pending and posted rides (passenger, driver or both by role), active first then soonest, up to 3, with "See All" to My Trips. Rides more than 2 hours past departure that never started are left out. Loading, failure with Retry, and an empty state with Find a Carpool or Offer a Ride |
+| B-30 | Member 1 | 23 Dec 2026 | Cause: the push worker's Firebase service-account secrets came from a different Firebase project than the app. The secrets now come from the app's project (umpooling) and swift-worker was redeployed with step-by-step failure logs. Verified both ways on two emulators: a chat message from the passenger reached the driver and the reply reached the passenger as a push within about 10 seconds |
+| B-34 | Member 1 | 23 Dec 2026 | Driver taps "I've arrived" for each passenger (Pickups card in Trip details). The passenger gets a pop-up in the app, a push in the background and "Your driver has arrived" on the ticket (migration 23) |
+| B-35 | Member 1 | 23 Dec 2026 | Driver taps "I'm on my way" before the trip; confirmed passengers get a banner and push, and their ticket shows "Your driver is on the way" (migration 23) |
+| B-36 | Member 1 | 23 Dec 2026 | The ticket shows the passenger's start code (last 4 digits of the matric number in the UM email). The driver enters it to confirm the pickup; the server checks it and refuses a wrong code. Start trip needs at least one picked-up passenger (migration 23) |
+| B-37 | Member 1 | 23 Dec 2026 | The driver taps End trip and each picked-up passenger taps Confirm trip ended, in either order. The trip finishes when both sides confirmed, then both see the CO2 result. If a passenger never confirms, the driver can finish 10 minutes later. Open screens refresh when the other side acts (migrations 23, 24). Verified both orders on two emulators |
+| B-38 | Member 1 | 23 Dec 2026 | The rating screen shows the real name, initials, route and time of the person being rated (e.g. "How was your ride with Josephine Ding Jie Yu?") instead of "Daniel" |
+| B-47 | Member 1 | 23 Dec 2026 | Notifications are kept on the server (public.notifications, migration 23), added by the database for bookings, accepts, price changes, ride offers, messages and every trip step. The tab lists them newest first with unread dots, the same on every device; tapping opens the right screen and marks it read. New ones pop up while the app is open and are pushed in the background |

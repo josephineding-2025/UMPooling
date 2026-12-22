@@ -112,7 +112,9 @@ data class TripOffer(
     @SerialName("destination_zone") val destinationZone: String? = null,
     @SerialName("distance_km") val distanceKm: Double? = null,
     @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("quote_version") val quoteVersion: Long = 0
+    @SerialName("quote_version") val quoteVersion: Long = 0,
+    /** When the driver tapped "I'm on my way" (B-35). */
+    @SerialName("on_the_way_at") val onTheWayAt: String? = null,
 )
 
 // Insert payload for trip_offers. origin_geo and destination_geo are NOT NULL in the database

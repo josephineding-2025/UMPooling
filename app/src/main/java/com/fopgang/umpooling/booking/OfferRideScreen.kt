@@ -346,14 +346,10 @@ fun OfferRideScreen(
                 }
                 Spacer(Modifier.height(10.dp))
                 // "Leave now": the ride departs in a few minutes, so nearby passengers can still book it.
-                androidx.compose.material3.FilterChip(
-                    selected = draft.leaveNow, enabled = enabled,
-                    onClick = {
-                        draft = if (draft.leaveNow) draft.copy(leaveNow = false)
-                        else draft.copy(leaveNow = true, departureDate = LocalDate.now(CAMPUS_ZONE))
-                    },
-                    label = { Text(stringResource(R.string.offer_leave_now, OfferRideDraft.LEAVE_NOW_MINUTES.toInt())) },
-                )
+                LeaveNowChip(draft.leaveNow, enabled, stringResource(R.string.offer_leave_now, OfferRideDraft.LEAVE_NOW_MINUTES.toInt())) {
+                    draft = if (draft.leaveNow) draft.copy(leaveNow = false)
+                    else draft.copy(leaveNow = true, departureDate = LocalDate.now(CAMPUS_ZONE))
+                }
                 Spacer(Modifier.height(13.dp))
                 Row(
                     Modifier.fillMaxWidth().offerSurface().heightIn(min = 85.dp).padding(horizontal = 20.dp, vertical = 18.dp),

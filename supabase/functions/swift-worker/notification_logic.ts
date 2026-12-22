@@ -4,6 +4,7 @@ export const sourceKeys = {
     messages: "message_id",
     sos_alerts: "alert_id",
     ride_requests: "request_id",
+    notifications: "notification_id",
 } as const;
 export type SourceTable = keyof typeof sourceKeys;
 export function parseEvent(value: unknown): { table: SourceTable; id: string } {
@@ -61,6 +62,8 @@ export function shouldDeliverPush(
         bookings: preferences.booking_updates,
         messages: preferences.chat_messages,
         ride_requests: preferences.ride_requests,
+        // Inbox rows are ride and booking updates (on the way, arrived, accepted, ...).
+        notifications: preferences.booking_updates,
     }[table];
 }
 

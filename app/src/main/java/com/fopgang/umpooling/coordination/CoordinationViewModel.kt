@@ -19,14 +19,14 @@ class CoordinationViewModel(private val repository:CoordinationRepository):ViewM
     {mutable.update {it.copy(loading=false,error=R.string.trips_error_load)}})
   }
  }
- fun act(action:TripAction,id:String,onSuccess:()->Unit = {}) {
+ fun act(action:TripAction,id:String,onSuccess:(Int)->Unit = {}) {
   if(mutable.value.busy) return
   mutable.update {it.copy(busy=true,error=null)}
   viewModelScope.launch {
-   repository.act(action,id).fold({
+   repository.act(action,id).fold({ result ->
     mutable.update {it.copy(busy=false)}
     refresh()
-    onSuccess()
+    onSuccess(result)
    },{e->mutable.update {it.copy(busy=false,error=tripErrorFor(e,R.string.trips_error_update))}})
   }
  }
@@ -63,5 +63,8 @@ class CoordinationViewModel(private val repository:CoordinationRepository):ViewM
  fun respondPrice(id:String,accept:Boolean) = run(R.string.trip_error_respond) { repository.respondPrice(id,accept) }
  fun respondRideOffer(requestId:String,accept:Boolean) = run(R.string.trip_error_respond) { repository.respondRideOffer(requestId,accept) }
  fun cancelRequest(requestId:String) = run(R.string.trips_error_cancel) { repository.cancelRequest(requestId) }
+ fun driverOnTheWay(offerId:String) = run(R.string.trips_error_update) { repository.driverOnTheWay(offerId) }
+ fun driverArrived(bookingId:String) = run(R.string.trips_error_update) { repository.driverArrived(bookingId) }
+ fun confirmPickup(bookingId:String,code:String) = run(R.string.trips_error_update) { repository.confirmPickup(bookingId,code) }
  fun dismissError() { mutable.update { it.copy(error=null) } }
 }

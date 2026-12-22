@@ -137,7 +137,9 @@ private fun TicketMap(pickup:String="UM\n(Main\nCampus)",destination:String="Mid
 @Composable
 fun ConfirmedTripTicketScreen(bookingId: String, back: () -> Unit, messageDriver: (String) -> Unit, sos: (String) -> Unit, reservedSeats: Int = 1,
     details: TicketDetails? = null, onTripControls: (() -> Unit)? = null, loading:Boolean=false,error:String?=null,onCancelBooking:(()->Unit)?=null, onImpact: (() -> Unit)? = null,
-    waitingForDriver: Boolean = false, proposedPrice: Double? = null, onPriceAnswer: (Boolean) -> Unit = {}) {
+    waitingForDriver: Boolean = false, proposedPrice: Double? = null, onPriceAnswer: (Boolean) -> Unit = {},
+    /** B-36: shown until the driver enters it. */ startCode: String? = null,
+    /** B-34, B-35: e.g. "Your driver has arrived". */ @androidx.annotation.StringRes progress: Int? = null) {
     RidePage {
         Box(Modifier.padding(horizontal = 20.dp)) { RideHeader("Trip Details",back,true) }
         if(loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -148,6 +150,21 @@ fun ConfirmedTripTicketScreen(bookingId: String, back: () -> Unit, messageDriver
                 Surface(shape = CircleShape, color = Color(0xFFFAD0AC)) { Text(details?.status ?: "✓ Seat Confirmed",Modifier.padding(horizontal = 14.dp,vertical = 7.dp),color = Color(0xFFB65C28),fontWeight = FontWeight.Bold,fontSize = 15.sp) }
                 // B-18: a booking stays pending until the driver accepts it; its seats are held meanwhile.
                 if (waitingForDriver) Text(stringResource(R.string.ticket_waiting_driver), color = RideMuted.brandInk, fontSize = 14.sp)
+                progress?.let {
+                    Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFD9F0E3)) {
+                        Text(stringResource(it), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            color = Color(0xFF1F4D38), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                startCode?.let { code ->
+                    Surface(shape = RoundedCornerShape(24.dp), color = Color(0xFF272322)) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.ticket_start_code), color = Color(0xFFF3DDD5), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(code, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp)
+                            Text(stringResource(R.string.ticket_start_code_hint), color = Color(0xFFF3DDD5), fontSize = 12.sp, lineHeight = 16.sp)
+                        }
+                    }
+                }
                 // The driver asked for a different price; the booking is confirmed only if the passenger agrees.
                 proposedPrice?.let { price ->
                     Text(stringResource(R.string.ticket_price_proposed, String.format(java.util.Locale.getDefault(), "RM %.2f", price)),

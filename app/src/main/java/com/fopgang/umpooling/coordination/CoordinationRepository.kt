@@ -37,6 +37,10 @@ import java.util.UUID
  @SerialName("pickup_geo") val pickupGeo:String?=null,
  /** A new price the driver proposed; the booking waits ('price_proposed') until the passenger agrees. */
  @SerialName("proposed_cost_per_seat") val proposedCost:Double?=null,
+ /** B-34: the driver is at this passenger's pickup point. */
+ @SerialName("driver_arrived_at") val driverArrivedAt:String?=null,
+ /** B-36: the driver entered this passenger's start code. */
+ @SerialName("picked_up_at") val pickedUpAt:String?=null,
 )
 
 /** The passenger's own pickup point as a campus place, or null when it is not recorded. */
@@ -79,6 +83,10 @@ data class TripRecord(
 
     @SerialName("co2_saved_kg")
     val co2SavedKg: Double? = null,
+
+    /** B-37: the driver confirmed the trip ended; it finishes once the passengers confirm too. */
+    @SerialName("driver_ended_at")
+    val driverEndedAt: String? = null,
 )
 /** Everything the Trips tab and Trip details show. [requests]: the user's own ride requests and those the user offered a ride on. */
 data class CoordinationData(
@@ -180,18 +188,31 @@ class CoordinationRepository(val owner:String):ChatGateway {
   RideRepository().cancelRideRequest(requestId).getOrThrow()
   Unit
  }
- suspend fun act(action:TripAction,id:String):Result<Unit> = suspendRunCatching {
+ /** Runs a lifecycle step. For COMPLETE, returns the passenger count once the trip is finished, 0 while passengers still confirm. */
+ suspend fun act(action:TripAction,id:String):Result<Int> = suspendRunCatching {
   checkOwner()
   UUID.fromString(id)
   val repository=TripRepository()
   when(action) {
-   TripAction.START->repository.startTrip(id).getOrThrow()
-   TripAction.CONFIRM_END->repository.confirmTripEnd(id).getOrThrow()
+   TripAction.START->{repository.startTrip(id).getOrThrow();0}
+   TripAction.CONFIRM_END->{repository.confirmTripEnd(id).getOrThrow();0}
    TripAction.COMPLETE->repository.completeTrip(id).getOrThrow()
-   TripAction.CANCEL->repository.cancelTrip(id).getOrThrow()
+   TripAction.CANCEL->{repository.cancelTrip(id).getOrThrow();0}
   }
-  Unit
  }
+ /** B-35: the driver leaves for the pickups; confirmed passengers are told. */
+ suspend fun driverOnTheWay(offerId:String):Result<Unit> = suspendRunCatching {
+  checkOwner(); UUID.fromString(offerId); TripRepository().driverOnTheWay(offerId).getOrThrow()
+ }
+ /** B-34: the driver is at this passenger's pickup point. */
+ suspend fun driverArrived(bookingId:String):Result<Unit> = suspendRunCatching {
+  checkOwner(); UUID.fromString(bookingId); TripRepository().driverArrived(bookingId).getOrThrow()
+ }
+ /** B-36: the driver enters the passenger's start code. */
+ suspend fun confirmPickup(bookingId:String,code:String):Result<Unit> = suspendRunCatching {
+  checkOwner(); UUID.fromString(bookingId); TripRepository().confirmPickup(bookingId,code).getOrThrow()
+ }
+ suspend fun myStartCode():Result<String> = suspendRunCatching { checkOwner(); TripRepository().myStartCode().getOrThrow() }
  private suspend fun checkConversation(context:ConversationContext) {
   checkOwner()
   when(context.kind) {

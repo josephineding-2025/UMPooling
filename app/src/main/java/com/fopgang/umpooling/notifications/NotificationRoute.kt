@@ -15,11 +15,10 @@ import java.time.ZoneId
 /** Lifecycle-scoped adapter. Presentation has no storage or Supabase dependencies. */
 @Composable
 fun LiveNotificationScreen(owner: String, back: () -> Unit, navigate: (String) -> Unit, payload: Map<String, String>? = null) {
-    val context = LocalContext.current.applicationContext
     val vm: NotificationViewModel = viewModel(key = "notifications/" + owner, factory = object : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             @Suppress("UNCHECKED_CAST")
-            return NotificationViewModel(NotificationRepository(context, owner)) as T
+            return NotificationViewModel(NotificationRepository(owner)) as T
         }
     })
     val state by vm.state.collectAsState()
@@ -50,6 +49,11 @@ internal fun inboxCards(inbox: InboxSnapshot, resources: Resources, locale: java
             minutes!! < 1 -> resources.getString(R.string.notif_now)
             minutes < 60 -> resources.getString(R.string.notif_minutes, minutes)
             else -> resources.getString(R.string.notif_hours, minutes / 60)
+        }
+        // B-47: server rows carry a kind; their text is written here in the user's language.
+        inboxText(p, resources)?.let { text ->
+            return@map NotificationItem(id, text.title, text.body, text.category, text.glyph,
+                time = time, earlier = earlier, unread = id !in inbox.read, action = text.action)
         }
         val message = p.containsKey("message_id")
         val booking = p.containsKey("booking_id")

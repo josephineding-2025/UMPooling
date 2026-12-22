@@ -14,10 +14,11 @@ import io.github.jan.supabase.auth.auth
 class UMPoolingMessagingService : FirebaseMessagingService() {
  override fun onNewToken(token:String) {super.onNewToken(token);FcmTokenSync.onTokenRefreshed(token)}
  override fun onMessageReceived(message:RemoteMessage) {
-  val owner=runCatching{SupabaseClientProvider.client.auth.currentUserOrNull()?.id}.getOrNull() ?: return
+  // Only for a signed-in user: a push for a previous account is dropped.
+  if(runCatching{SupabaseClientProvider.client.auth.currentUserOrNull()?.id}.getOrNull()==null) return
   val payload=message.data.filterKeys {it in setOf("booking_id","trip_id","trip_offer_id","message_id","alert_id","request_id")}
   if(payload.isEmpty()) return
-  runCatching {NotificationInbox.record(this,owner,payload)}
+  // The server inbox (migration 23) already holds this event; nothing is stored on the phone.
   if(Build.VERSION.SDK_INT>=33 && ContextCompat.checkSelfPermission(this,android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) return
   val manager=getSystemService(NotificationManager::class.java)
   if(Build.VERSION.SDK_INT>=26) manager.createNotificationChannel(NotificationChannel("coordination","Trip coordination",NotificationManager.IMPORTANCE_DEFAULT))

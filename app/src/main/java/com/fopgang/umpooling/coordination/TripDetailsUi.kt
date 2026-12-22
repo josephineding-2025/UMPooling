@@ -69,6 +69,11 @@ internal fun tripErrorFor(failure: Throwable, @StringRes fallback: Int): Int {
     val message = failure.message.orEmpty()
     return when {
         "Too early to start" in message -> R.string.trip_error_too_early
+        "Wrong start code" in message -> R.string.trip_error_wrong_code
+        "start code before starting" in message -> R.string.trip_wait_code_first
+        "not confirmed your pickup" in message -> R.string.trip_wait_pickup
+        "no confirmed passengers yet" in message -> R.string.trip_error_no_passengers
+        "already picked up" in message || "This ride has ended" in message || "already started or ended" in message -> R.string.trip_error_state_changed
         "no confirmed bookings" in message -> R.string.trip_error_no_passengers
         "must confirm the trip end" in message -> R.string.trip_error_wait_passenger
         "already been started" in message || "already has a started trip" in message -> R.string.trip_error_already_started
@@ -89,8 +94,9 @@ internal fun tripErrorFor(failure: Throwable, @StringRes fallback: Int): Int {
 
 /**
  * Why a lifecycle step cannot be taken yet, as (message, argument), or null when it can (B-22).
- * Start: needs a confirmed passenger and is allowed from 2 hours before departure.
- * Finish: needs a passenger to have confirmed the trip ended.
+ * Start: needs a picked-up passenger (start code entered, B-36) and is allowed from 2 hours before departure.
+ * Finish now: after the driver ended the trip, waits up to 10 minutes for the passengers to confirm (B-37).
+ * Confirm trip ended: the driver must have entered this passenger's start code.
  */
 internal fun lifecycleBlocker(
     action: TripAction,
@@ -99,6 +105,7 @@ internal fun lifecycleBlocker(
     bookings: List<BookingRecord>,
     now: java.time.Instant = java.time.Instant.now(),
     locale: java.util.Locale = java.util.Locale.getDefault(),
+    booking: BookingRecord? = null,
 ): Pair<Int, String?>? = when (action) {
     TripAction.START -> {
         val departure = runCatching { java.time.OffsetDateTime.parse(offer.departureTime).toInstant() }.getOrNull()
@@ -107,11 +114,17 @@ internal fun lifecycleBlocker(
             bookings.none { it.offerId == offer.tripOfferId && it.status == "confirmed" } -> R.string.trip_wait_no_passengers to null
             opens != null && now.isBefore(opens) -> R.string.trip_wait_too_early to opens.atZone(com.fopgang.umpooling.booking.CAMPUS_ZONE)
                 .format(java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM, h:mm a", locale))
+            bookings.none { it.offerId == offer.tripOfferId && it.status == "confirmed" && it.pickedUpAt != null } -> R.string.trip_wait_code_first to null
             else -> null
         }
     }
-    TripAction.COMPLETE -> if (bookings.none { it.tripId == trip?.id && it.status == "completed" })
-        R.string.trip_wait_passenger_confirm to null else null
+    TripAction.COMPLETE -> trip?.driverEndedAt?.let { ended ->
+        val finishAt = runCatching { java.time.OffsetDateTime.parse(ended).toInstant().plus(java.time.Duration.ofMinutes(10)) }.getOrNull()
+        if (finishAt != null && now.isBefore(finishAt)) R.string.trip_wait_passengers_finish to finishAt
+            .atZone(com.fopgang.umpooling.booking.CAMPUS_ZONE).format(java.time.format.DateTimeFormatter.ofPattern("h:mm a", locale))
+        else null
+    }
+    TripAction.CONFIRM_END -> if (booking != null && booking.pickedUpAt == null) R.string.trip_wait_pickup to null else null
     else -> null
 }
 

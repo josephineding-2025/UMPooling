@@ -250,6 +250,7 @@ private fun UMPoolingContent(
                         // B-45: the user's own rides, reloaded each time Home opens.
                         val homeLocale = LocalConfiguration.current.locales[0]
                         var homeTripsAttempt by remember { mutableIntStateOf(0) }
+                        LaunchedEffect(Unit) { com.fopgang.umpooling.notifications.InboxLive.inserts.collect { homeTripsAttempt++ } }
                         val homeTrips by produceState<Result<List<com.fopgang.umpooling.booking.MyTripItem>>?>(null, owner, demo, homeTripsAttempt) {
                             value = null
                             if (!demo && owner != null) value = com.fopgang.umpooling.coordination.CoordinationRepository(owner).load()
@@ -590,6 +591,13 @@ private fun UMPoolingContent(
                     }
                 }
             }
+            }
+            // B-34, B-47: live ride updates (driver arrived, new booking, ...) while the app is open.
+            if (owner != null && !demo && !holdApp) {
+                val currentPath = routeEntry?.destination?.route?.let { route ->
+                    routeEntry?.arguments?.getString("id")?.let { route.replace("{id}", it) } ?: route
+                }
+                com.fopgang.umpooling.notifications.InboxAlertHost(owner, currentPath, navigate, Modifier.align(Alignment.TopCenter))
             }
             if (showNavigation) {
                 CommuterNavigation(selectedTab, navigate,

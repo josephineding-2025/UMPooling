@@ -282,14 +282,10 @@ fun ScheduleRideScreen(
                 }
             }
             // "Now" leaves as soon as possible today instead of at a set time.
-            androidx.compose.material3.FilterChip(
-                selected = criteria.leaveNow, enabled = enabled,
-                onClick = {
-                    criteria = if (criteria.leaveNow) criteria.copy(leaveNow = false)
-                    else criteria.copy(leaveNow = true, departureDate = LocalDate.now(CAMPUS_ZONE))
-                },
-                label = { Text(stringResource(R.string.schedule_leave_now)) },
-            )
+            LeaveNowChip(criteria.leaveNow, enabled, stringResource(R.string.schedule_leave_now)) {
+                criteria = if (criteria.leaveNow) criteria.copy(leaveNow = false)
+                else criteria.copy(leaveNow = true, departureDate = LocalDate.now(CAMPUS_ZONE))
+            }
             val fewerSeatsLabel = stringResource(R.string.fewer_seats)
             val moreSeatsLabel = stringResource(R.string.more_seats)
             Glass {
