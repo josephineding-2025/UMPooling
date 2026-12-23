@@ -40,6 +40,7 @@ import com.fopgang.umpooling.ui.theme.brandInk
 import com.fopgang.umpooling.ui.theme.brandSurface
 
 /** Vehicle type, plate, model, colour and fuel. Shared by the first-sign-in step and Personal details. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VehicleFields(
     form: ProfileForm,
@@ -68,11 +69,16 @@ internal fun VehicleFields(
             stringResource(R.string.passenger_seats_hint),
             fontSize = 13.sp, color = RideMuted.brandInk,
         )
-        Choices(
-            options = ProfileRules.passengerSeatOptions.map { it.toString() to R.string.passenger_seats_option },
-            selected = form.passengerSeats.takeIf { it in ProfileRules.passengerSeatOptions }?.toString() ?: "",
-            enabled = enabled,
-        ) { seats -> onEdit { f -> f.copy(passengerSeats = seats.toIntOrNull() ?: 0) } }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProfileRules.passengerSeatOptions.forEach { count ->
+                FilterChip(
+                    selected = form.passengerSeats == count,
+                    onClick = { onEdit { f -> f.copy(passengerSeats = count) } },
+                    enabled = enabled,
+                    label = { Text(stringResource(R.string.passenger_seats_option, count)) },
+                )
+            }
+        }
     }
     SectionLabel(R.string.fuel_label)
     Choices(
@@ -150,13 +156,20 @@ internal fun Choices(
     selected: String,
     enabled: Boolean,
     error: Boolean = false,
+    /** Optional format argument for labels that contain a %1$d placeholder (e.g. "%1$d seats"). */
+    labelArg: Int? = null,
     onSelect: (String) -> Unit,
 ) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
             FilterChip(
                 selected = value == selected, onClick = { onSelect(value) }, enabled = enabled,
-                label = { Text(stringResource(label), color = if (error && value != selected) MaterialTheme.colorScheme.error else Color.Unspecified) },
+                label = {
+                    // labelArg is the same for every chip in one row when used; seat chips
+                    // instead pass their own count via labelOverride below.
+                    val text = labelArg?.let { stringResource(label, it) } ?: stringResource(label)
+                    Text(text, color = if (error && value != selected) MaterialTheme.colorScheme.error else Color.Unspecified)
+                },
             )
         }
     }
