@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+    acceptInsight, campusFacts, campusFallback, grounded, mondayOf, personalFacts, personalFallback,
+} from "./insight_logic.ts";
+
+// Wednesday 23 Dec 2026; week starts Monday 21 Dec.
+const today = "2026-12-23";
+const credit = (day: string, co2: number) => ({ trip_day: day, week_start: mondayOf(day), co2_kg: co2, distance_km: 4.14, credited: true });
+const credits = [credit("2026-12-21", 0.62), credit("2026-12-22", 0.62),
+    credit("2026-12-14", 0.62), credit("2026-12-16", 0.62), credit("2026-12-18", 0.62), credit("2026-11-25", 9)];
+const stats = { total_trips: 9, total_co2_saved_kg: 5.58, current_tier_level: 2, current_tier_name: "Sprout" };
+
+test("weeks start on Monday", () => {
+    assert.equal(mondayOf("2026-12-23"), "2026-12-21");
+    assert.equal(mondayOf("2026-12-21"), "2026-12-21");
+    assert.equal(mondayOf("2026-12-27"), "2026-12-21");
+});
+
+test("personal facts: this week, last week, usual day, next tier, and no identity", () => {
+    const f = personalFacts(credits, stats, today, "en");
+    assert.deepEqual(f.this_week, { trips: 2, co2_kg: 1.24, days: ["Monday", "Tuesday"] });
+    assert.deepEqual(f.last_week, { trips: 3, co2_kg: 1.86 });
+    assert.equal(f.last_4_weeks.trips, 5); // 25 Nov is older than four weeks
+    assert.equal(f.total.solo_petrol_car_km_equivalent, 28);
+    assert.deepEqual(f.next_tier, { name: "Sapling", trips_needed: 6, co2_needed_kg: 14.42 });
+    assert.doesNotMatch(JSON.stringify(f), /user|email|@|lat|lng/i);
+    assert.equal(personalFacts(credits, stats, today, "ms").this_week.days[0], "Isnin");
+});
+
+test("grounding accepts the facts' numbers and refuses invented ones", () => {
+    const f = personalFacts(credits, stats, today, "en");
+    assert.equal(grounded("You shared 2 trips and avoided 1.24 kg, 28 km of solo driving.", f), true);
+    assert.equal(grounded("Share 3 more days next week.", f), true); // small counts are allowed
+    assert.equal(grounded("You saved 12.7 kg this week.", f), false);
+    assert.equal(grounded("That is like planting 40 trees.", f), false);
+});
+
+test("an AI answer is refused when it invents a number, adds a link or breaks the shape", () => {
+    const f = personalFacts(credits, stats, today, "en");
+    const good = { headline: "2 shared trips so far", body: "You avoided 1.24 kg this week.", points: [], action: "Share on Monday again." };
+    assert.ok(acceptInsight(good, f));
+    assert.equal(acceptInsight({ ...good, body: "You avoided 99 kg." }, f), null);
+    assert.equal(acceptInsight({ ...good, action: "Read https://example.com" }, f), null);
+    assert.equal(acceptInsight({ ...good, headline: "" }, f), null);
+    assert.equal(acceptInsight({ ...good, points: ["a", "b", "c", "d"] }, f), null);
+    assert.equal(acceptInsight("not json", f), null);
+});
+
+test("rule-based fallbacks use only the facts, in English and Malay", () => {
+    const f = personalFacts(credits, stats, today, "en");
+    const en = personalFallback(f, "en");
+    assert.match(en.headline, /2 shared trip\(s\), 1\.24 kg/);
+    assert.match(en.action, /6 more trip\(s\) to reach Sapling/);
+    assert.ok(acceptInsight(en, f), "the fallback itself passes grounding");
+    assert.match(personalFallback(personalFacts(credits, stats, today, "ms"), "ms").headline, /^Minggu ini/);
+});
+
+test("campus facts and briefing use only groups the database returned", () => {
+    const weeks = [
+        { week_start: "2026-12-14", active_user_count: 20, trip_count: 30, total_distance_km: 100, total_co2_saved_kg: 10 },
+        { week_start: "2026-12-21", active_user_count: 25, trip_count: 40, total_distance_km: 130, total_co2_saved_kg: 12.5 },
+    ];
+    const cells = [
+        { group_type: "faculty", group_name: "FSKTM", active_user_count: 8, trip_count: 12, total_co2_saved_kg: 5 },
+        { group_type: "faculty", group_name: "Science", active_user_count: 6, trip_count: 7, total_co2_saved_kg: 2 },
+        { group_type: "college", group_name: "KK12", active_user_count: 7, trip_count: 9, total_co2_saved_kg: 3 },
+    ];
+    const f = campusFacts(weeks, cells, "2026-12-21");
+    assert.equal(f.change_in_co2_percent, 25);
+    assert.equal(f.faculties[0].name, "FSKTM");
+    const b = campusFallback(f);
+    assert.match(b.headline, /12\.50 kg CO2 avoided by 25 commuters/);
+    assert.match(b.action, /Science/);
+    assert.ok(acceptInsight(b, f));
+    assert.equal(grounded("KK12 led the colleges with 3.00 kg.", f), true);
+    assert.equal(grounded("Law avoided 7.3 kg.", f), false);
+    assert.match(campusFallback(campusFacts([], [], "2026-12-21")).body, /withheld/);
+});

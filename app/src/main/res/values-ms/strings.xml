@@ -937,4 +937,14 @@
     <string name="saved_delete_confirm">Padam</string>
     <string name="saved_delete_failed">Tidak dapat memadam laluan. Cuba lagi.</string>
     <string name="ticket_vehicle_at_start">Nombor plat dipaparkan apabila perjalanan bermula</string>
+    <string name="ai_insight_title">Minggu anda, diterangkan oleh AI</string>
+    <string name="ai_insight_button">Terangkan minggu saya</string>
+    <string name="ai_briefing_title">Taklimat AI</string>
+    <string name="ai_briefing_button">Tulis taklimat AI</string>
+    <string name="ai_again">Tanya semula</string>
+    <string name="ai_next_step">Langkah seterusnya</string>
+    <string name="ai_recommendation">Cadangan</string>
+    <string name="ai_source_ai">Ditulis oleh AI (Gemini) daripada angka ini sahaja. Setiap nombor telah disemak dengan data.</string>
+    <string name="ai_source_rules">AI tidak tersedia sekarang, jadi ini ditulis daripada angka yang sama menggunakan peraturan tetap.</string>
+    <string name="ai_error">Tidak dapat menulisnya sekarang. Semak sambungan anda dan cuba lagi.</string>
 </resources>

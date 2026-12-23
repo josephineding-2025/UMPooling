@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalConfiguration
+import com.fopgang.umpooling.ai.ImpactInsightRepository
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -265,6 +267,14 @@ fun SustainabilityDashboardScreen(
                         monthCo2?.let { String.format(Locale.getDefault(), "%.1f", it) } ?: "—",
                         stringResource(R.string.four_kg_co2), it, dark = true) }
                 )
+                // FR5.2: an AI-written explanation of the rider's own week, on request.
+                if (!staff && !demo && owner != null) {
+                    val language = if (LocalConfiguration.current.locales[0].language == "ms") "ms" else "en"
+                    val insights = remember { ImpactInsightRepository() }
+                    AiInsightCard(key = owner to weekStart, title = R.string.ai_insight_title,
+                        button = R.string.ai_insight_button, actionLabel = R.string.ai_next_step,
+                        load = { insights.personal(language) })
+                }
                 campusTotals?.let { totals ->
                     DashboardCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

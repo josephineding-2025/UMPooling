@@ -951,4 +951,14 @@
     <string name="saved_delete_confirm">Delete</string>
     <string name="saved_delete_failed">Couldn’t delete the route. Try again.</string>
     <string name="ticket_vehicle_at_start">Car plate shown when the trip starts</string>
+    <string name="ai_insight_title">Your week, explained by AI</string>
+    <string name="ai_insight_button">Explain my week</string>
+    <string name="ai_briefing_title">AI briefing</string>
+    <string name="ai_briefing_button">Write AI briefing</string>
+    <string name="ai_again">Ask again</string>
+    <string name="ai_next_step">Next step</string>
+    <string name="ai_recommendation">Recommendation</string>
+    <string name="ai_source_ai">Written by AI (Gemini) from these figures only. Every number was checked against the data.</string>
+    <string name="ai_source_rules">The AI is unavailable right now, so this was written from the same figures by fixed rules.</string>
+    <string name="ai_error">Could not write it right now. Check your connection and try again.</string>
 </resources>

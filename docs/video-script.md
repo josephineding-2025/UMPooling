@@ -171,17 +171,17 @@ JasYH can record this alone with Aina's account; Hafiz's phone is needed only to
 **Screen:**
 1. Aina taps the voice button and says: "Saya nak balik KK4 dari fakulti undang-undang petang ni pukul 5.30". The fields fill in: from Faculty of Law, to KK4, today 17:30. She checks them and confirms.
 2. Airplane mode on: **type** the same sentence in the voice screen's text box (speech recognition itself needs internet). The fields still fill in, from the parser on the phone.
-3. FR5.2: cut back for two seconds to the trip screen from segment 5 ("Added to your impact" and the new total). Then Aina taps the "Your week in CO₂" notification: last week's trips, CO2 and a tip.
-4. FR5.3: it opens Carbon Footprint with the weekly chart, insights and tier. Scroll to the faculty and college leaderboards.
-5. Emulator C, staff analyst: Campus impact report with the week picker, the totals, the 8-week trend, the faculty and college tables (Law and KK4 are missing: only 3 people each) and Share.
+3. FR5.2: cut back for two seconds to the trip screen from segment 5 ("Added to your impact" and the new total). Aina taps the "Your week in CO₂" notification; Carbon Footprint opens. She taps **Explain my week**: the AI card shows a headline, what changed, a next step and the line "Written by AI (Gemini) from these figures only".
+4. FR5.3: scroll to the weekly chart, tier and the faculty and college leaderboards.
+5. Emulator C, staff analyst: Campus impact report with the week picker, the totals, the 8-week trend, the faculty and college tables (Law and KK4 are missing: only 3 people each). Tap **Write AI briefing**, then Share: the briefing is at the top of the shared text.
 
 > I am JasJY, the AI developer, and I built Module 5.
 >
 > Typing a full request while rushing to class is slow, so Aina just speaks, in English, Malay or both. The sentence goes to a cloud language model through our server, without her location or identity. It comes back as fields she checks and confirms before anything is booked. That is FR5.1. If the model is slow or offline, a parser on the phone fills the same fields. In our live checks the model answered in one to five seconds, refused a prompt-injection attempt, and when it was rate-limited the phone's parser still got the fields right.
 >
-> FR5.2 is personal climate feedback. Every completed trip shows the CO2 it avoided and the new total, as you saw when the ride ended. The CO2 is a formula, not AI, and it matched our hand calculations in 12 of 12 cases. And every Monday each rider gets a summary of the week with a tip for the next one.
+> FR5.2 is personal climate feedback. Every completed trip shows the CO2 it avoided and the new total, and every Monday a summary of the week. The CO2 itself is a formula, not AI: it matched our hand calculations in 12 of 12 cases. The AI explains it: "Explain my week" sends only her own totals, no name or location, and the model turns them into what changed and one step for next week. Our server checks that every number it writes is in her data; if not, or if the model is down, a rule-based explanation appears, and the card always says which one wrote it.
 >
-> FR5.3 is the dashboard: her CO2 over time, her tier, and leaderboards that compare faculties and colleges, never individuals. UM's staff analyst sees an anonymised weekly report, ready to share for sustainability planning. Any group under five people is hidden: Law and KK4 have three riders here, so they never appear. The other riders on these charts are sample accounts we loaded for the demo, because our pilot is still small.
+> FR5.3 is the dashboard: leaderboards compare faculties and colleges, never individuals. UM's staff analyst sees an anonymised weekly report, and the AI writes a briefing from those figures only, with a recommendation, ready to share for sustainability planning. Any group under five people is hidden, from staff and from the AI: Law and KK4 have three riders here, so they never appear. The other riders on these charts are sample accounts we loaded for the demo, because our pilot is still small.
 
 ### Segment 8. Design and usability (Yueqhi, 1:05)
 
@@ -206,11 +206,11 @@ JasYH can record this alone with Aina's account; Hafiz's phone is needed only to
 1. Architecture diagram: Android app (Kotlin, Compose, MVVM), Supabase (Auth, Postgres with PostGIS, Row Level Security, Realtime, Edge Functions), Gemini, Firebase Cloud Messaging.
 2. The seat-locking SQL snippet (8 lines).
 3. The matching query snippet with `st_dwithin`.
-4. The AI data flow: app, Edge Function, Gemini, JSON, user confirms.
+4. The AI data flow: app, Edge Function, Gemini, JSON, checks (fields confirmed by the user for FR5.1; every number grounded in the data for FR5.2 and FR5.3), rule-based fallback.
 
 > **Yurou:** The app is Kotlin with Jetpack Compose, structured as MVVM. Our backend is Supabase. Postgres stores the data, and Row Level Security protects every table. Rules that matter, like booking, starting a trip and crediting CO2, are database functions, so the app cannot bypass them. Here is the seat lock: "select ... for update". Triggers write each notification to an inbox, and an Edge Function pushes it through Firebase. All of it is in 31 versioned SQL migrations, with more than 200 unit tests and lint on every change.
 >
-> **Shao Ern:** For matching we use PostGIS. This query keeps drivers within 500 metres of the pickup and 300 metres of the destination, using real coordinates from our campus locations file. The map picker uses OpenStreetMap. For AI, the app never calls Gemini directly: an Edge Function holds the key, sends only the sentence, and returns checked JSON.
+> **Shao Ern:** For matching we use PostGIS. This query keeps drivers within 500 metres of the pickup and 300 metres of the destination, using real coordinates from our campus locations file. The map picker uses OpenStreetMap. For AI, the app never calls Gemini directly: two Edge Functions hold the key. One sends only the spoken sentence; the other sends only aggregate CO2 figures, read with the user's own login so the database's security rules still apply, and returns text only if every number in it is in the data.
 
 ### Segment 10. Verification of NFRs (JasYH, 1:05)
 
