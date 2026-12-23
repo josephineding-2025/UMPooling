@@ -117,7 +117,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
     val headerDate = today.format(dateFormatter)
     val profileLabel = stringResource(R.string.profile)
     val dark = LocalBrandPalette.current.dark
-    val searchShape = if (dark) CircleShape else RoundedCornerShape(16.dp)
+    val searchShape = if (dark) CircleShape else RoundedCornerShape(28.dp)
     CompositionLocalProvider(LocalTextStyle provides LocalBrandPalette.current.style(HomeText), LocalMinimumInteractiveComponentSize provides 0.dp) {
         Box(modifier.fillMaxSize().background(Color(0xFFFCEAE2).brandSurface).darkBrandBackdrop().lightBrandGlow {
             val white = Brush.radialGradient(listOf(Color.White, Color.Transparent), Offset.Zero, size.width * .9f)
@@ -262,10 +262,12 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                                 seats = seats,
                             )
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (role == UserRole.BOTH) Arrangement.spacedBy(8.dp) else Arrangement.Center) {
+                        // B-09 reworked: for Both, Offer a Ride sits on its own full-width line
+                        // under Find a Carpool; single centered button for Passenger/Driver.
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { onSearch(searchCriteria()) },
-                                modifier = (if (role == UserRole.BOTH) Modifier.weight(1f) else Modifier.fillMaxWidth())
+                                modifier = Modifier.fillMaxWidth()
                                     .heightIn(min = 48.dp).darkBrandAction(searchShape),
                                 shape = searchShape,
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
@@ -288,27 +290,27 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                             if (role == UserRole.BOTH) {
                                 Button(
                                     onClick = { onNavigate("offer_ride") },
-                                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).darkBrandAction(searchShape),
+                                    modifier = Modifier.fillMaxWidth()
+                                        .heightIn(min = 48.dp).darkBrandAction(searchShape),
                                     shape = searchShape,
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = if (dark) Color.Transparent else Color.Black,
                                         contentColor = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White,
                                     )) {
-                                    if (dark) Icon(painterResource(R.drawable.home_frame6), null, Modifier.size(19.dp))
-                                    else FigmaIcon(R.drawable.home_frame6, Modifier.size(19.dp))
-                                    Spacer(Modifier.width(10.dp))
+                                    if (dark) Icon(painterResource(R.drawable.home_frame6), null, Modifier.size(22.dp))
+                                    else FigmaIcon(R.drawable.home_frame6, Modifier.size(22.dp))
+                                    Spacer(Modifier.width(12.dp))
                                     Text(
                                         stringResource(R.string.offer_ride),
                                         fontFamily = FontFamily.SansSerif,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = LocalContentColor.current
                                     )
                                 }
                             }
-                        }
+                            }
                     }
                 }
 
@@ -515,7 +517,7 @@ private fun QuickAction(
     icon: @Composable BoxScope.() -> Unit
 ) {
     val dark = LocalBrandPalette.current.dark
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(28.dp)
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxHeight().darkBrandGlass(shape),
