@@ -306,14 +306,10 @@ private fun UMPoolingContent(
                         )
                     }
                     composable("offer_ride") {
-                        // B-43: the seat limit follows the driver's saved vehicle (4 for a 5-seat car,
-                        // 6 for a 7-seat car); the safe default of 4 applies until seats are set.
-                        val vehicleSeats = profile.form.passengerSeats
-                            .takeIf { it in com.fopgang.umpooling.profile.ProfileRules.passengerSeatOptions }
-                            ?.coerceAtMost(6) ?: 4
                         OfferRideScreen(
                             back = home,
-                            // B-43: seats are limited by the driver's vehicle.
+                            // B-43 (Member 1, main): seats are limited by the driver's vehicle,
+                            // and the server refuses offers with more seats than it allows.
                             screenState = com.fopgang.umpooling.booking.RideFormScreenState(policy = com.fopgang.umpooling.booking.RideFormPolicy(
                                 maxSeats = profile.profile?.let { it.vehicleSeats ?: if (it.vehicleType == "motorcycle") 1 else 4 } ?: 4)),
                             onModeChange = { navigate("search_rides") },
@@ -321,10 +317,7 @@ private fun UMPoolingContent(
                             onOfferCreated = { showTripsSide(context, owner, com.fopgang.umpooling.booking.TripSide.DRIVER); navigate("my_trips") },
                             initialDraft = pendingOffer,
                             onAvailableRides = { navigate("find_ride") },
-                            onNeedRide = { navigate("search_rides") },
-                            screenState = RideFormScreenState(
-                                policy = RideFormPolicy(maxSeats = vehicleSeats)
-                            )
+                            onNeedRide = { navigate("search_rides") }
                         )
                     }
                     composable("posted_offer") {
