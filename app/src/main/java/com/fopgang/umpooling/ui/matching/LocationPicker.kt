@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,7 +64,9 @@ fun LocationSelectorField(
     label: String,
     selectedLocation: CampusLocation?,
     onLocationSelected: (CampusLocation) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Shown when a location is selected so the field can be emptied again (B-46 follow-up). */
+    onClear: (() -> Unit)? = null,
 ) {
     val dark = LocalBrandPalette.current.dark
     val shape = if (dark) RoundedCornerShape(6.dp) else androidx.compose.material3.OutlinedTextFieldDefaults.shape
@@ -77,6 +80,15 @@ fun LocationSelectorField(
             placeholder = { Text(stringResource(R.string.location_picker_placeholder), color = PoolDesign.Placeholder) },
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (selectedLocation != null && onClear != null) {
+                        IconButton(onClick = onClear) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.location_picker_clear_selection),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     IconButton(onClick = chooseOnMap) {
                         Icon(
                             Icons.Default.Place,

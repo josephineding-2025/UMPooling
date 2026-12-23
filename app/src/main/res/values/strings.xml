@@ -569,6 +569,7 @@
     <string name="location_picker_open_map">🗺️ Pick Location on Interactive Map</string>
     <string name="location_picker_search">Search college, faculty, or area…</string>
     <string name="location_picker_clear">Clear</string>
+    <string name="location_picker_clear_selection">Clear selected location</string>
     <string name="map_picker_center">UM Campus Center</string>
     <string name="map_picker_title">Pick Location on Map</string>
     <string name="map_picker_hint">OpenStreetMap • Tap landmark or drop custom pin</string>

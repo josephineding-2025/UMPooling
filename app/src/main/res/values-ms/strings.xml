@@ -563,6 +563,7 @@
     <string name="location_picker_open_map">Pilih lokasi pada peta interaktif</string>
     <string name="location_picker_search">Cari kolej, fakulti atau kawasan…</string>
     <string name="location_picker_clear">Kosongkan carian</string>
+    <string name="location_picker_clear_selection">Kosongkan lokasi dipilih</string>
     <string name="map_picker_center">Pusat Kampus UM</string>
     <string name="map_picker_title">Pilih lokasi pada peta</string>
     <string name="map_picker_hint">OpenStreetMap · Ketik tanda tempat atau letakkan pin</string>

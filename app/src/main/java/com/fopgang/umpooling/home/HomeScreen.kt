@@ -11,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.fopgang.umpooling.data.UserRole
@@ -214,9 +216,9 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 RouteInput(stringResource(R.string.from), origin, { origin = it },
-                                    locationPrompt, R.drawable.home_frame)
+                                    locationPrompt, R.drawable.home_frame, onClear = { origin = null })
                                 RouteInput(stringResource(R.string.to), destination, { destination = it },
-                                    locationPrompt, R.drawable.home_frame1)
+                                    locationPrompt, R.drawable.home_frame1, onClear = { destination = null })
                             }
                             IconButton({
                                 val previousOrigin = origin
@@ -395,6 +397,7 @@ private fun RouteInput(
     onLocationSelected: (CampusLocation) -> Unit,
     hint: String,
     icon: Int,
+    onClear: () -> Unit = {},
 ) {
     LocationPicker(location, onLocationSelected, Modifier.fillMaxWidth()) { chooseFromList, _ ->
         val shape = RoundedCornerShape(16.dp)
@@ -407,6 +410,16 @@ private fun RouteInput(
                 Text(location?.name ?: hint, Modifier.weight(1f),
                     color = if (location == null) PoolDesign.Placeholder.brandInk else HomeInk.brandInk,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (location != null) {
+                    IconButton(onClick = onClear, Modifier.size(26.dp)) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.location_picker_clear_selection),
+                            tint = Color(0xFF606060).brandInk,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
             }
         }
     }
