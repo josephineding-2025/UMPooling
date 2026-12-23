@@ -39,6 +39,10 @@
     <string name="available">Tersedia</string>
     <string name="close">Tutup</string>
     <string name="demo_title">Pratonton Reka Bentuk</string>
+    <string name="notice_title">Sila perhatikan</string>
+<string name="passenger_seats_label">Tempat duduk penumpang</string>
+    <string name="passenger_seats_hint">Berapa ramai penumpang boleh menumpang? Kereta 5 tempat duduk menawarkan sehingga 4, kereta 7 tempat duduk sehingga 6.</string>
+    <string name="passenger_seats_option">%1$d tempat duduk</string>
     <string name="not_connected">Tindakan ini memerlukan integrasi pelayan pasukan.</string>
     <string name="get_started">Mulakan</string>
     <string name="already_account">Saya sudah mempunyai akaun</string>
@@ -73,7 +77,11 @@
     <string name="resend">Belum terima? Hantar semula kod</string>
     <string name="explore_demo">Terokai skrin contoh</string>
     <string name="saved_routes">Laluan disimpan</string>
-    <string name="saved_places">Tempat disimpan</string>
+    <string name="delete_route_action">Padam laluan ini</string>
+    <string name="delete_route_title">Padam laluan</string>
+    <string name="delete_route_body">Buang %1$s daripada laluan tersimpan anda?</string>
+    <string name="delete_route_confirm">Padam</string>
+<string name="saved_places">Tempat disimpan</string>
     <string name="save_new_route">Simpan laluan baharu</string>
     <string name="find_ride">Cari perjalanan</string>
     <string name="personal_details">Maklumat peribadi</string>
@@ -246,6 +254,10 @@
     <string name="live_offer_empty">Tiada perjalanan tersedia</string>
     <string name="live_offer_empty_hint">Cuba tarikh lain atau kurangkan bilangan tempat duduk.</string>
     <string name="live_booking_review">Semak tempahan</string>
+    <string name="seats_selector_label">Tempat duduk yang anda mahu tempah</string>
+    <string name="seat_minus_desc">Kurangkan satu tempat duduk</string>
+    <string name="seat_plus_desc">Tambah satu tempat duduk</string>
+    <string name="seat_count_desc">%1$d daripada %2$d tempat duduk tersedia dipilih</string>
     <string name="live_booking_confirm">Hantar permintaan tempahan</string>
     <string name="live_booking_failed">Tempahan tidak dapat disahkan. Semak Perjalanan Saya sebelum mencuba lagi. Perjalanan mungkin sudah penuh.</string>
     <string name="live_pickup">Lokasi pengambilan</string>
@@ -258,7 +270,7 @@
     <!-- 3-Mode Filter Chips & Navigation -->
     <string name="need_a_ride">Jadualkan Perjalanan</string>
     <string name="quick_action_schedule">Jadualkan\nPerjalanan</string>
-    <string name="offer_a_ride">Offer a ride</string>
+    <string name="offer_a_ride">Offer a Ride</string>
     <string name="rides_match_count">%1$d perjalanan sepadan</string>
 
     <!-- Available Rides Feed Filters & Controls -->
@@ -294,8 +306,10 @@
     <!-- Offer a Ride Form -->
     <string name="available_seats_label">Tempat duduk tersedia</string>
     <string name="suggested_contribution_label">Sumbangan dicadangkan</string>
+    <string name="offer_contribution_hint">Kongsi adjin minyak dan tol, bukan tambang. Anda boleh ubah suai.</string>
     <string name="confirm_and_post_offer">Sahkan &amp; Hantar Tawaran</string>
     <string name="publishing_offer">Menerbitkan Tawaran…</string>
+    <string name="offer_publish_failed">Tawaran tidak dapat diterbitkan. Pastikan anda telah log masuk dan lokasi mempunyai koordinat, kemudian cuba lagi.</string>
 
     <string name="profile_name_unset">Tambah nama anda</string>
     <string name="profile_name_label">Nama paparan</string>
@@ -565,6 +579,7 @@
     <string name="impact_co2_total">kg CO₂ keseluruhan</string>
     <string name="impact_week5">Minggu 5</string>
     <string name="impact_estimate">Angg. %1$s kg CO₂ dijimatkan · %2$s km jauhnya</string>
+    <string name="impact_co2_only">Anggaran %1$s kg CO₂ dijimatkan</string>
     <string name="home_choose_location">Pilih lokasi</string>
     <string name="location_picker_placeholder">Pilih zon kampus atau kediaman</string>
     <string name="location_picker_map_action">Pilih pada peta</string>
@@ -572,6 +587,7 @@
     <string name="location_picker_open_map">Pilih lokasi pada peta interaktif</string>
     <string name="location_picker_search">Cari kolej, fakulti atau kawasan…</string>
     <string name="location_picker_clear">Kosongkan carian</string>
+    <string name="location_picker_clear_selection">Kosongkan lokasi dipilih</string>
     <string name="map_picker_center">Pusat Kampus UM</string>
     <string name="map_picker_title">Pilih lokasi pada peta</string>
     <string name="map_picker_hint">OpenStreetMap · Ketik tanda tempat atau letakkan pin</string>
@@ -654,6 +670,7 @@
     <string name="trip_cancel_trip_body">Perjalanan tamat untuk semua orang, setiap tempahan dibatalkan dan tiada CO₂ dikira. Tindakan ini tidak boleh dibatalkan.</string>
     <string name="trip_cancel_offer">Batalkan tawaran perjalanan</string>
     <string name="trip_cancel_offer_title">Batalkan tawaran perjalanan ini?</string>
+    <string name="trip_offer_expired_note">Masa berangkat perjalanan ini telah berlalu. Ia disimpan untuk rekod anda dan tidak boleh dibatalkan atau diubah.</string>
     <string name="trip_cancel_offer_body">Tempahan penumpang yang telah menempah akan dibatalkan. Tindakan ini tidak boleh dibatalkan.</string>
     <string name="trip_keep">Kekalkan</string>
     <string name="trip_rate">Nilai dan ulas</string>

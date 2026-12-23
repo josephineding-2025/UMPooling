@@ -110,7 +110,7 @@ class Co2CalculationService : ICo2CalculationService {
         /**
          * Standard road network circuity factor when using straight-line Haversine fallback.
          */
-        const val ROAD_CIRCUITY_FACTOR = 1.3
+        const val ROAD_CIRCUITY_FACTOR = 1.8
 
         /**
          * Earth radius in kilometers for Haversine distance calculations.
@@ -216,7 +216,7 @@ class Co2CalculationService : ICo2CalculationService {
     }
 
     /**
-     * Estimates actual road distance by applying the standard 1.3 road circuity factor to Haversine distance.
+     * Estimates actual road distance by applying the UM-calibrated 1.8 road circuity factor to Haversine distance.
      */
     override fun estimateRoadDistanceKm(
         originLat: Double,

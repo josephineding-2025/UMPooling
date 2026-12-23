@@ -20,8 +20,14 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -306,19 +312,35 @@ internal fun LiveBookingScreenContent(
 private fun zoneName(zone: String?, @StringRes fallback: Int): String =
     zone?.let { CampusLocationProvider.findById(it)?.name ?: it } ?: stringResource(fallback)
 
-/** Compact minus / count / plus control for the seats requested. */
+/** Compact minus / count / plus control for the seats requested, labelled for first-time users and TalkBack. */
 @Composable
 private fun SeatStepper(seats: Int, enabled: Boolean, max: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        StepButton("−", enabled && seats > 1) { onChange(seats - 1) }
-        Text(seats.toString(), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-        StepButton("+", enabled && seats < max) { onChange(seats + 1) }
+    val context = LocalContext.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(R.string.seats_selector_label),
+            fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            color = RideMuted.brandInk, textAlign = TextAlign.Center,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            StepButton("−", enabled && seats > 1, context.getString(R.string.seat_minus_desc)) { onChange(seats - 1) }
+            Text(
+                seats.toString(),
+                fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.semantics { contentDescription = context.getString(R.string.seat_count_desc, seats, max) },
+            )
+            StepButton("+", enabled && seats < max, context.getString(R.string.seat_plus_desc)) { onChange(seats + 1) }
+        }
     }
 }
 
 @Composable
-private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(onClick, Modifier.size(40.dp), enabled = enabled, shape = CircleShape,
+private fun StepButton(label: String, enabled: Boolean, description: String, onClick: () -> Unit) {
+    OutlinedButton(onClick, Modifier.size(40.dp).semantics { contentDescription = description }, enabled = enabled, shape = CircleShape,
         contentPadding = PaddingValues(0.dp), border = BorderStroke(1.dp, RideInk.copy(alpha = if (enabled) .35f else .12f))) {
         Text(label, color = RideInk.brandInk.copy(alpha = if (enabled) 1f else .35f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }

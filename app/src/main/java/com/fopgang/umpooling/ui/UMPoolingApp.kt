@@ -163,9 +163,11 @@ private fun UMPoolingContent(
     val link by com.fopgang.umpooling.notifications.NotificationLinks.pending.collectAsState()
     val unavailable: () -> Unit = { notice = R.string.not_connected }
     val message: (Int) -> Unit = { notice = it }
-    val navigate: (String) -> Unit = navigate@{ requested ->
+    val navigate: (String) -> Unit = navigate@{ incoming ->
+        var requested = incoming
         if(requested == "demo") { authViewModel.enterDemo(); return@navigate }
         if(requested == "find_ride") homeSearch = false
+        if(requested.startsWith("saved_place/")) { requested = "find_ride"; homeSearch = true }
         val legacy = when(requested) {
             "ticket" -> "my_trips"
             "request_current_ride" -> if (demo) BookingRoute.OfferDetails(DemoRideIds.HOME_OFFER).encode() else "find_ride"
@@ -262,6 +264,16 @@ private fun UMPoolingContent(
                         HomeScreen(
                             navigate, unavailable,
                             onSearch = { criteria = it; navigate("find_ride"); homeSearch = true },
+                            onOfferWith = { c ->
+                                // B-46 device feedback: Offer a Ride from Home pre-fills the two places.
+                                pendingOffer = OfferRideDraft(
+                                    origin = c.origin,
+                                    destination = c.destination,
+                                    departureDate = c.departureDate,
+                                    seats = c.seats,
+                                )
+                                navigate("offer_ride")
+                            },
                             showSampleRide = demo,
                             profileName = profile.profile?.displayName,
                             role = profile.profile?.usersRole,
@@ -296,7 +308,8 @@ private fun UMPoolingContent(
                     composable("offer_ride") {
                         OfferRideScreen(
                             back = home,
-                            // B-43: seats are limited by the driver's vehicle.
+                            // B-43 (Member 1, main): seats are limited by the driver's vehicle,
+                            // and the server refuses offers with more seats than it allows.
                             screenState = com.fopgang.umpooling.booking.RideFormScreenState(policy = com.fopgang.umpooling.booking.RideFormPolicy(
                                 maxSeats = profile.profile?.let { it.vehicleSeats ?: if (it.vehicleType == "motorcycle") 1 else 4 } ?: 4)),
                             onModeChange = { navigate("search_rides") },
@@ -644,7 +657,7 @@ private fun UMPoolingContent(
     if (scheduled) AlertDialog(onDismissRequest = { scheduled = false },
         title = { Text(stringResource(R.string.schedule_saved_title)) }, text = { Text(stringResource(R.string.schedule_saved)) },
         confirmButton = { TextButton({ scheduled = false }) { Text(stringResource(R.string.close)) } })
-    if(notice!=0) AlertDialog(onDismissRequest={notice=0},title={Text(stringResource(R.string.demo_title))},
+    if(notice!=0) AlertDialog(onDismissRequest={notice=0},title={Text(stringResource(R.string.notice_title))},
         text={Text(stringResource(notice))},confirmButton={TextButton({notice=0}){Text(stringResource(R.string.close))}})
 }
 

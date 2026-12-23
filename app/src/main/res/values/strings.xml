@@ -45,6 +45,10 @@
     <string name="available">Available</string>
     <string name="close">Close</string>
     <string name="demo_title">Design preview</string>
+    <string name="notice_title">Please note</string>
+<string name="passenger_seats_label">Passenger seats</string>
+    <string name="passenger_seats_hint">How many passengers can ride with you? A 5-seat car offers up to 4, a 7-seat car up to 6.</string>
+    <string name="passenger_seats_option">%1$d seats</string>
     <string name="not_connected">This action needs the team’s backend integration.</string>
     <string name="get_started">Get started</string>
     <string name="already_account">I already have an account</string>
@@ -89,7 +93,11 @@
     <string name="resend">Didn’t get it? Resend code</string>
     <string name="explore_demo">Explore sample screens</string>
     <string name="saved_routes">Saved routes</string>
-    <string name="saved_places">Saved places</string>
+    <string name="delete_route_action">Delete this route</string>
+    <string name="delete_route_title">Delete route</string>
+    <string name="delete_route_body">Remove %1$s from your saved routes?</string>
+    <string name="delete_route_confirm">Delete</string>
+<string name="saved_places">Saved places</string>
     <string name="save_new_route">Save a new route</string>
     <string name="find_ride">Find ride</string>
     <string name="saved_route1">Kolej 11 → FSKTM</string>
@@ -288,7 +296,11 @@
     <string name="live_offer_load_failed">Couldn’t load ride offers. Try refreshing.</string>
     <string name="live_offer_empty">No rides available</string>
     <string name="live_offer_empty_hint">Try a different date or request fewer seats.</string>
-    <string name="live_booking_review">Review booking</string>
+        <string name="live_booking_review">Review booking</string>
+    <string name="seats_selector_label">Seats you want to book</string>
+    <string name="seat_minus_desc">Remove one seat</string>
+    <string name="seat_plus_desc">Add one seat</string>
+    <string name="seat_count_desc">%1$d of %2$d available seats selected</string>
     <string name="live_booking_confirm">Send booking request</string>
     <string name="live_booking_failed">Couldn’t confirm your booking. Check My Trips before trying again. The ride may have filled up.</string>
     <string name="live_pickup">Pickup location</string>
@@ -301,7 +313,7 @@
     <!-- 3-Mode Filter Chips & Navigation -->
     <string name="need_a_ride">Schedule a Ride</string>
     <string name="quick_action_schedule">Schedule\na Ride</string>
-    <string name="offer_a_ride">Offer a ride</string>
+    <string name="offer_a_ride">Offer a Ride</string>
     <string name="rides_match_count">%1$d rides match</string>
 
     <!-- Available Rides Feed Filters & Controls -->
@@ -338,8 +350,10 @@
     <!-- Offer a Ride Form -->
     <string name="available_seats_label">Available seats</string>
     <string name="suggested_contribution_label">Suggested contribution</string>
+    <string name="offer_contribution_hint">A fair share of fuel and toll, not a fare. You can adjust it.</string>
     <string name="confirm_and_post_offer">Confirm &amp; Post Offer</string>
     <string name="publishing_offer">Publishing Offer…</string>
+    <string name="offer_publish_failed">Could not publish this offer. Check that you are signed in and the locations have coordinates, then try again.</string>
 
     <string name="profile_name_unset">Add your name</string>
     <string name="profile_name_label">Display name</string>
@@ -571,6 +585,7 @@
     <string name="impact_co2_total">kg CO₂ total</string>
     <string name="impact_week5">Week 5</string>
     <string name="impact_estimate">Est. %1$s kg CO₂ saved · %2$s km away</string>
+    <string name="impact_co2_only">Est. %1$s kg CO₂ saved</string>
     <string name="home_choose_location">Choose location</string>
     <string name="location_picker_placeholder">Select campus or residential zone</string>
     <string name="location_picker_map_action">Pick on map</string>
@@ -578,6 +593,7 @@
     <string name="location_picker_open_map">🗺️ Pick Location on Interactive Map</string>
     <string name="location_picker_search">Search college, faculty, or area…</string>
     <string name="location_picker_clear">Clear</string>
+    <string name="location_picker_clear_selection">Clear selected location</string>
     <string name="map_picker_center">UM Campus Center</string>
     <string name="map_picker_title">Pick Location on Map</string>
     <string name="map_picker_hint">OpenStreetMap • Tap landmark or drop custom pin</string>
@@ -660,6 +676,7 @@
     <string name="trip_cancel_trip_body">The trip ends for everyone, every booking on it is cancelled, and no CO₂ is counted. This cannot be undone.</string>
     <string name="trip_cancel_offer">Cancel ride offer</string>
     <string name="trip_cancel_offer_title">Cancel this ride offer?</string>
+    <string name="trip_offer_expired_note">This ride\'s departure time has passed. It is kept for your records and cannot be cancelled or changed.</string>
     <string name="trip_cancel_offer_body">Passengers who booked a seat will have their booking cancelled. This cannot be undone.</string>
     <string name="trip_keep">Keep it</string>
     <string name="trip_rate">Rate and review</string>

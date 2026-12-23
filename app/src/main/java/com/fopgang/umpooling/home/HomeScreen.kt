@@ -11,6 +11,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.fopgang.umpooling.data.UserRole
@@ -87,6 +91,8 @@ private val HomeText = TextStyle(
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier: Modifier = Modifier,
     onSearch: (com.fopgang.umpooling.booking.FindRideCriteria) -> Unit = { onNavigate("find_ride") },
+    /** Both-role Offer a Ride: hands the Home search places to the offer form (device feedback 23 Dec). */
+    onOfferWith: (com.fopgang.umpooling.booking.FindRideCriteria) -> Unit = { onNavigate("offer_ride") },
     showSampleRide: Boolean = false,
     profileName: String? = null,
     role: String? = null,
@@ -98,7 +104,6 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
     // B-09: Passenger books, Driver offers, Both does either. Null (demo) shows everything.
     val canBook = role != UserRole.DRIVERS
     val canOffer = role != UserRole.PASSENGERS
-    var chooseView by remember { mutableStateOf<com.fopgang.umpooling.booking.FindRideCriteria?>(null) }
     var origin by rememberSaveable(stateSaver = HomeLocationSaver) { mutableStateOf<CampusLocation?>(null) }
     var destination by rememberSaveable(stateSaver = HomeLocationSaver) { mutableStateOf<CampusLocation?>(null) }
     val locationPrompt = stringResource(R.string.home_choose_location)
@@ -116,7 +121,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
     val headerDate = today.format(dateFormatter)
     val profileLabel = stringResource(R.string.profile)
     val dark = LocalBrandPalette.current.dark
-    val searchShape = if (dark) CircleShape else RoundedCornerShape(16.dp)
+    val searchShape = if (dark) CircleShape else RoundedCornerShape(28.dp)
     CompositionLocalProvider(LocalTextStyle provides LocalBrandPalette.current.style(HomeText), LocalMinimumInteractiveComponentSize provides 0.dp) {
         Box(modifier.fillMaxSize().background(Color(0xFFFCEAE2).brandSurface).darkBrandBackdrop().lightBrandGlow {
             val white = Brush.radialGradient(listOf(Color.White, Color.Transparent), Offset.Zero, size.width * .9f)
@@ -214,9 +219,9 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 RouteInput(stringResource(R.string.from), origin, { origin = it },
-                                    locationPrompt, R.drawable.home_frame)
+                                    locationPrompt, R.drawable.home_frame, onClear = { origin = null })
                                 RouteInput(stringResource(R.string.to), destination, { destination = it },
-                                    locationPrompt, R.drawable.home_frame1)
+                                    locationPrompt, R.drawable.home_frame1, onClear = { destination = null })
                             }
                             IconButton({
                                 val previousOrigin = origin
@@ -243,43 +248,83 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                             }
                             SmallField(Modifier.weight(1f), R.drawable.home_frame4,
                                 pluralStringResource(R.plurals.home_seats, seats, seats)) {
-                                seats = seats % 4 + 1
+                                // Seats wanted wraps at 6, matching the largest vehicle
+                                // (vehicle_seats allows up to 6 for a 7-seater, B-43);
+                                // the old tap loop silently wrapped at 4 (device feedback).
+                                seats = seats % 6 + 1
                             }
                         }
 
                         Spacer(Modifier.height(9.dp))
                         val pickup = origin
                         val dropOff = destination
-                        Button(
-                            onClick = {
-                                val criteria = com.fopgang.umpooling.booking.FindRideCriteria(
-                                    origin = pickup?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(""),
-                                    destination = dropOff?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(""),
-                                    departureDate = selectedDate,
-                                    seats = seats,
-                                )
-                                // Both is asked every time which side they are on (B-09).
-                                if (role == UserRole.BOTH) chooseView = criteria else onSearch(criteria)
-                            },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).darkBrandAction(searchShape),
-                            shape = searchShape,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (dark) Color.Transparent else Color.Black,
-                                contentColor = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White,
-                            )) {
-                            if (dark) Icon(painterResource(R.drawable.home_frame5), null, Modifier.size(19.dp))
-                            else FigmaIcon(R.drawable.home_frame5, Modifier.size(19.dp))
-                            Spacer(Modifier.width(13.dp))
-
-                            Text(
-                                stringResource(R.string.find_carpool),
-                                fontFamily = FontFamily.SansSerif,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = LocalContentColor.current
+                        // B-09 reworked (23 Dec device feedback): a Both-role commuter sees two
+                        // buttons and picks the destination directly, instead of a "Continue as"
+                        // dialog after pressing Find a Carpool. Passenger and Driver keep one button.
+                        val searchCriteria: () -> com.fopgang.umpooling.booking.FindRideCriteria = {
+                            com.fopgang.umpooling.booking.FindRideCriteria(
+                                origin = pickup?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(""),
+                                destination = dropOff?.let { RideLocation(it.name, it.lat, it.lng) } ?: RideLocation(""),
+                                departureDate = selectedDate,
+                                seats = seats,
                             )
                         }
+                        // B-09 reworked: for Both, Offer a Ride sits on its own full-width line
+                        // under Find a Carpool; single centered button for Passenger/Driver.
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { onSearch(searchCriteria()) },
+                                modifier = Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp).darkBrandAction(searchShape),
+                                shape = searchShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (dark) Color.Transparent else Color.Black,
+                                    contentColor = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White,
+                                )) {
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = null,
+                                    Modifier.size(19.dp)
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    stringResource(R.string.find_carpool),
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    color = LocalContentColor.current
+                                )
+                            }
+                            if (role == UserRole.BOTH) {
+                                Button(
+                                    onClick = { onOfferWith(searchCriteria()) },
+                                    modifier = Modifier.fillMaxWidth()
+                                        .heightIn(min = 48.dp).darkBrandAction(searchShape),
+                                    shape = searchShape,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (dark) Color.Transparent else Color.Black,
+                                        contentColor = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White,
+                                    )) {
+                                    Icon(
+                                        Icons.Default.Add,
+                                        contentDescription = null,
+                                        Modifier.size(22.dp)
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        stringResource(R.string.offer_ride),
+                                        fontFamily = FontFamily.SansSerif,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        color = LocalContentColor.current
+                                    )
+                                }
+                            }
+                            }
                     }
                 }
 
@@ -359,20 +404,6 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
             }
         }
     }
-    chooseView?.let { criteria ->
-        AlertDialog(
-            onDismissRequest = { chooseView = null },
-            title = { Text(stringResource(R.string.home_choose_view_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ChooseViewOption(R.string.home_as_passenger, R.string.home_as_passenger_hint) { chooseView = null; onSearch(criteria) }
-                    ChooseViewOption(R.string.home_as_driver, R.string.home_as_driver_hint) { chooseView = null; onNavigate("ride_requests") }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton({ chooseView = null }) { Text(stringResource(R.string.gate_not_now)) } },
-        )
-    }
 }
 
 private val HomeLocationSaver = listSaver<CampusLocation?, String>(
@@ -395,6 +426,7 @@ private fun RouteInput(
     onLocationSelected: (CampusLocation) -> Unit,
     hint: String,
     icon: Int,
+    onClear: () -> Unit = {},
 ) {
     LocationPicker(location, onLocationSelected, Modifier.fillMaxWidth()) { chooseFromList, _ ->
         val shape = RoundedCornerShape(16.dp)
@@ -407,6 +439,16 @@ private fun RouteInput(
                 Text(location?.name ?: hint, Modifier.weight(1f),
                     color = if (location == null) PoolDesign.Placeholder.brandInk else HomeInk.brandInk,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (location != null) {
+                    IconButton(onClick = onClear, Modifier.size(26.dp)) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.location_picker_clear_selection),
+                            tint = Color(0xFF606060).brandInk,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -489,7 +531,7 @@ private fun QuickAction(
     icon: @Composable BoxScope.() -> Unit
 ) {
     val dark = LocalBrandPalette.current.dark
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(28.dp)
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxHeight().darkBrandGlass(shape),
@@ -663,17 +705,6 @@ private fun HomeRidesSection(
         }
         else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             upcoming.take(3).forEach { com.fopgang.umpooling.booking.HomeTripRow(it, onNavigate) }
-        }
-    }
-}
-
-@Composable
-private fun ChooseViewOption(title: Int, hint: Int, onClick: () -> Unit) {
-    Surface(onClick = onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-        color = Color(0xFFFFF4F1).brandSurface, border = BorderStroke(1.dp, Color(0xFFF0CBBB))) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(stringResource(title), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-            Text(stringResource(hint), fontSize = 13.sp, color = Color(0xFF75665F).brandInk)
         }
     }
 }

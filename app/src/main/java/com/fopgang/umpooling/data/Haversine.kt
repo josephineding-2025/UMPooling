@@ -12,7 +12,10 @@ import kotlin.math.sqrt
  */
 object Haversine {
     private const val EARTH_RADIUS_KM = 6371.0
-    private const val ROAD_CIRCUITY_FACTOR = 1.3 // Standard detour/circuity factor for urban road networks
+    // Calibrated against known UM road distances (FSKTM-KK13, FSKTM-Engineering,
+    // FSKTM-KL Gate, FSKTM-Mid Valley): inside-campus routes detour heavily, so the
+    // average factor is 1.8, not the generic 1.3 (B-46 device feedback, 23 Dec).
+    private const val ROAD_CIRCUITY_FACTOR = 1.8
 
     /**
      * Calculates great-circle distance between two GPS coordinates using the Haversine formula.
@@ -31,7 +34,7 @@ object Haversine {
     }
 
     /**
-     * Estimates actual driving/road distance by applying the standard 1.3x road circuity factor.
+     * Estimates actual driving/road distance by applying the UM-calibrated 1.8x road circuity factor.
      * Rounded to 2 decimal places.
      */
     fun estimateRoadDistanceKm(
