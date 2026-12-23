@@ -192,6 +192,12 @@ function normaliseSpoken(text: string): string {
     .replace(/\bquarter past (\d{1,2})\b/g, "$1:15")
     .replace(/\bquarter to (\d{1,2})\b/g, (_m, h) => `${(parseInt(h, 10) + 10) % 12 + 1}:45`)
     .replace(/\b(\d{1,2}) o'?clock\b/g, "$1:00")
+    // Malay: "9 suku" is 9:15, "9 setengah" 9:30; "berdua/bertiga/berempat" are 2/3/4 people.
+    .replace(/\b(\d{1,2}) suku\b/g, "$1:15")
+    .replace(/\b(\d{1,2}) (?:setengah|stengah|setgh)\b/g, "$1:30")
+    .replace(/\bberdua\b/g, "2 orang").replace(/\bbertiga\b/g, "3 orang").replace(/\bberempat\b/g, "4 orang")
+    .replace(/\b(\d{1,2}(?::\d{2})?) pagi\b/g, "$1 am")
+    .replace(/\bpagi\b(.*?)\bpukul (\d{1,2}(?::\d{2})?)(?! ?(?:am|pm|petang|malam))/g, "pagi$1pukul $2 am")
     .replace(/\b(\d{1,2}(?::\d{2})?) in the morning\b/g, "$1 am")
     .replace(/\b(\d{1,2}(?::\d{2})?) (?:in the (?:afternoon|evening)|at night|tonight)\b/g, "$1 pm");
 }
@@ -363,28 +369,30 @@ Return ONLY raw JSON with keys: origin, destination, departure_date, departure_t
       .filter((m): m is string => !!m && m.trim().length > 0))];
     let response: Response | null = null;
     let geminiModel = models[0];
-    for (const model of models) {
-      geminiModel = model;
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
+    // One attempt: no "thinking" step (it made answers take 30 s or more), and give up after
+    // 10 s so the rule-based parser answers instead of keeping the user waiting.
+    const attempt = (model: string, thinking: boolean) =>
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                { text: `${systemPrompt}\n\nUser Query: "${query}"` },
-              ],
-            },
-          ],
+          contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUser Query: "${query}"` }] }],
           generationConfig: {
             responseMimeType: "application/json",
             temperature: 0,
+            ...(thinking ? {} : { thinkingConfig: { thinkingBudget: 0 } }),
           },
         }),
       });
-      if (response.status !== 404) break;
-      console.error(`Gemini model not found: ${model}`);
+    for (const model of models) {
+      geminiModel = model;
+      response = await attempt(model, false);
+      // A model that does not accept the thinking setting: ask again without it.
+      if (response.status === 400) response = await attempt(model, true);
+      // Not found (retired) or overloaded: try the next model.
+      if (response.status !== 404 && response.status !== 503) break;
+      console.error(`Gemini model ${model} answered ${response.status}`);
     }
 
     if (!response || !response.ok) {
