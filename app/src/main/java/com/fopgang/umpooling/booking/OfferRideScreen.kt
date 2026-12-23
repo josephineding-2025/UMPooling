@@ -133,10 +133,17 @@ fun OfferRideScreen(
     // the auto-suggestion for every future route (B-46 device feedback).
     var amountEdited by remember { mutableStateOf(false) }
     var appliedForDistance by remember { mutableStateOf<Double?>(null) }
+    // Minimum per-seat contribution: a short shared hop still costs the driver the trip
+    // start; a sub-ringgit suggestion looked unserious (device feedback 23 Dec).
+    val minContributionRM = 1.0f
+    val fuelSharePerKm = 0.45f
+    val suggestedAmount = effectiveDistanceKm?.let {
+        maxOf(minContributionRM, (it * fuelSharePerKm * 2).roundToInt() / 2.0f) // round to 50 sen
+    }?.coerceIn(0.0f, screenState.policy.maxContributionSen / 100f)
     LaunchedEffect(effectiveDistanceKm) {
         val suggested = effectiveDistanceKm?.let {
-            (it * 0.32 * 2).roundToInt() / 2.0
-        }?.coerceIn(0.0, screenState.policy.maxContributionSen / 100.0)
+            maxOf(minContributionRM, (it * fuelSharePerKm * 2).roundToInt() / 2.0f)
+        }?.coerceIn(0.0f, screenState.policy.maxContributionSen / 100f)
         if (suggested != null && suggested > 0 && effectiveDistanceKm != appliedForDistance) {
             // The route changed (or the first distance arrived): follow the suggestion.
             // A user adjustment only holds while the same route stays selected.
@@ -216,21 +223,7 @@ fun OfferRideScreen(
 
     val seats = draft.seats
     val amount = draft.contributionSen / 100f
-    // B-46 feedback: the suggestion must be explainable. Fuel share per km =
-    // RON95 RM 2.05/L (Malaysian government-set price) / ~13 km/L effective
-    // consumption (UM commuter cars average ~15 km/L per docs/emission-factor.md,
-    // minus ~15% tropical air-conditioning load) = RM 0.158/km fuel,
-    // + ~RM 0.10/km tyre and servicing share + ~RM 0.06/km toll share
-    // = RM 0.32/km. The suggested contribution therefore recovers cost, never
-    // profit: n passengers x the suggestion cover the trip cost exactly, which
-    // keeps the app inside cost-sharing law (no e-hailing licence, UMPooling.md).
-    // Distance is the documented estimate: Haversine x 1.3 road circuity
-    // (Haversine.estimateRoadDistanceKm; docs/co2-formula.md) - a navigation API
-    // is the planned production source and is recorded as a limitation.
-    val fuelSharePerKm = 0.32
-    val suggestedAmount = effectiveDistanceKm?.let {
-        (it * fuelSharePerKm * 2).roundToInt() / 2.0 // round to 50 sen
-    }?.coerceIn(0.0, screenState.policy.maxContributionSen / 100.0)
+
     val context = LocalContext.current
 
     val dark = LocalBrandPalette.current.dark
@@ -434,7 +427,7 @@ fun OfferRideScreen(
                     }
                     Text(
                         text = effectiveDistanceKm?.let {
-                            String.format(Locale.US, "%.1f km x RM %.2f/km fuel share - you can adjust it.", it, fuelSharePerKm)
+                            String.format(Locale.US, "%.1f km x RM %.2f/km fuel & running cost share - you can adjust it.", it, fuelSharePerKm)
                         } ?: stringResource(R.string.offer_contribution_hint),
                         fontSize = 13.sp, lineHeight = 17.sp, color = Color(0xFF584B45).brandInk
                     )
