@@ -38,6 +38,7 @@ import com.fopgang.umpooling.data.CampusLocation
 import com.fopgang.umpooling.data.CampusLocationProvider
 import com.fopgang.umpooling.data.GeoPoint
 import com.fopgang.umpooling.data.Haversine
+import com.fopgang.umpooling.data.OsrmRoutingClient
 import com.fopgang.umpooling.data.NewTripOffer
 import com.fopgang.umpooling.data.repository.RideRepository
 import com.fopgang.umpooling.ui.components.*
@@ -103,11 +104,25 @@ fun OfferRideScreen(
     val orig = originLocation ?: CampusLocationProvider.allLocations.firstOrNull { it.name.equals(draft.origin.name, ignoreCase = true) }
     val dest = destinationLocation ?: CampusLocationProvider.allLocations.firstOrNull { it.name.equals(draft.destination.name, ignoreCase = true) }
 
+    // Instant estimate: the calibrated Haversine fallback so the form shows something now.
     val estimatedDistanceKm = remember(orig, dest) {
         if (orig?.lat != null && orig.lng != null && dest?.lat != null && dest.lng != null) {
             Haversine.estimateRoadDistanceKm(orig.lat, orig.lng, dest.lat, dest.lng)
         } else null
     }
+    // Real route distance (docs/co2-formula.md primary source): OSRM replaces the instant
+    // fallback when the lookup succeeds. Only the selected location coordinates are sent -
+    // no user identifier (see OsrmRoutingClient privacy note).
+    var realRouteDistanceKm by remember { mutableStateOf<Double?>(null) }
+    LaunchedEffect(orig, dest) {
+        realRouteDistanceKm = null
+        val o = orig; val d = dest
+        if (o?.lat != null && o.lng != null && d?.lat != null && d.lng != null) {
+            realRouteDistanceKm = OsrmRoutingClient.roadDistanceKm(o.lat, o.lng, d.lat, d.lng)
+        }
+    }
+    // Display and suggestion use the real route when available, else the fallback.
+    val effectiveDistanceKm = realRouteDistanceKm ?: estimatedDistanceKm
 
     val issues = if (attempted) draft.validate(screenState.policy) else emptyList()
     val enabled = !screenState.isLoading && !isPosting && submissionState != RideSubmissionState.Success
@@ -118,16 +133,16 @@ fun OfferRideScreen(
     // the auto-suggestion for every future route (B-46 device feedback).
     var amountEdited by remember { mutableStateOf(false) }
     var appliedForDistance by remember { mutableStateOf<Double?>(null) }
-    LaunchedEffect(estimatedDistanceKm) {
-        val suggested = estimatedDistanceKm?.let {
+    LaunchedEffect(effectiveDistanceKm) {
+        val suggested = effectiveDistanceKm?.let {
             (it * 0.32 * 2).roundToInt() / 2.0
         }?.coerceIn(0.0, screenState.policy.maxContributionSen / 100.0)
-        if (suggested != null && suggested > 0 && estimatedDistanceKm != appliedForDistance) {
+        if (suggested != null && suggested > 0 && effectiveDistanceKm != appliedForDistance) {
             // The route changed (or the first distance arrived): follow the suggestion.
             // A user adjustment only holds while the same route stays selected.
             draft = draft.copy(contributionSen = (suggested * 100).roundToInt())
             amountEdited = false
-            appliedForDistance = estimatedDistanceKm
+            appliedForDistance = effectiveDistanceKm
         }
     }
     val submit: () -> Unit = {
@@ -171,7 +186,7 @@ fun OfferRideScreen(
                             departureTime = isoTimestamp,
                             originZone = orig?.id,
                             destinationZone = dest?.id,
-                            distanceKm = estimatedDistanceKm
+                            distanceKm = effectiveDistanceKm
                         )
                         repository.createTripOffer(offer).fold(
                             onSuccess = {
@@ -213,7 +228,7 @@ fun OfferRideScreen(
     // (Haversine.estimateRoadDistanceKm; docs/co2-formula.md) - a navigation API
     // is the planned production source and is recorded as a limitation.
     val fuelSharePerKm = 0.32
-    val suggestedAmount = estimatedDistanceKm?.let {
+    val suggestedAmount = effectiveDistanceKm?.let {
         (it * fuelSharePerKm * 2).roundToInt() / 2.0 // round to 50 sen
     }?.coerceIn(0.0, screenState.policy.maxContributionSen / 100.0)
     val context = LocalContext.current
@@ -411,14 +426,14 @@ fun OfferRideScreen(
                         Text(" " + stringResource(R.string.per_seat), Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = RideMuted.brandInk)
                         Box(Modifier.background(Color.White.brandSurface, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp)) {
                             Text(
-                                estimatedDistanceKm?.let { String.format(Locale.US, "%.1f km", it) } ?: "",
+                                effectiveDistanceKm?.let { String.format(Locale.US, "%.1f km", it) } ?: "",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                     }
                     Text(
-                        text = estimatedDistanceKm?.let {
+                        text = effectiveDistanceKm?.let {
                             String.format(Locale.US, "%.1f km x RM %.2f/km fuel share - you can adjust it.", it, fuelSharePerKm)
                         } ?: stringResource(R.string.offer_contribution_hint),
                         fontSize = 13.sp, lineHeight = 17.sp, color = Color(0xFF584B45).brandInk
