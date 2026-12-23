@@ -266,7 +266,7 @@
     <!-- 3-Mode Filter Chips & Navigation -->
     <string name="need_a_ride">Jadualkan Perjalanan</string>
     <string name="quick_action_schedule">Jadualkan\nPerjalanan</string>
-    <string name="offer_a_ride">Offer a ride</string>
+    <string name="offer_a_ride">Offer a Ride</string>
     <string name="rides_match_count">%1$d perjalanan sepadan</string>
 
     <!-- Available Rides Feed Filters & Controls -->

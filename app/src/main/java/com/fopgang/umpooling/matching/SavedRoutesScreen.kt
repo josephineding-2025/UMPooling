@@ -173,7 +173,7 @@ fun SavedRoutesScreen(
                     routes.forEachIndexed { index, (title, subtitle, icon) ->
                         SavedRouteRow(
                             stringResource(title), stringResource(subtitle), icon,
-                            if (index == 1) stringResource(R.string.offer_ride).replace("a Ride", "ride")
+                            if (index == 1) stringResource(R.string.offer_ride)
                             else stringResource(R.string.find_ride), { onNavigate(if (index == 1) "offer_ride" else "find_ride") }
                         )
                     }
