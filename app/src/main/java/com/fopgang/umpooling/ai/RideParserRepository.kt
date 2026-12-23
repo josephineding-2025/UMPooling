@@ -150,8 +150,26 @@ internal object OfflineRideParser {
         "sunday" to 7, "ahad" to 7,
     )
 
+    private val numberWords = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+    /**
+     * Spoken forms become the written ones the rules read: "two" -> "2", "half past eight" -> "8:30",
+     * "quarter to nine" -> "8:45", "8 o'clock" -> "8:00", "8:30 in the morning" -> "8:30 am".
+     */
+    internal fun normalise(text: String): String {
+        var q = text.lowercase().replace(Regex("\\s+"), " ").trim()
+        numberWords.forEachIndexed { i, word -> q = q.replace(Regex("\\b$word\\b"), (i + 1).toString()) }
+        q = q.replace(Regex("\\bhalf past (\\d{1,2})\\b")) { "${it.groupValues[1]}:30" }
+            .replace(Regex("\\bquarter past (\\d{1,2})\\b")) { "${it.groupValues[1]}:15" }
+            .replace(Regex("\\bquarter to (\\d{1,2})\\b")) { m -> "${(m.groupValues[1].toInt() + 10) % 12 + 1}:45" }
+            .replace(Regex("\\b(\\d{1,2}) o'?clock\\b")) { "${it.groupValues[1]}:00" }
+            .replace(Regex("\\b(\\d{1,2}(?::\\d{2})?) in the morning\\b")) { "${it.groupValues[1]} am" }
+            .replace(Regex("\\b(\\d{1,2}(?::\\d{2})?) (?:in the (?:afternoon|evening)|at night|tonight)\\b")) { "${it.groupValues[1]} pm" }
+        return q
+    }
+
     fun parse(query: String, now: Instant): Result {
-        val q = query.lowercase().replace(Regex("\\s+"), " ").trim()
+        val q = normalise(query)
         val today = now.atZone(zone).toLocalDate()
         fun place(text: String?) = text?.trim()?.let { com.fopgang.umpooling.data.CampusLocationProvider.resolve(it)?.name }
         // The pickup ends at "to"/"ke" or, when no destination is given, at a time or date word.
@@ -184,7 +202,7 @@ internal object OfflineRideParser {
                 if (h in 0..23 && minute in 0..59) java.time.LocalTime.of(h, minute) else null
             }.firstOrNull()
 
-        val seats = (Regex("\\b(\\d)\\s*(?:seats?|pax|orang|people|persons?|kerusi)\\b").find(q)
+        val seats = (Regex("\\b(\\d)\\s*(?:seats?|pax|orang|people|persons?|kerusi|of us)\\b").find(q)
             ?: Regex("\\b(?:for|untuk)\\s+(\\d)\\b(?!\\s*(?:am|pm|:))").find(q))
             ?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(1, 6) ?: 1
         return Result(origin, destination, date, time, seats)

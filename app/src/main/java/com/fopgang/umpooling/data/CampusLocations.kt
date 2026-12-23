@@ -136,9 +136,14 @@ object CampusLocationProvider {
      * "Tiara Damansara" from the AI parser, or null when nothing matches confidently.
      */
     fun resolve(text: String?): CampusLocation? {
-        val q = text?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        // "the engineering faculty" or "faculty of science" mean the faculty itself.
+        val q = text?.trim()?.lowercase()
+            ?.replace(Regex("^(?:the|a)\\s+"), "")
+            ?.replace(Regex("^(?:faculty of|fakulti)\\s+"), "")
+            ?.replace(Regex("\\s+(?:faculty|fakulti|building)$"), "")
+            ?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val asId = q.replace(Regex("[\\s-]+"), "_")
-        Regex("""^(?:kk|kolej kediaman)\s*(\d{1,2})$""").find(q)?.let { return findById("kk" + it.groupValues[1]) }
+        Regex("""^(?:kk|kolej(?: kediaman)?|college|residential college)\s*(\d{1,2})$""").find(q)?.let { return findById("kk" + it.groupValues[1]) }
         return allLocations.firstOrNull { it.id == asId }
             ?: allLocations.firstOrNull { it.name.lowercase() == q }
             ?: aliases[q]?.let(::findById)

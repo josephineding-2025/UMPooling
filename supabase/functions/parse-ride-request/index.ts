@@ -103,8 +103,16 @@ const UM_LOCATIONS: LocationEntry[] = [
   { canonicalName: "Damansara Gate", type: "gate", aliases: ["damansara gate", "pintu damansara", "lingkungan budi gate"] }
 ];
 
+// "kolej 12", "kk 12" and "college 12" all mean KK12.
+for (const entry of UM_LOCATIONS) {
+  const n = /^KK(\d{1,2})$/.exec(entry.canonicalName)?.[1];
+  if (n) entry.aliases.push(`kolej ${n}`, `kk ${n}`, `college ${n}`, `residential college ${n}`);
+}
+
 interface ParseMeta {
   provider: "gemini" | "openrouter" | "heuristic";
+  /** Why the rule-based parser answered: "no_api_key" or "llm_error: <HTTP status or error type>". Never contains secrets. */
+  fallback_reason?: string;
   model: string;
   temperature: number;
   prompt_tokens: number | null;
@@ -173,11 +181,39 @@ function normalizeToUmLocation(rawText: string | null): string | null {
   return bestCanonical ?? rawText.trim();
 }
 
+const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+/** Spoken forms to written ones: "two" -> "2", "half past eight" -> "8:30", "8:30 in the morning" -> "8:30 am". */
+function normaliseSpoken(text: string): string {
+  let q = text.toLowerCase().replace(/\s+/g, " ").trim();
+  NUMBER_WORDS.forEach((word, i) => { q = q.replace(new RegExp(`\\b${word}\\b`, "g"), String(i + 1)); });
+  return q
+    .replace(/\bhalf past (\d{1,2})\b/g, "$1:30")
+    .replace(/\bquarter past (\d{1,2})\b/g, "$1:15")
+    .replace(/\bquarter to (\d{1,2})\b/g, (_m, h) => `${(parseInt(h, 10) + 10) % 12 + 1}:45`)
+    .replace(/\b(\d{1,2}) o'?clock\b/g, "$1:00")
+    .replace(/\b(\d{1,2}(?::\d{2})?) in the morning\b/g, "$1 am")
+    .replace(/\b(\d{1,2}(?::\d{2})?) (?:in the (?:afternoon|evening)|at night|tonight)\b/g, "$1 pm");
+}
+
+/** The best (longest) known place named inside a piece of text. */
+function bestPlaceIn(text: string | undefined): string | null {
+  if (!text) return null;
+  let best: string | null = null;
+  let bestLength = 0;
+  for (const loc of UM_LOCATIONS) {
+    for (const alias of [loc.canonicalName.toLowerCase(), ...loc.aliases]) {
+      if (alias.length > bestLength && hasWholeToken(text, alias)) { best = loc.canonicalName; bestLength = alias.length; }
+    }
+  }
+  return best;
+}
+
 /**
  * Heuristic rule-based fallback extractor for testing and offline resilience.
  */
 function heuristicExtract(query: string, referenceDateStr: string): ParseResult {
-  const lower = query.toLowerCase();
+  const lower = normaliseSpoken(query);
   let origin: string | null = null;
   let destination: string | null = null;
   let departureDate: string | null = null;
@@ -190,7 +226,7 @@ function heuristicExtract(query: string, referenceDateStr: string): ParseResult 
   const safeRefDate = isNaN(refDate.getTime()) ? new Date() : refDate;
 
   // Resolve seats: "2 seats", "3 pax", "2 orang", or "for 2" / "untuk 2" (not "for 2pm").
-  const seatMatch = lower.match(/\b(\d)\s*(?:seats?|pax|orang|people|persons?|kerusi)\b/) ??
+  const seatMatch = lower.match(/\b(\d)\s*(?:seats?|pax|orang|people|persons?|kerusi|of us)\b/) ??
     lower.match(/\b(?:for|untuk)\s+(\d)\b(?!\s*(?:am|pm|:|\.\d))/);
   if (seatMatch) {
     seats = Math.max(1, Math.min(6, parseInt(seatMatch[1], 10)));
@@ -228,7 +264,13 @@ function heuristicExtract(query: string, referenceDateStr: string): ParseResult 
     }
   }
 
-  // Find locations (match longest aliases first with whole-token boundaries)
+  // "from X to Y" / "dari X ke Y": read each part on its own, so "to the engineering faculty" is
+  // never taken as the pickup.
+  const stopWords = "(?=\\s+(?:at|pukul|jam|on|this|next|today|tomorrow|tmr|esok|lusa|for|untuk|by|around)\\b|[,.]|$)";
+  origin = bestPlaceIn(new RegExp(`(?:from|dari)\\s+(.+?)(?=\\s+(?:to|ke)\\s|${stopWords})`).exec(lower)?.[1]);
+  destination = bestPlaceIn(new RegExp(`(?:\\bto|\\bke|go to|pergi ke)\\s+(.+?)${stopWords}`).exec(lower)?.[1]);
+
+  // Otherwise: match longest aliases first with whole-token boundaries
   const sortedAliases: Array<{ canonicalName: string; alias: string }> = [];
   for (const loc of UM_LOCATIONS) {
     for (const alias of loc.aliases) {
@@ -418,7 +460,9 @@ Return ONLY raw JSON with keys: origin, destination, departure_date, departure_t
   }
 
   // Fallback to rule-based parser if no API key is set
-  return heuristicExtract(query, referenceTime);
+  const fallback = heuristicExtract(query, referenceTime);
+  if (fallback._meta) fallback._meta.fallback_reason = "no_api_key";
+  return fallback;
 }
 
 serve(async (req: Request) => {
@@ -472,6 +516,10 @@ serve(async (req: Request) => {
     } catch (llmError) {
       console.error("LLM parser failed, falling back to heuristic:", llmError);
       parsedResult = heuristicExtract(query.trim(), referenceTime);
+      // The HTTP status only (e.g. "Gemini API error: 400"), never the key or response body.
+      const message = String((llmError as Error)?.message ?? "");
+      const status = /API error: (\d{3})/.exec(message)?.[1];
+      if (parsedResult._meta) parsedResult._meta.fallback_reason = `llm_error: ${status ?? (llmError as Error)?.name ?? "unknown"}`;
     }
 
     // 3. Post-validation: ensure missing_fields is accurate

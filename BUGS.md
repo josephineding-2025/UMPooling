@@ -24,7 +24,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
-| B-43 | FR1.3, FR2.2 | Driver with a 7-seater opens Offer a Ride | My vehicle records passenger seats (4 for a standard car, up to 6 for a 7-seater); Offer a Ride allows up to that number | Offer a Ride is fixed at a maximum of 4 passenger seats. Code ready (23 Dec): My vehicle has a Passenger seats stepper (1 to 6 for a car, 1 for a motorcycle), Offer a Ride allows up to that number and the server refuses more (migration 25). To test once migration 25 has run |
 
 ## Closed
 
@@ -74,3 +73,4 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-47 | Member 1 | 23 Dec 2026 | Notifications are kept on the server (public.notifications, migration 23), added by the database for bookings, accepts, price changes, ride offers, messages and every trip step. The tab lists them newest first with unread dots, the same on every device; tapping opens the right screen and marks it read. New ones pop up while the app is open and are pushed in the background |
 | B-33 | Member 1 | 23 Dec 2026 | Verified on two emulators: a message appears in the other person's open chat within 3 seconds (Realtime, with a 30-second fallback), arrives as a push in the background and is listed in Notifications. The chat header now shows the other person's name, initials and the ride (route and time) instead of "Conversation". Only people on the booking or trip can read it (database rules) |
 | B-46 | Member 1 | 23 Dec 2026 | Saved routes live only in the database (no second phone copy, so no duplicates), load and save failures say why, the usual time is picked with a clock, and "Find ride" opens Available Rides filtered to the route (drivers get "Offer ride" filled in). Saved places start a search from that place. Delete asks first. Shadowed cards on this screen and in Available Rides are now opaque, which removes the light box that showed through them |
+| B-43 | Member 1 | 23 Dec 2026 | My vehicle has a Passenger seats stepper (1 to 6 for a car; a motorcycle is always 1; existing cars start at 4). Offer a Ride allows up to that number and the server refuses more (migration 25). Verified: set 6, Offer a Ride went up to 6 and stopped |

@@ -15,8 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -160,9 +162,19 @@ internal fun Choices(
 ) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
+            val chosen = value == selected
+            // The app's colours (dark ink when chosen, outlined white otherwise) instead of Material's default lavender.
             FilterChip(
-                selected = value == selected, onClick = { onSelect(value) }, enabled = enabled,
-                label = { Text(stringResource(label), color = if (error && value != selected) MaterialTheme.colorScheme.error else Color.Unspecified) },
+                selected = chosen, onClick = { onSelect(value) }, enabled = enabled,
+                label = { Text(stringResource(label), color = if (error && !chosen) MaterialTheme.colorScheme.error else Color.Unspecified) },
+                leadingIcon = if (chosen) { { Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) } } else null,
+                shape = CircleShape,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = Color.White.copy(alpha = .7f), labelColor = RideInk.brandInk,
+                    selectedContainerColor = RideInk, selectedLabelColor = Color.White, selectedLeadingIconColor = Color.White,
+                ),
+                border = FilterChipDefaults.filterChipBorder(enabled = enabled, selected = chosen,
+                    borderColor = Color(0xFFE6BFB2), selectedBorderColor = RideInk),
             )
         }
     }
