@@ -165,9 +165,11 @@ private fun UMPoolingContent(
     val link by com.fopgang.umpooling.notifications.NotificationLinks.pending.collectAsState()
     val unavailable: () -> Unit = { notice = R.string.not_connected }
     val message: (Int) -> Unit = { notice = it }
-    val navigate: (String) -> Unit = navigate@{ requested ->
+    val navigate: (String) -> Unit = navigate@{ incoming ->
+        var requested = incoming
         if(requested == "demo") { authViewModel.enterDemo(); return@navigate }
         if(requested == "find_ride") homeSearch = false
+        if(requested.startsWith("saved_place/")) { requested = "find_ride"; homeSearch = true }
         val legacy = when(requested) {
             "ticket" -> "my_trips"
             "request_current_ride" -> if (demo) BookingRoute.OfferDetails(DemoRideIds.HOME_OFFER).encode() else "find_ride"
@@ -510,7 +512,16 @@ private fun UMPoolingContent(
                     composable("my_rides") { if (owner != null) MyRidesScreen(owner, back, navigate) }
                     composable("my_ratings") { if (owner != null) MyRatingsScreen(owner, back) }
                     composable("emergency_contacts") { EmergencyContactScreen(owner ?: "demo",profile,{profileViewModel.clearMessages();back()},profileViewModel::saveContact,profileViewModel::load) }
-                    composable("saved") { SavedRoutesScreen(back,unavailable,onNavigate=navigate,initialRoutes=account.routes,showSamples=demo,onRoutesChanged=accountViewModel::saveRoutes) }
+                    composable("saved") {
+                        SavedRoutesScreen(back,unavailable,onNavigate=navigate,initialRoutes=account.routes,showSamples=demo,onRoutesChanged=accountViewModel::saveRoutes,
+                            onSavedPlace = { placeId ->
+                                // B-46: a Saved place opens Find a Carpool with that place as the origin (B-01..).
+                                CampusLocationProvider.findById(placeId)?.let { loc ->
+                                    criteria = FindRideCriteria(origin = RideLocation(loc.name, loc.lat, loc.lng))
+                                    navigate("find_ride"); homeSearch = true
+                                }
+                            })
+                    }
                     composable("voice") {
                         VoiceRequestScreen(
                             back = back,

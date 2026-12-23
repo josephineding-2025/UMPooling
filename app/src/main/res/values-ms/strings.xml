@@ -77,7 +77,11 @@
     <string name="resend">Belum terima? Hantar semula kod</string>
     <string name="explore_demo">Terokai skrin contoh</string>
     <string name="saved_routes">Laluan disimpan</string>
-    <string name="saved_places">Tempat disimpan</string>
+    <string name="delete_route_action">Padam laluan ini</string>
+    <string name="delete_route_title">Padam laluan</string>
+    <string name="delete_route_body">Buang %1$s daripada laluan tersimpan anda?</string>
+    <string name="delete_route_confirm">Padam</string>
+<string name="saved_places">Tempat disimpan</string>
     <string name="save_new_route">Simpan laluan baharu</string>
     <string name="find_ride">Cari perjalanan</string>
     <string name="personal_details">Maklumat peribadi</string>

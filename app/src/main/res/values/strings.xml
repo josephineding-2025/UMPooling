@@ -93,7 +93,11 @@
     <string name="resend">Didn’t get it? Resend code</string>
     <string name="explore_demo">Explore sample screens</string>
     <string name="saved_routes">Saved routes</string>
-    <string name="saved_places">Saved places</string>
+    <string name="delete_route_action">Delete this route</string>
+    <string name="delete_route_title">Delete route</string>
+    <string name="delete_route_body">Remove %1$s from your saved routes?</string>
+    <string name="delete_route_confirm">Delete</string>
+<string name="saved_places">Saved places</string>
     <string name="save_new_route">Save a new route</string>
     <string name="find_ride">Find ride</string>
     <string name="saved_route1">Kolej 11 → FSKTM</string>

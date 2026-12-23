@@ -8,6 +8,8 @@ import com.fopgang.umpooling.ui.theme.darkBrandGlass
 import com.fopgang.umpooling.ui.theme.darkBrandAction
 import com.fopgang.umpooling.ui.theme.LocalBrandPalette
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -71,6 +73,7 @@ fun SavedRoutesScreen(
     onNavigate: (String) -> Unit = { unavailable() },
     initialRoutes: List<String> = emptyList(),
     onRoutesChanged: (List<String>) -> Unit = {},
+    onSavedPlace: (String) -> Unit = {},
     showSamples: Boolean = false,
     repository: RideRepository = remember { RideRepository() }
 ) {
@@ -139,15 +142,7 @@ fun SavedRoutesScreen(
                 Text(stringResource(R.string.saved_routes), Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
-                Surface(Modifier.darkBrandAction(CircleShape), shape = CircleShape,
-                    color = if (dark) Color.Transparent else Color(0xFFF39C80).copy(alpha = .85f),
-                    border = if (dark) null else BorderStroke(.75.dp, Color(0xFFFFD2BE))) {
-                    val addRouteLabel = stringResource(R.string.save_new_route)
-                    IconButton({ adding = true }, Modifier.size(if (dark) 48.dp else 44.dp)) {
-                        SavedPlus(if (dark) MaterialTheme.colorScheme.onPrimary else SavedInk, Modifier.size(20.dp)
-                            .semantics { contentDescription = addRouteLabel })
-                    }
-                }
+
             }
             Spacer(Modifier.height(13.dp))
             Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -179,35 +174,48 @@ fun SavedRoutesScreen(
                     }
                 }
 
-                // Render saved routes from Supabase backend
+                // Live routes from the database. Local offline copies (savedNames) are only
+                // shown while they are not yet in the database, so a saved route never appears twice.
+                val liveRouteIds = savedRoutes.mapNotNull { it.routeId }.toSet()
                 savedRoutes.forEach { route ->
                     val originLoc = route.originZone?.let { CampusLocationProvider.findById(it) }
                     val destLoc = route.destinationZone?.let { CampusLocationProvider.findById(it) }
                     val title = "${originLoc?.name ?: route.originZone ?: "Origin"} → ${destLoc?.name ?: route.destinationZone ?: "Destination"}"
-                    val subtitle = "Time: ${route.preferredTime ?: "Anytime"} • ${route.distanceKm?.let { String.format(Locale.US, "%.1f km", it) } ?: "UM Campus"}"
+                    // preferredTime is a time value; strip any trailing ":00" seconds for display.
+                    val time = route.preferredTime?.removeSuffix(":00") ?: "Anytime"
+                    val subtitle = "Time: $time • ${route.distanceKm?.let { String.format(Locale.US, "%.1f km", it) } ?: "UM Campus"}"
+                    var confirmDelete by remember { mutableStateOf(false) }
                     SavedRouteRow(
                         title, subtitle, R.drawable.saved_frame1,
-                        stringResource(R.string.find_ride), { onNavigate("find_ride") }
+                        stringResource(R.string.find_ride), { onNavigate("find_ride") },
+                        onDelete = { confirmDelete = true },
                     )
-                    TextButton(onClick = {
-                        val rId = route.routeId ?: return@TextButton
-                        coroutineScope.launch {
-                            repository.deleteSavedRoute(rId).fold(
-                                onSuccess = { refreshRoutes() },
-                                onFailure = {}
-                            )
-                        }
-                    }) {
-                        Text("Delete route")
-                    }
+                    if (confirmDelete) AlertDialog(
+                        onDismissRequest = { confirmDelete = false },
+                        title = { Text(stringResource(R.string.delete_route_title)) },
+                        text = { Text(stringResource(R.string.delete_route_body, title)) },
+                        confirmButton = {
+                            TextButton({
+                                confirmDelete = false
+                                val rId = route.routeId ?: return@TextButton
+                                coroutineScope.launch {
+                                    repository.deleteSavedRoute(rId).fold(
+                                        onSuccess = { refreshRoutes() },
+                                        onFailure = {}
+                                    )
+                                }
+                            }) { Text(stringResource(R.string.delete_route_confirm)) }
+                        },
+                        dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.close)) } },
+                    )
                 }
 
-                savedNames.forEach { route ->
+                savedNames.filter { it !in savedRoutes.map { r -> "${r.originZone}|${r.destinationZone}" } }.forEach { route ->
                     SavedRouteRow(
                         route.substringBefore("|"), route.substringAfter("|"), R.drawable.saved_frame1,
-                        stringResource(R.string.find_ride), { onNavigate("find_ride") }
+                        stringResource(R.string.find_ride), { onNavigate("find_ride") },
+                        onDelete = { savedNames = ArrayList(savedNames - route); onRoutesChanged(savedNames) },
                     )
-                    TextButton({ savedNames = ArrayList(savedNames - route); onRoutesChanged(savedNames) }) { Text("Delete route") }
                 }
             }
             Spacer(Modifier.height(17.dp))
@@ -218,9 +226,14 @@ fun SavedRoutesScreen(
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf(R.string.kk11, R.string.fsktm, R.string.library, R.string.kl_sentral).forEachIndexed { index, place ->
+                listOf(
+                    Triple(R.string.kk11, "kk11", R.drawable.saved_frame),
+                    Triple(R.string.fsktm, "fsktm", R.drawable.saved_frame4),
+                    Triple(R.string.library, "main_library", R.drawable.saved_frame4),
+                    Triple(R.string.kl_sentral, "kl_sentral", R.drawable.saved_frame4),
+                ).forEachIndexed { index, (place, placeId, icon) ->
                     Surface(
-                        onClick = unavailable, shape = CircleShape,
+                        onClick = { onSavedPlace(placeId) }, shape = CircleShape,
                         modifier = Modifier.darkBrandGlass(CircleShape),
                         color = if (dark) Color.Transparent else Color.White.copy(alpha = .8f).brandSurface,
                         border = if (dark) null else BorderStroke(1.dp, Color.White),
@@ -232,7 +245,7 @@ fun SavedRoutesScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Image(
-                                painterResource(if (index == 0) R.drawable.saved_frame else R.drawable.saved_frame4),
+                                painterResource(icon),
                                 null, Modifier.size(12.dp),
                                 colorFilter = ColorFilter.tint(if (dark) MaterialTheme.colorScheme.primary else Color(0xFFCF482B))
                             )
@@ -359,10 +372,14 @@ fun SavedRoutesScreen(
                                     Haversine.estimateRoadDistanceKm(orig.lat, orig.lng, dest.lat, dest.lng)
                                 } else 0.0
 
-                                val routeTitle = "${orig.name} → ${dest.name}"
-                                val routeSub = "Time: $preferredTime • ${String.format(Locale.US, "%.1f km", distanceKm)}"
-                                savedNames = ArrayList(savedNames + "$routeTitle|$routeSub")
-                                onRoutesChanged(savedNames)
+                                // Only keep a local offline copy when there is no signed-in session;
+                                // with a session the database row is the single source of truth (B-46).
+                                if (SupabaseClientProvider.client.auth.currentUserOrNull() == null) {
+                                    val routeTitle = "${orig.name} → ${dest.name}"
+                                    val routeSub = "Time: $preferredTime • ${String.format(Locale.US, "%.1f km", distanceKm)}"
+                                    savedNames = ArrayList(savedNames + "$routeTitle|$routeSub")
+                                    onRoutesChanged(savedNames)
+                                }
 
                                 val user = SupabaseClientProvider.client.auth.currentUserOrNull()
                                 if (user != null && orig.ewkt != null && dest.ewkt != null) {
@@ -431,7 +448,7 @@ fun SavedRoutesScreen(
 }
 
 @Composable
-private fun SavedRouteRow(title: String, subtitle: String, icon: Int, action: String, onAction: () -> Unit) {
+private fun SavedRouteRow(title: String, subtitle: String, icon: Int, action: String, onAction: () -> Unit, onDelete: (() -> Unit)? = null) {
     val dark = LocalBrandPalette.current.dark
     val shape = RoundedCornerShape(28.dp)
     Surface(
@@ -454,6 +471,16 @@ private fun SavedRouteRow(title: String, subtitle: String, icon: Int, action: St
                 Text(title, fontSize = 16.sp, lineHeight = 19.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = (-.45).sp)
                 Text(subtitle, fontSize = 13.sp, lineHeight = 16.sp, color = SavedMuted.brandInk, letterSpacing = (-.25).sp)
+            }
+            if (onDelete != null) {
+                IconButton(onClick = onDelete, Modifier.size(34.dp)) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.delete_route_action),
+                        tint = SavedMuted.brandInk,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
             Button(
                 onAction, Modifier.heightIn(min = 34.dp).darkBrandAction(CircleShape), shape = CircleShape,
