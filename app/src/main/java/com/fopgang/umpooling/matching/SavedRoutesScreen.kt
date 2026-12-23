@@ -220,14 +220,17 @@ fun SavedRoutesScreen(
 
             Spacer(Modifier.height(16.dp))
             val addLabel = stringResource(R.string.save_new_route)
+            // Dashed outline only: fill drawn inside the same draw phase as the dash so no
+            // separate background layer can bleed a rectangle outside the circle clip (B-46).
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 60.dp)
                     .clip(CircleShape)
-                    .background(if (dark) MaterialTheme.colorScheme.surface.copy(alpha = .6f) else Color.White.copy(alpha = .55f))
                     .drawWithCache {
                         val stroke = Stroke(width = 2.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
                         onDrawBehind {
+                            // Fill and dash in ONE draw: no un-clipped background modifier.
+                            drawRect(Color.White.copy(alpha = if (dark) 0f else .55f))
                             val inset = stroke.width / 2
                             drawRoundRect(dashColor, Offset(inset, inset),
                                 Size(size.width - stroke.width, size.height - stroke.width),
