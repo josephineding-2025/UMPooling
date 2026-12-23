@@ -363,19 +363,22 @@ RULES:
 Return ONLY raw JSON with keys: origin, destination, departure_date, departure_time, seats, missing_fields, ambiguous_fields, confidence.`;
 
   if (geminiKey) {
-    // Google retires model names over time, so try the configured model first, then the
-    // always-current "gemini-flash-latest" alias, and move on when a model is not found (404).
-    const models = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash"]
+    // Google retires model names over time, so use its always-current aliases: the fast "lite"
+    // model first (enough to pull places and times out of a sentence, with its own free quota),
+    // then the full model. A configured GEMINI_MODEL is tried first.
+    const models = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-flash-lite-latest", "gemini-flash-latest"]
       .filter((m): m is string => !!m && m.trim().length > 0))];
     let response: Response | null = null;
+    let lastError: unknown = null;
     let geminiModel = models[0];
-    // One attempt: no "thinking" step (it made answers take 30 s or more), and give up after
-    // 10 s so the rule-based parser answers instead of keeping the user waiting.
+    // All attempts together stay within 12 s; then the rule-based parser answers.
+    const deadline = Date.now() + 12_000;
+    // One attempt without the "thinking" step (it made answers take 30 s or more).
     const attempt = (model: string, thinking: boolean) =>
       fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(Math.max(1_000, Math.min(8_000, deadline - Date.now()))),
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUser Query: "${query}"` }] }],
           generationConfig: {
@@ -386,15 +389,25 @@ Return ONLY raw JSON with keys: origin, destination, departure_date, departure_t
         }),
       });
     for (const model of models) {
+      if (Date.now() > deadline - 1_000) break;
       geminiModel = model;
-      response = await attempt(model, false);
-      // A model that does not accept the thinking setting: ask again without it.
-      if (response.status === 400) response = await attempt(model, true);
-      // Not found (retired) or overloaded: try the next model.
-      if (response.status !== 404 && response.status !== 503) break;
+      try {
+        response = await attempt(model, false);
+        // A model that does not accept the thinking setting: ask again without it.
+        if (response.status === 400) response = await attempt(model, true);
+      } catch (error) {
+        // Timed out or the network failed: try the next model while time remains.
+        lastError = error;
+        response = null;
+        console.error(`Gemini model ${model} failed: ${(error as Error)?.name}`);
+        continue;
+      }
+      // Retired, overloaded or over the rate limit: try the next model.
+      if (response.ok || ![404, 429, 503].includes(response.status)) break;
       console.error(`Gemini model ${model} answered ${response.status}`);
     }
 
+    if (!response && lastError) throw lastError;
     if (!response || !response.ok) {
       throw new Error(`Gemini API error: ${response?.status ?? "no response"} ${await response?.text()}`);
     }
