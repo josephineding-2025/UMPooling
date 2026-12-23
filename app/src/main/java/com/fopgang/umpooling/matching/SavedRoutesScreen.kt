@@ -73,7 +73,6 @@ fun SavedRoutesScreen(
     onNavigate: (String) -> Unit = { unavailable() },
     initialRoutes: List<String> = emptyList(),
     onRoutesChanged: (List<String>) -> Unit = {},
-    onSavedPlace: (String) -> Unit = {},
     showSamples: Boolean = false,
     repository: RideRepository = remember { RideRepository() }
 ) {
@@ -218,49 +217,13 @@ fun SavedRoutesScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(17.dp))
-            Text(stringResource(R.string.saved_places), Modifier.padding(start = 4.dp),
-                fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
-            Spacer(Modifier.height(9.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(
-                    Triple(R.string.kk11, "kk11", R.drawable.saved_frame),
-                    Triple(R.string.fsktm, "fsktm", R.drawable.saved_frame4),
-                    Triple(R.string.library, "main_library", R.drawable.saved_frame4),
-                    Triple(R.string.kl_sentral, "kl_sentral", R.drawable.saved_frame4),
-                ).forEachIndexed { index, (place, placeId, icon) ->
-                    Surface(
-                        onClick = { onSavedPlace(placeId) }, shape = CircleShape,
-                        modifier = Modifier.darkBrandGlass(CircleShape),
-                        color = if (dark) Color.Transparent else Color.White.copy(alpha = .8f).brandSurface,
-                        border = if (dark) null else BorderStroke(1.dp, Color.White),
-                        shadowElevation = if (dark) 0.dp else 4.dp
-                    ) {
-                        Row(
-                            Modifier.heightIn(min = 38.dp).padding(horizontal = 15.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Image(
-                                painterResource(icon),
-                                null, Modifier.size(12.dp),
-                                colorFilter = ColorFilter.tint(if (dark) MaterialTheme.colorScheme.primary else Color(0xFFCF482B))
-                            )
-                            Text(stringResource(place), fontSize = 14.sp, lineHeight = 18.sp,
-                                fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp)
-                        }
-                    }
-                }
-            }
+
             Spacer(Modifier.height(16.dp))
             val addLabel = stringResource(R.string.save_new_route)
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                    .clip(CircleShape).darkBrandGlass(CircleShape, outlined = false)
-                    .background(if (dark) Color.Transparent else Color.White.copy(alpha = .4f))
+                    .clip(CircleShape)
+                    .background(if (dark) MaterialTheme.colorScheme.surface.copy(alpha = .6f) else Color.White.copy(alpha = .55f))
                     .drawWithCache {
                         val stroke = Stroke(width = 2.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))

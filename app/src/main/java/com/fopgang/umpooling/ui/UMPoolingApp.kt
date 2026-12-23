@@ -512,16 +512,7 @@ private fun UMPoolingContent(
                     composable("my_rides") { if (owner != null) MyRidesScreen(owner, back, navigate) }
                     composable("my_ratings") { if (owner != null) MyRatingsScreen(owner, back) }
                     composable("emergency_contacts") { EmergencyContactScreen(owner ?: "demo",profile,{profileViewModel.clearMessages();back()},profileViewModel::saveContact,profileViewModel::load) }
-                    composable("saved") {
-                        SavedRoutesScreen(back,unavailable,onNavigate=navigate,initialRoutes=account.routes,showSamples=demo,onRoutesChanged=accountViewModel::saveRoutes,
-                            onSavedPlace = { placeId ->
-                                // B-46: a Saved place opens Find a Carpool with that place as the origin (B-01..).
-                                CampusLocationProvider.findById(placeId)?.let { loc ->
-                                    criteria = FindRideCriteria(origin = RideLocation(loc.name, loc.lat, loc.lng))
-                                    navigate("find_ride"); homeSearch = true
-                                }
-                            })
-                    }
+                    composable("saved") { SavedRoutesScreen(back,unavailable,onNavigate=navigate,initialRoutes=account.routes,showSamples=demo,onRoutesChanged=accountViewModel::saveRoutes) }
                     composable("voice") {
                         VoiceRequestScreen(
                             back = back,
