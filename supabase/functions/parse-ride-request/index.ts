@@ -357,29 +357,38 @@ RULES:
 Return ONLY raw JSON with keys: origin, destination, departure_date, departure_time, seats, missing_fields, ambiguous_fields, confidence.`;
 
   if (geminiKey) {
-    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiKey}`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: `${systemPrompt}\n\nUser Query: "${query}"` },
-            ],
+    // Google retires model names over time, so try the configured model first, then the
+    // always-current "gemini-flash-latest" alias, and move on when a model is not found (404).
+    const models = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash"]
+      .filter((m): m is string => !!m && m.trim().length > 0))];
+    let response: Response | null = null;
+    let geminiModel = models[0];
+    for (const model of models) {
+      geminiModel = model;
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: `${systemPrompt}\n\nUser Query: "${query}"` },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0,
           },
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0,
-        },
-      }),
-    });
+        }),
+      });
+      if (response.status !== 404) break;
+      console.error(`Gemini model not found: ${model}`);
+    }
 
-    if (!response.ok) {
-      throw new Error(`Gemini API error: ${response.status} ${await response.text()}`);
+    if (!response || !response.ok) {
+      throw new Error(`Gemini API error: ${response?.status ?? "no response"} ${await response?.text()}`);
     }
 
     const json = await response.json();
