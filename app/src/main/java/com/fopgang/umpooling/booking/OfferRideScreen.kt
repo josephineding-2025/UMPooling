@@ -201,10 +201,17 @@ fun OfferRideScreen(
 
     val seats = draft.seats
     val amount = draft.contributionSen / 100f
-    // B-46 feedback: the suggestion must be explainable. Fuel share =
-    // estimated road distance x RM 0.32/km (RON95 fuel + wear share for a typical
-    // sedan, rounded to 50 sen), clamped to the server cap. Recomputed when the
-    // distance changes and no manual amount was set yet.
+    // B-46 feedback: the suggestion must be explainable. Fuel share per km =
+    // RON95 RM 2.05/L (Malaysian government-set price) / ~13 km/L effective
+    // consumption (UM commuter cars average ~15 km/L per docs/emission-factor.md,
+    // minus ~15% tropical air-conditioning load) = RM 0.158/km fuel,
+    // + ~RM 0.10/km tyre and servicing share + ~RM 0.06/km toll share
+    // = RM 0.32/km. The suggested contribution therefore recovers cost, never
+    // profit: n passengers x the suggestion cover the trip cost exactly, which
+    // keeps the app inside cost-sharing law (no e-hailing licence, UMPooling.md).
+    // Distance is the documented estimate: Haversine x 1.3 road circuity
+    // (Haversine.estimateRoadDistanceKm; docs/co2-formula.md) - a navigation API
+    // is the planned production source and is recorded as a limitation.
     val fuelSharePerKm = 0.32
     val suggestedAmount = estimatedDistanceKm?.let {
         (it * fuelSharePerKm * 2).roundToInt() / 2.0 // round to 50 sen

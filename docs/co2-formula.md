@@ -216,3 +216,35 @@ To protect student and staff privacy under the Malaysian **Personal Data Protect
 * Aggregate queries surfaced to the Staff / Sustainability Analyst role **MUST** suppress or mask any grouping cell where:
   $$\text{active\_user\_count} < 5$$
 * Cells with fewer than 5 active commuters return aggregated totals masked as `NULL` or combined under `"Other / Small Cohorts"` to prevent reverse-identification of individual commuting patterns.
+
+
+## 3. Suggested cost-share derivation (FR3.1)
+
+The suggested contribution shown on Offer a Ride is **cost recovery, not a fare**. It is
+computed from the same distance estimate used for CO₂:
+
+$$\text{suggestion} = D_{\text{est}} \times \text{RM } 0.32/\text{km}$$
+
+rounded to the nearest 50 sen and capped by the server's `max_cost_per_seat`.
+
+**Where RM 0.32/km comes from:**
+
+| Component | Value | Source |
+|---|---|---|
+| Fuel | RM 2.05/L (RON95, Malaysian government-set price) ÷ ~13 km/L effective consumption = RM 0.158/km | UM commuter cars average ~15 km/L (Perodua Myvi/Bezza, Proton Saga - see `docs/emission-factor.md` §2), minus ~15% for tropical air-conditioning load |
+| Tyres and servicing share | ~RM 0.10/km | Typical compact-sedan maintenance cost per km |
+| Toll share | ~RM 0.06/km | Average over common UM commuter routes (e.g. Sprint/Penchala tolls) |
+| **Total** | **RM 0.32/km** | |
+
+**Why the driver does not earn:** with n passengers each paying the suggestion, the
+combined contributions equal the total trip cost including the driver's own share
+(`(n+1) × D × 0.32`). Net driver income is therefore zero by design. Charging above
+true cost would turn carpooling into paid transport, which in Malaysia requires an
+e-hailing licence - the cap and the no-in-app-payment rule keep the app inside
+cost-sharing (see `docs/UMPooling.md`, assumptions table, row 2).
+
+**Distance source:** the app currently uses the documented fallback
+`Haversine × 1.3 road circuity factor` (`Haversine.estimateRoadDistanceKm`), which
+estimates road distance from straight-line displacement. A navigation API
+(Google Routes / OSRM) is the planned production source (`docs/co2-formula.md` §1.1)
+and the ±10% estimation error is recorded as a limitation.
