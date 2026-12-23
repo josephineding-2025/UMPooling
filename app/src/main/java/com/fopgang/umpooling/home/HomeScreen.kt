@@ -248,9 +248,10 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                             }
                             SmallField(Modifier.weight(1f), R.drawable.home_frame4,
                                 pluralStringResource(R.plurals.home_seats, seats, seats)) {
-                                // Seats wanted can be up to 8 (ride_requests.requested_seats allows
-                                // 1-8); the old tap loop silently wrapped at 4 (device feedback).
-                                seats = seats % 8 + 1
+                                // Seats wanted wraps at 6, matching the largest vehicle
+                                // (vehicle_seats allows up to 6 for a 7-seater, B-43);
+                                // the old tap loop silently wrapped at 4 (device feedback).
+                                seats = seats % 6 + 1
                             }
                         }
 
