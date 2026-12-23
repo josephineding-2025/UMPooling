@@ -20,6 +20,8 @@ UMPooling is a university coursework prototype intended to help verified members
 
 **Location and permissions.** Where location access is needed, the app should request the appropriate device permission and explain the reason. If permission is denied, the proposed SOS flow will continue without current location. This notice does not authorise continuous background tracking.
 
+**Route distance lookups.** When you pick locations for an offer or route, UMPooling sends the two selected location coordinates to a public routing service (OSRM) to calculate the driving distance shown and stored with the ride. No account identifier, device data or profile information is sent, and the coordinates belong to places you explicitly selected from the list or placed on the map. If the routing service is unreachable, the app falls back to an on-device distance estimate. (Added 23 Dec 2026 with the OSRM integration - `app/src/main/java/com/fopgang/umpooling/data/OsrmRoutingClient.kt`.)
+
 **Retention.** Identifiable trip, booking, message, rating and SOS retention periods have **not yet been finalised**. Before release, UMPooling must state approved retention durations and how records are deleted or anonymised, including any justified restrictions for safety incidents.
 
 **Your choices and requests.** The final prototype should explain how a user can correct profile information and ask about access, correction or deletion of personal data, subject to the approved operating arrangements. The team must provide a verified contact or support channel before publishing this notice.

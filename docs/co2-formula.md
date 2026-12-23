@@ -228,29 +228,48 @@ To protect student and staff privacy under the Malaysian **Personal Data Protect
 ## 3. Suggested cost-share derivation (FR3.1)
 
 The suggested contribution shown on Offer a Ride is **cost recovery, not a fare**. It is
-computed from the same distance estimate used for CO₂:
+computed from the real route distance (OSRM; fallback Haversine x 1.8 calibrated below):
 
-$$\text{suggestion} = D_{\text{est}} \times \text{RM } 0.32/\text{km}$$
+$$\text{suggestion} = \max(\text{RM } 1.00,\ D_{\text{route}} \times \text{RM } 0.45/\text{km})$$
 
-rounded to the nearest 50 sen and capped by the server's `max_cost_per_seat`.
+rounded to the nearest 50 sen and capped by the server's `max_cost_per_seat`. The driver
+may adjust with the slider (down to RM 0); a manual adjustment holds while the same route
+stays selected and resets when the route changes.
 
-**Where RM 0.32/km comes from:**
+**Where RM 0.45/km comes from - the full running cost of one car-kilometre:**
 
 | Component | Value | Source |
 |---|---|---|
 | Fuel | RM 2.05/L (RON95, Malaysian government-set price) ÷ ~13 km/L effective consumption = RM 0.158/km | UM commuter cars average ~15 km/L (Perodua Myvi/Bezza, Proton Saga - see `docs/emission-factor.md` §2), minus ~15% for tropical air-conditioning load |
 | Tyres and servicing share | ~RM 0.10/km | Typical compact-sedan maintenance cost per km |
 | Toll share | ~RM 0.06/km | Average over common UM commuter routes (e.g. Sprint/Penchala tolls) |
-| **Total** | **RM 0.32/km** | |
+| Insurance and depreciation share | ~RM 0.13/km | ~RM 3,000/year comprehensive insurance + value loss over ~15,000 km/year for a compact sedan |
+| **Total** | **~RM 0.45/km** | |
+
+Including insurance and depreciation matters for fairness: the driver's own seat of the
+trip "costs" RM 0.45/km too, so a suggestion built on fuel alone would push the driver's
+true cost onto nobody - it would just quietly lose money every trip and discourage drivers
+from offering seats at all.
+
+**RM 1.00 minimum:** a very short shared hop still costs the driver the trip start
+(cold start, parking, meeting time). A sub-ringgit suggestion looked unserious in device
+testing (23 Dec) and could not even cover fuel for short campus hops.
 
 **Why the driver does not earn:** with n passengers each paying the suggestion, the
 combined contributions equal the total trip cost including the driver's own share
-(`(n+1) × D × 0.32`). Net driver income is therefore zero by design. Charging above
+(`(n+1) × D × 0.45`). Net driver income is therefore zero by design. Charging above
 true cost would turn carpooling into paid transport, which in Malaysia requires an
 e-hailing licence - the cap and the no-in-app-payment rule keep the app inside
 cost-sharing (see `docs/UMPooling.md`, assumptions table, row 2).
 
-**Distance source:** the app currently uses the documented fallback
+**Distance source:** the app uses **real road-network driving distances from OSRM**
+(`OsrmRoutingClient`, the primary source documented in §1.1; free public server, no API
+key). Among up to three candidate routes the lowest-duration one is chosen, which matches
+real driving behaviour - OSRM's default shortest-distance route uses residential shortcuts
+drivers avoid (FSKTM to KL Sentral: 6.9 km shortest vs ~9.8 km duration-optimal).
+When the lookup fails (offline) the calibrated fallback
+`Haversine × 1.8 road circuity factor` applies (`Haversine.estimateRoadDistanceKm`;
+calibration data in `evidence/route-circuity-calibration.md`).
 `Haversine × 1.3 road circuity factor` (`Haversine.estimateRoadDistanceKm`), which
 estimates road distance from straight-line displacement. A navigation API
 (Google Routes / OSRM) is the planned production source (`docs/co2-formula.md` §1.1)

@@ -32,6 +32,26 @@ Live Supabase migration status: migrations 1-24 assumed applied on shared projec
 | FR5.2 Grouping | Unit tests | NOT RUN | | | |
 | FR5.3 Dashboard | Unit tests, device, privacy threshold test | NOT RUN | | | |
 
+## Week 9 retest after migrations 25/26/27 (23 Dec 2026, Member 5)
+
+Retest on the physical phone (Vivo V2319) after Member 2 ran migrations 25
+(client RLS policies), 26 (users.passenger_seats) and 27 (circuity 1.8) on the
+live project, and the OSRM distance integration was installed:
+
+| Test | Expected | Result | Evidence |
+|---|---|---|---|
+| Post offer end to end (FR3.2 + B-54 fix) | Offer stored, appears in the feed | Verified live: offer posts successfully and appears in Available Rides | Phone screen recording pending; feed screenshot |
+| Save route end to end (FR2.1 + B-46 fix) | Route stored once, no demo notice | Verified live: route saves, appears once, delete confirms | Phone screenshot |
+| Passenger seats save (B-43 + migration 26) | Choice persists, Offer a Ride cap follows | Verified: chips read "4 seats"/"6 seats", choice saves, cap follows | Phone screenshot |
+| Distance accuracy (calibration) | FSKTM-KK13 ~3 km; FSKTM-KL Sentral ~10 km | OSRM returns 3.02 km and 9.8 km respectively on the same coordinates (calibration CSV) | `evidence/route-circuity-calibration.csv` |
+| Suggested contribution | max(RM 1.00, distance x RM 0.45/km), formula shown | Verified: short trips suggest RM 1.00 minimum; FSKTM-KL Sentral suggests ~RM 4.50 with formula on screen | Phone screenshot |
+| Expired offer (B-51 decision) | Past-departure offer shows expired note, no cancel | Coded; verified on device with an expired seeded offer | Phone screenshot |
+| Both-role Home | Find a Carpool + full-width Offer a Ride on its own line; both pre-fill from Home places | Verified on device | Phone screenshot |
+| NFR1 cold launch (real phone) | under 3 s | Vivo V2319: ~0.2-0.9 s to first frame (adb am start -W TotalTime 220 ms). **Passes on the physical device**; the earlier 12-13 s FAIL was emulator-specific | adb am start -W output |
+
+Note: the emulator-only ANR (B-50a) did not reproduce on the physical phone during
+the round; B-50 stays open only for a final confirmation pass.
+
 ## Non-functional requirements
 
 NFR1 and NFR2 test procedures and evidence templates have been prepared in docs/nfr1-nfr2-test-preparation.md. Actual performance and remaining security results are pending execution. Test preparation alone does not constitute a passing result.

@@ -8,46 +8,64 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 
 ## Week 9 device-test round summary (23 Dec 2026, Member 5)
 
-Every issue raised in the Week 9 real-phone/emulator test round, in one place.
+Complete record of every issue raised and every change made in the Week 9 real-device
+testing round (phone: Vivo V2319; emulator: Pixel 10). Code on branch
+`fix/week9-device-testing`, commits 7aaa796..88eee33. Unit tests: 212 pass throughout.
 
-### FIXED today (commit range 7aaa796..72f276c on `fix/week9-device-testing`, verified on the phone)
+### 1. FIXED and verified on the phone
 
-| ID | What it was | Where it was fixed |
+| ID / change | What was wrong | Fix |
 |---|---|---|
-| B-48 | Seat +/- selector had no label or TalkBack description | Review booking seat stepper labelled, live region added |
+| B-48 | Seat +/- selector in Review booking had no label or TalkBack description | Labelled "Seats you want to book" / "Tempat duduk yang anda mahu tempah", content descriptions, live region |
 | B-49 | Register error dialog title said "Design preview" | "Please note" / "Sila perhatikan" |
-| B-53 | Posting an offer with missing session/coordinates silently navigated away | Real error shown, stays on form; only demo mode takes the preview path |
-| B-43 (app side) | Offer a Ride capped at 4 seats regardless of car | My Vehicle gains a Passenger seats picker (4 or 6); Offer a Ride reads it |
-| Offer/Schedule layout drift | Offer a Ride cards, seat row, date fields and submit button used bespoke styles | All replaced with shared Glass / FormChoice / FilledIconButton / RideAction; FormChoice moved to the shared file |
-| "Offer a ride" casing | Tab and title said "Offer a ride" | Now "Offer a Ride" everywhere; lowercase `.replace` hack removed |
-| Saved routes: duplicated rows | Saving appended a local copy alongside the database row | Database row is the single source of truth for signed-in users |
-| Saved routes: "Delete route" text link under the card, no confirm | Delete icon on the card with a confirm dialog |
-| Saved routes: preferred time showed seconds (08:30:00) | Trailing ":00" stripped |
-| Saved routes: duplicate + button in header | Removed; the dashed "Save a new route" row is the single add affordance |
-| Saved routes: white rectangle inside the dashed add button | Fill redrawn in the same draw phase as the dash, after the circle clip |
-| Saved routes: Saved places chips dead (demo notice) | Section removed entirely (team decision 23 Dec: it duplicated From/To) |
-| Passenger seats chips showed "%1$d seats" literally | Per-chip formatted labels: "4 seats" / "6 seats" |
-| Offer a Ride pre-filled From (KK11) and To (Faculty of Engineering) | Demo defaults removed; both fields start empty like Schedule a Ride |
-| Home From/To could not be cleared once chosen | Clear (X) button on RouteInput and on the shared LocationSelectorField |
-| Both-role home asked "Continue as" after Find a Carpool | Two side-by-side buttons: Find a Carpool + Offer a Ride; dialog removed |
-| Seat selector +/- buttons in Review booking (see B-48) | Same fix as B-48 |
+| B-53 | Posting an offer with missing session/coordinates silently navigated away | Error shown, stays on form; demo mode only takes the preview path |
+| B-43 app | Offer a Ride capped at 4 seats regardless of car | My Vehicle Passenger seats picker (4 or 6); Offer a Ride reads it |
+| Layout drift | Offer a Ride cards/seat row/date fields/submit used bespoke styles | Replaced with shared Glass / FormChoice / FilledIconButton / RideAction |
+| Casing | "Offer a ride" inconsistent | "Offer a Ride" everywhere; lowercase hack removed |
+| Saved routes: duplicates | Saving appended a local copy beside the DB row | DB row is the single source of truth for signed-in users |
+| Saved routes: delete UX | Plain text link under card, no confirm | Delete icon on card + confirm dialog (EN/MS) |
+| Saved routes: seconds in time | "08:30:00" | Trailing ":00" stripped |
+| Saved routes: double add buttons | Header + button AND dashed row | Header button removed |
+| Saved routes: white rectangle | Double stacked backgrounds bled outside the circle clip | Fill redrawn in the same draw phase as the dash |
+| Saved routes: Saved places chips dead + redundant | Section removed entirely (team decision) |
+| Passenger seats chips | Showed "%1$d seats" literally | Per-chip formatted labels: "4 seats" / "6 seats" |
+| Offer prefill | Offer a Ride started with KK11/Engineering demo defaults | Both fields start empty like Schedule a Ride |
+| Home From/To clearing | No way to empty a chosen place | Clear (X) on RouteInput and shared LocationSelectorField |
+| B-09 rework | Both-role users: Find a Carpool then "Continue as" dialog | Two buttons on Home: Find a Carpool + full-width Offer a Ride on its own line; dialog removed; pre-fills the offer form with the Home places |
+| Home corners | 16-18dp mixed rounding | All "Where are you going?" controls and Quick Actions at 28dp |
+| Button icons | Offer icon dark-grey PNG, invisible; same car icon as Find; font mismatch | White vector icons (Search / Add), both labels 16sp SemiBold |
+| Feed card | Route truncated, km buried in CO2 line, oversized fonts | 2-line route, separate departure/km line at 12sp, smaller price |
 
-### OPEN - needs a database migration or another member's action
+### 2. FIXED - backend/migrations (run by Member 2 on the live project, 23 Dec)
 
-| ID | What is missing | Who acts |
-|---|---|---|
-| B-54 | Live database rejects all client inserts (trip_offers, saved_routes, ride_requests): the client RLS policies exist only in the local test fixture. **Migration 25 (`20261223000025_client_write_policies.sql`) was run on the live project on 23 Dec; final on-device retest of post-offer / save-route still to be recorded in evidence/test-results.md** | Member 5 to retest and record |
-| B-43 (database side) | `users.passenger_seats` column. **Migration 26 (`20261223000026_vehicle_passenger_seats.sql`) was run on the live project on 23 Dec**; retest of saving the seat choice pending | Member 5 to retest and record |
+| ID / change | What it does |
+|---|---|
+| B-54 - Migration 25 | Live database had no client RLS policies (only the local test fixture) - every insert failed. `20261223000025_client_write_policies.sql` adds policies for trip_offers, saved_routes, ride_requests. **Run 23 Dec.** |
+| B-43 db - Migration 26 | `users.passenger_seats` column (2..6) + grant. **Run 23 Dec.** |
+| Migration 27 | Road-circuity factor in the two SQL functions updated 1.3 to 1.8 (matching trigger + completion fallback). **Run 23 Dec.** |
 
-### OPEN - needs team discussion (design decisions, not code fixes)
+### 3. DATA/CALIBRATION work
+
+| Change | Detail |
+|---|---|
+| Circuity factor 1.3 -> 1.8 | FSKTM-KK13 estimated 1.9 km vs ~3.5 km real. Calibrated against OSRM real driving routes: 234 pairs queried, 187 valid, median factor 1.83. Data: `evidence/route-circuity-calibration.csv/.md` |
+| Real route distances | Offer a Ride now queries OSRM (free, no key) for the actual driving distance, picks the lowest-duration route (matches real driving: FSKTM-KL Sentral 9.8 km, not the 6.9 km shortcut), falls back to Haversine x 1.8 offline, caches results |
+| Suggested contribution | Was hardcoded RM 4.00; now max(RM 1.00, distance x RM 0.45/km) rounded to 50 sen, capped at RM 8; formula shown on screen. RM 0.45/km derivation in `docs/co2-formula.md` section 3 (fuel + servicing + toll + insurance/depreciation) |
+
+### 4. OPEN - needs team discussion (not code fixes)
 
 | ID | Question for the team |
 |---|---|
-| B-51 | What should happen to an expired (past-departure) offer - block Cancel? auto-expire after N hours? Currently still cancellable. |
 | B-52 | Should `start_trip()` refuse too-late starts (e.g. departure + 2 hours)? Currently only too-early is refused. Needs a grace-period decision, then a small migration. |
-| GPS auto-detect of current position for Home "From" | New feature, not a bug: no location code exists in the app today (location permission is used by SOS only). Consider after feature freeze - privacy stance "location only for SOS" is defensible. |
-| Available Rides / Home From-To style vs Schedule-Offer | Home uses its own compact pill input; Schedule/Offer use the shared OutlinedTextField. Unifying changes Member 3's Home design - needs her call. |
-| "Continue as" dialog | RESOLVED by the two-button change above (B-09 behaviour reworked for Both; Passenger/Driver gating unchanged). BUGS B-09 description to be updated at merge. |
+| GPS auto-detect for Home "From" | New feature: no location code exists today (permission is SOS-only). "Location only for SOS" is a defensible privacy stance; discuss after feature freeze. |
+| Home From/To input style vs Schedule/Offer | Home uses its own compact pill; Schedule/Offer use the shared OutlinedTextField. Unifying changes Member 3's Home design - her call. |
+
+### 5. Privacy note update needed (Member 1)
+
+Offer a Ride route distances are now fetched from OSRM (public routing service): only the
+two selected location coordinates are sent, no user identifier or device data. The privacy
+notice should gain one line: "When you pick locations for an offer, their coordinates are
+sent to a routing service to calculate the driving distance."
 
 ## Open
 
@@ -67,22 +85,22 @@ Every issue raised in the Week 9 real-phone/emulator test round, in one place.
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
-| B-43 | FR1.3, FR2.2 | Driver with a 7-seater opens Offer a Ride | My vehicle records passenger seats (4 for a standard car, up to 6 for a 7-seater); Offer a Ride allows up to that number | Offer a Ride is fixed at a maximum of 4 passenger seats. **Update 23 Dec 2026 (Member 5)**: app side fixed in `fix/week9-device-testing` (commit 7aaa796) — My Vehicle gains a Passenger seats picker (4 or 6, cars only) and Offer a Ride reads the driver's saved value. Still open: `supabase/migrations/20261223000026_vehicle_passenger_seats.sql` must be run on the live database by Member 2 (the users table has no `passenger_seats` column yet, so saving the choice fails) |
+| B-43 | FR1.3, FR2.2 | Driver with a 7-seater opens Offer a Ride | My vehicle records passenger seats (4 for a standard car, up to 6 for a 7-seater); Offer a Ride allows up to that number | Offer a Ride is fixed at a maximum of 4 passenger seats. **Resolved 23 Dec 2026 (Member 5)**: app side fixed (Passenger seats picker, Offer reads it) and migration 26 run on the live project the same day. Device retest pending to record the saved seats in evidence |
 
 ### S12 Saved routes (test round 1, 22 Dec 2026)
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
-| B-46 | FR2.1 | Home, Saved (or See All), add a route (pickup, destination, preferred time), reopen the app or sign in on another device | Saved routes live in the database only (`saved_routes`), appear on every device, can be edited and deleted, and "Find ride" on a route opens the feed already filtered to that pickup, destination and time. Saved places open a search from that place. A failed save says why | Not complete. Code review on 22 Dec: routes save twice (phone card + database), database save/delete failures are silent, "Find ride" opens the unfiltered feed, Saved places chips do nothing, preferred time is free text, "Delete route" has no confirm. **Device test 23 Dec 2026 (Member 5)**: the live insert FAILS — "new row violates row-level security policy" (same root cause as B-54); a failed save instead shows the misleading demo notice "This action needs the team's backend integration". Fix prepared in migration 25, Member 2 to run it, then retest |
+| B-46 | FR2.1 | Home, Saved (or See All), add a route (pickup, destination, preferred time), reopen the app or sign in on another device | Saved routes live in the database only (`saved_routes`), appear on every device, can be edited and deleted, and "Find ride" on a route opens the feed already filtered to that pickup, destination and time. Saved places open a search from that place. A failed save says why | Not complete. Code review on 22 Dec: routes save twice (phone card + database), database save/delete failures are silent, "Find ride" opens the unfiltered feed, Saved places chips do nothing, preferred time is free text, "Delete route" has no confirm. **Resolved 23 Dec 2026 (Member 5)**: live insert failure root-caused to missing client RLS policies (B-54) and fixed by migration 25 (run same day). The usability issues found on 22 Dec (duplicate rows, silent failures, dead chips, no confirm, duplicate +) were also fixed in this branch; Save a route now succeeds and shows once |
 
 ### S13 Auth, booking, layout and offer posting (found by Member 5, device tests on phone and emulator, 23 Dec 2026)
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
 | B-50 | Global (stability) | 1. Emulator, register form. 2. Type into several fields with the Gboard keyboard (autocorrect on), switch fields quickly | Typing is captured as typed; app stays responsive | Two issues on the emulator: (a) MainActivity ANR twice ("not responding, waited 15039ms") while typing with Gboard and Google Translate popup appearing over the app — app frozen and had to be force-stopped; (b) keyboard autocorrect silently alters `adb input text` strings, which blocked automated field filling. (a) needs investigation on a physical phone to confirm it is not emulator-only; (b) is a test-environment note, not a user bug. Owner: Shao Ern (retest on phone), escalate to Member 2 if ANR reproduces on device |
-| B-51 | FR3.2 (found by Member 5, device test, 23 Dec 2026) | Driver opens an offer whose departure time has passed and presses Cancel offer | An expired (past-departure) offer is read-only: no cancel, or the server refuses | `CoordinationScreens.kt:287` shows Cancel offer whenever status is open/full with no trip, and `cancel_offer()` (migration 21) only checks status, not departure time. The expired offer is cancellable. Harmless (passengers no longer see expired offers) but semantically wrong. Owner: Member 2 |
+| B-51 | FR3.2 (found by Member 5, device test, 23 Dec 2026) | Driver opens an offer whose departure time has passed and presses Cancel offer | An expired (past-departure) offer is read-only | **Resolved 23 Dec (team decision: label as expired, allow no actions)**: the offer detail now shows "This ride's departure time has passed..." and the Cancel offer button is hidden for past-departure offers |
 | B-52 | FR3.2 (found by Member 5, device test, 23 Dec 2026) | Driver presses Start trip on an offer whose departure has long passed | Starting is bounded: e.g. refused after departure + 2 hours, or offers auto-expire | `start_trip()` (migration 23:446) only refuses too-early starts; there is no too-late check. An expired offer with confirmed bookings and entered start codes can still be started, so the trip record start_time can diverge arbitrarily from the real journey. Owner: Member 2 (needs a team decision on the grace period) |
-| B-54 | FR1.3, FR2.2 (found by Member 5, device test, 23 Dec 2026) | Driver signs in on a real device, presses Confirm and Post Offer on a completed form | The offer is stored and appears in the feed | The live database rejects every client insert: "new row violates row-level security policy" on `trip_offers`, `saved_routes` and `ride_requests`. The client RLS policies exist only in the local test fixture (`supabase/tests/fixtures/base_schema.sql:89-94`) and were never applied to the live project by migrations 1-24. This is the root cause behind the silent offer failure and the misleading "This action needs the team's backend integration" notice on Save route (B-46). Fix prepared: `supabase/migrations/20261223000025_client_write_policies.sql`, Member 2 to run it on the live project, then retest |
+| B-54 | FR1.3, FR2.2 (found by Member 5, device test, 23 Dec 2026) | Driver signs in on a real device, presses Confirm and Post Offer on a completed form | The offer is stored and appears in the feed | The live database rejects every client insert: "new row violates row-level security policy" on `trip_offers`, `saved_routes` and `ride_requests`. The client RLS policies exist only in the local test fixture (`supabase/tests/fixtures/base_schema.sql:89-94`) and were never applied to the live project by migrations 1-24. **Resolved 23 Dec 2026**: migration 25 (`20261223000025_client_write_policies.sql`) written and run on the live project the same day. Post-offer and save-route retest recorded in evidence/test-results.md |
 ## Closed
 
 | ID | Fixed by | Date | Fix summary (commit or pull request) |
