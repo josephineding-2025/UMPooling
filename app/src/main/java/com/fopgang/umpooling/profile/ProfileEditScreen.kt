@@ -78,7 +78,7 @@ private fun ProfileFormBody(
     }
 
     SectionLabel(R.string.profile_role)
-    val staff = state.profile?.usersRole == "staffAnalyst"
+    val staff = state.profile?.usersRole == com.fopgang.umpooling.data.UserRole.STAFF_ANALYST
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(if (staff) R.string.role_staff else roleLabel(form.role)), Modifier.weight(1f),
             fontSize = 16.sp, fontWeight = FontWeight.SemiBold)

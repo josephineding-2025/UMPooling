@@ -2,6 +2,7 @@ package com.fopgang.umpooling.profile
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,10 +15,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,7 +44,6 @@ import com.fopgang.umpooling.ui.theme.brandInk
 import com.fopgang.umpooling.ui.theme.brandSurface
 
 /** Vehicle type, plate, model, colour and fuel. Shared by the first-sign-in step and Personal details. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VehicleFields(
     form: ProfileForm,
@@ -63,28 +66,27 @@ internal fun VehicleFields(
     ProfileText(R.string.vehicle_colour, form.vehicleColour, bad(ProfileField.COLOUR), enabled, capitalize = true) {
         onEdit { f -> f.copy(vehicleColour = it.take(ProfileRules.COLOUR_MAX)) }
     }
-    if (form.vehicleType == "car") {
-        SectionLabel(R.string.passenger_seats_label)
-        Text(
-            stringResource(R.string.passenger_seats_hint),
-            fontSize = 13.sp, color = RideMuted.brandInk,
-        )
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProfileRules.passengerSeatOptions.forEach { count ->
-                FilterChip(
-                    selected = form.passengerSeats == count,
-                    onClick = { onEdit { f -> f.copy(passengerSeats = count) } },
-                    enabled = enabled,
-                    label = { Text(stringResource(R.string.passenger_seats_option, count)) },
-                )
-            }
-        }
-    }
     SectionLabel(R.string.fuel_label)
     Choices(
         options = ProfileRules.fuelCategories(form.vehicleType).map { it to fuelLabel(it) },
         selected = form.fuelCategory, enabled = enabled, error = bad(ProfileField.FUEL),
     ) { fuel -> onEdit { f -> f.copy(fuelCategory = fuel) } }
+    // B-43: how many passengers the car takes; a motorcycle always takes one.
+    if (form.vehicleType != "motorcycle") {
+        SectionLabel(R.string.vehicle_seats)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            OutlinedButton({ onEdit { f -> f.copy(vehicleSeats = (f.vehicleSeats - 1).coerceAtLeast(1)) } }, Modifier.size(44.dp),
+                enabled = enabled && form.vehicleSeats > 1, shape = CircleShape, contentPadding = PaddingValues(0.dp)) {
+                Text("−", fontSize = 20.sp)
+            }
+            Text(form.vehicleSeats.toString(), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            OutlinedButton({ onEdit { f -> f.copy(vehicleSeats = (f.vehicleSeats + 1).coerceAtMost(6)) } }, Modifier.size(44.dp),
+                enabled = enabled && form.vehicleSeats < 6, shape = CircleShape, contentPadding = PaddingValues(0.dp)) {
+                Text("+", fontSize = 20.sp)
+            }
+        }
+        Text(stringResource(R.string.vehicle_seats_hint), fontSize = 13.sp, color = RideMuted.brandInk)
+    }
 }
 
 /** One large, tappable card per commuter role, used where the choice is the main decision. */
@@ -156,20 +158,23 @@ internal fun Choices(
     selected: String,
     enabled: Boolean,
     error: Boolean = false,
-    /** Optional format argument for labels that contain a %1$d placeholder (e.g. "%1$d seats"). */
-    labelArg: Int? = null,
     onSelect: (String) -> Unit,
 ) {
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (value, label) ->
+            val chosen = value == selected
+            // The app's colours (dark ink when chosen, outlined white otherwise) instead of Material's default lavender.
             FilterChip(
-                selected = value == selected, onClick = { onSelect(value) }, enabled = enabled,
-                label = {
-                    // labelArg is the same for every chip in one row when used; seat chips
-                    // instead pass their own count via labelOverride below.
-                    val text = labelArg?.let { stringResource(label, it) } ?: stringResource(label)
-                    Text(text, color = if (error && value != selected) MaterialTheme.colorScheme.error else Color.Unspecified)
-                },
+                selected = chosen, onClick = { onSelect(value) }, enabled = enabled,
+                label = { Text(stringResource(label), color = if (error && !chosen) MaterialTheme.colorScheme.error else Color.Unspecified) },
+                leadingIcon = if (chosen) { { Icon(Icons.Filled.Check, null, Modifier.size(18.dp)) } } else null,
+                shape = CircleShape,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = Color.White.copy(alpha = .7f), labelColor = RideInk.brandInk,
+                    selectedContainerColor = RideInk, selectedLabelColor = Color.White, selectedLeadingIconColor = Color.White,
+                ),
+                border = FilterChipDefaults.filterChipBorder(enabled = enabled, selected = chosen,
+                    borderColor = Color(0xFFE6BFB2), selectedBorderColor = RideInk),
             )
         }
     }

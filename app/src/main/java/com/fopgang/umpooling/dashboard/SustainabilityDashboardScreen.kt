@@ -51,7 +51,7 @@ import com.fopgang.umpooling.ui.components.*
 import com.fopgang.umpooling.ui.theme.*
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private val DashboardFont = FontFamily(
+internal val DashboardFont = FontFamily(
     *listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
         .map { weight ->
             Font(R.font.plus_jakarta_sans, weight = weight,
@@ -77,6 +77,7 @@ fun SustainabilityDashboardScreen(
     var leaderboard by remember(owner) { mutableStateOf<List<CommunityImpactRow>?>(null) }
     var selectedStaffWeek by rememberSaveable(owner) { mutableStateOf(0) }
     var staffCells by remember(owner, staff, selectedStaffWeek) { mutableStateOf<List<StaffImpactCell>?>(null) }
+    var staffWeeks by remember(owner, staff, selectedStaffWeek) { mutableStateOf<List<StaffImpactWeek>?>(null) }
     var staffFailed by remember(owner, staff, selectedStaffWeek) { mutableStateOf(false) }
     var failed by remember(owner) { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
@@ -85,17 +86,22 @@ fun SustainabilityDashboardScreen(
     val monthStart = today.withDayOfMonth(1)
 
     val reportWeek = weekStart.minusWeeks(selectedStaffWeek.toLong())
-    LaunchedEffect(lifecycle, owner, staff, reportWeek, retry) {
+    // The trend shows the latest weeks; it only moves back once the chosen week is older than that.
+    val trendEnd = if (selectedStaffWeek < STAFF_TREND_WEEKS) weekStart else reportWeek
+    LaunchedEffect(lifecycle, owner, staff, reportWeek, trendEnd, retry) {
         if (owner == null || !staff || demo) return@LaunchedEffect
         staffCells = null
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                impactRepo.staffCells(reportWeek)
-                    .onSuccess { staffCells = it; staffFailed = false }
-                    .onFailure { failure ->
-                        staffFailed = true
-                        logImpactFailure("staff_impact_dashboard", failure)
-                    }
+                coroutineScope {
+                    val cells = async { impactRepo.staffCells(reportWeek) }
+                    val weeks = async { impactRepo.staffWeeks(trendEnd.minusWeeks(STAFF_TREND_WEEKS - 1L), trendEnd) }
+                    val cellResult = cells.await().onSuccess { staffCells = it }
+                    val weekResult = weeks.await().onSuccess { staffWeeks = it }
+                    cellResult.exceptionOrNull()?.let { logImpactFailure("staff_impact_dashboard", it) }
+                    weekResult.exceptionOrNull()?.let { logImpactFailure("staff_impact_weeks", it) }
+                    staffFailed = cellResult.isFailure || weekResult.isFailure
+                }
                 delay(30_000)
             }
         }
@@ -188,7 +194,9 @@ fun SustainabilityDashboardScreen(
     ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(fontFamily = DashboardFont)) {
     Column(Modifier.fillMaxSize().background(Color(0xFFFCEBE3).brandSurface).darkBrandBackdrop()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            if (demo || personalReady) {
+            if (staff) {
+                StaffReportHeader()
+            } else if (demo || personalReady) {
                 ImpactHero(
                     tier = { navigate("tier") },
                     totalCo2 = userStats.totalCo2SavedKg,
@@ -215,7 +223,22 @@ fun SustainabilityDashboardScreen(
                     Text(stringResource(R.string.impact_load_error), color = MaterialTheme.colorScheme.error)
                     TextButton({ retry++ }) { Text(stringResource(R.string.impact_retry)) }
                 }
-                if (demo || credits != null) DashboardCard(Modifier.fillMaxWidth()) {
+                if (staff) {
+                    StaffImpactReport(
+                        reportWeek = reportWeek,
+                        trendEnd = trendEnd,
+                        canGoForward = selectedStaffWeek > 0,
+                        previous = { selectedStaffWeek++ },
+                        next = { selectedStaffWeek-- },
+                        selectWeek = { week ->
+                            selectedStaffWeek = java.time.temporal.ChronoUnit.WEEKS.between(week, weekStart).toInt().coerceAtLeast(0)
+                        },
+                        weeks = staffWeeks,
+                        cells = staffCells,
+                        failed = staffFailed,
+                    )
+                }
+                if (!staff && (demo || credits != null)) DashboardCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -231,10 +254,11 @@ fun SustainabilityDashboardScreen(
                             }
                             PeriodSelector(monthly) { monthly = it }
                         }
-                        ImpactBarChart(bars, if (dark) Modifier.padding(top = 6.dp) else Modifier.heightIn(max = 120.dp))
+                        // Bars (84 dp) plus the day and value lines need about 132 dp; a 120 dp cap cut the values off.
+                        ImpactBarChart(bars, if (dark) Modifier.padding(top = 6.dp) else Modifier)
                     }
                 }
-                DashboardPair(
+                if (!staff) DashboardPair(
                     first = { DashboardMetric(stringResource(R.string.four_shared_rides),
                         weekTrips?.toString() ?: "—", stringResource(R.string.four_this_week), it) },
                     second = { DashboardMetric(stringResource(R.string.four_this_month),
@@ -262,7 +286,8 @@ fun SustainabilityDashboardScreen(
                         }
                     }
                 }
-                communityRows?.let { rows ->
+                // Staff already see every qualifying group in their report, so the top-3 leaderboard is left out.
+                if (!staff) communityRows?.let { rows ->
                     DashboardCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             if (demo) {
@@ -288,33 +313,6 @@ fun SustainabilityDashboardScreen(
                         }
                     }
                 }
-                if (staff) {
-                    val cells = staffCells
-                    DashboardCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(stringResource(R.string.impact_staff), style = MaterialTheme.typography.titleSmall)
-                            val dateLabel = java.time.format.DateTimeFormatter
-                                .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).format(reportWeek)
-                            Text(stringResource(R.string.impact_week_of, dateLabel))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                TextButton({ selectedStaffWeek++ }) { Text(stringResource(R.string.impact_previous_week)) }
-                                TextButton({ selectedStaffWeek-- }, enabled = selectedStaffWeek > 0) {
-                                    Text(stringResource(R.string.impact_next_week))
-                                }
-                            }
-                            if (cells == null && !staffFailed) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            if (cells?.isEmpty() == true) Text(stringResource(R.string.impact_empty_staff))
-                            for ((type, heading) in listOf("faculty" to R.string.impact_faculty, "college" to R.string.impact_college)) {
-                                val group = cells.orEmpty().filter { it.groupType == type }
-                                if (group.isNotEmpty()) Text(stringResource(heading), style = MaterialTheme.typography.labelLarge)
-                                group.forEach { cell ->
-                                    Text(stringResource(R.string.impact_staff_cell, cell.groupName, cell.users,
-                                        cell.trips, cell.distanceKm, cell.co2Kg))
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
     }
@@ -322,7 +320,7 @@ fun SustainabilityDashboardScreen(
     }
 }
 
-private fun logImpactFailure(source: String, failure: Throwable) {
+internal fun logImpactFailure(source: String, failure: Throwable) {
     if (BuildConfig.DEBUG) {
         val code = Regex("\\bPGRST[0-9]{3}\\b|\\b(?:42P01|42703|42501|42883)\\b")
             .find(failure.message.orEmpty())?.value
@@ -330,16 +328,12 @@ private fun logImpactFailure(source: String, failure: Throwable) {
     }
 }
 
+/** The coral gradient behind the top of the impact page (personal and staff). */
 @Composable
-private fun ImpactHero(
-    tier: () -> Unit,
-    totalCo2: Double,
-    insight: com.fopgang.umpooling.ai.PersonalInsight,
-    isDemo: Boolean = false,
-) {
+internal fun Modifier.impactHeroFill(): Modifier {
     val dark = LocalBrandPalette.current.dark
     val colors = MaterialTheme.colorScheme
-    val heroFill = if (dark) Modifier.drawWithCache {
+    return this.then(if (dark) Modifier.drawWithCache {
         val glow = Brush.radialGradient(
             listOf(colors.primary.copy(alpha = .22f), Color.Transparent),
             center = Offset(0f, 0f),
@@ -367,7 +361,19 @@ private fun ImpactHero(
             radius = size.width * .65f
         )
         onDrawBehind { drawRect(topCoral); drawRect(lowerGlow); drawRect(bottomPink) }
-    }
+    })
+}
+
+@Composable
+private fun ImpactHero(
+    tier: () -> Unit,
+    totalCo2: Double,
+    insight: com.fopgang.umpooling.ai.PersonalInsight,
+    isDemo: Boolean = false,
+) {
+    val dark = LocalBrandPalette.current.dark
+    val colors = MaterialTheme.colorScheme
+    val heroFill = Modifier.impactHeroFill()
     val foreground = if (dark) colors.onSurface else Color.White
     var showTip by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().then(heroFill).padding(horizontal = 24.dp).padding(top = 52.dp, bottom = 24.dp),
@@ -429,7 +435,8 @@ private fun ImpactHero(
                         FeatureIcon(FeatureSymbol.Leaf, tint = actionInk)
                         Text(if (dark) stringResource(R.string.impact_explore_tips) else insight.lowCarbonTip,
                             Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
-                            color = actionInk, maxLines = if (dark) Int.MAX_VALUE else 1)
+                            color = actionInk, maxLines = if (dark) Int.MAX_VALUE else 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         FeatureIcon(FeatureSymbol.Chevron, Modifier.size(16.dp), tint = actionInk)
                     }
                 }
@@ -542,7 +549,7 @@ private fun PeriodSelector(monthly: Boolean, select: (Boolean) -> Unit) {
 private fun ImpactPreview() { UMPoolingTheme { PeachBackground { SustainabilityDashboardScreen({}, demo = true) } } }
 
 @Composable
-private fun DashboardPair(modifier: Modifier = Modifier, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+internal fun DashboardPair(modifier: Modifier = Modifier, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         first(Modifier.weight(1f))
         second(Modifier.weight(1f))
@@ -550,13 +557,14 @@ private fun DashboardPair(modifier: Modifier = Modifier, first: @Composable (Mod
 }
 
 @Composable
-private fun DashboardCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun DashboardCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(30.dp)
     val dark = LocalBrandPalette.current.dark
     Surface(
         modifier.darkBrandGlass(shape, highlighted = true),
         shape = shape,
-        color = if (dark) Color.Transparent else Color(0xFFFFFAF7).copy(alpha = .9f).brandSurface,
+        // Opaque: a translucent card shows its own shadow through it as a light box.
+        color = if (dark) Color.Transparent else Color(0xFFFFFAF7).brandSurface,
         border = if (dark) null else BorderStroke(1.dp, Color.White),
         shadowElevation = if (dark) 0.dp else 3.dp
     ) { Column(content = content) }
@@ -582,7 +590,7 @@ private fun HeroPair(first: @Composable (Modifier) -> Unit, second: @Composable 
 }
 
 @Composable
-private fun DashboardMetric(label: String, value: String, unit: String, modifier: Modifier, dark: Boolean = false) {
+internal fun DashboardMetric(label: String, value: String, unit: String, modifier: Modifier, dark: Boolean = false) {
     val night = LocalBrandPalette.current.dark
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(28.dp)

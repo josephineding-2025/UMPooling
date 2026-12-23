@@ -11,6 +11,8 @@ object UserRole {
     const val PASSENGERS = "passengers"
     const val DRIVERS = "drivers"
     const val BOTH = "both"
+    /** UM sustainability staff: sees the anonymised campus report only and does not ride. */
+    const val STAFF_ANALYST = "staffAnalyst"
     val selectable = listOf(PASSENGERS, DRIVERS, BOTH)
 }
 
@@ -55,8 +57,8 @@ data class UserProfile(
     @SerialName("display_name") val displayName: String? = null,
     @SerialName("emergency_contact") val emergencyContact: EmergencyContact? = null,
     @SerialName("vehicle_colour") val vehicleColour: String? = null,
-    /** Passenger seats the vehicle can offer (2..6); null for motorcycles or not yet set. */
-    @SerialName("passenger_seats") val passengerSeats: Int? = null,
+    /** Passengers the vehicle can take, not counting the driver (B-43). */
+    @SerialName("vehicle_seats") val vehicleSeats: Int? = null,
     /** True until a commuter confirms their role after the first sign-in (B-01). Set by the repository. */
     @kotlinx.serialization.Transient val needsRoleSetup: Boolean = false,
 )

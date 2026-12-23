@@ -103,8 +103,16 @@ const UM_LOCATIONS: LocationEntry[] = [
   { canonicalName: "Damansara Gate", type: "gate", aliases: ["damansara gate", "pintu damansara", "lingkungan budi gate"] }
 ];
 
+// "kolej 12", "kk 12" and "college 12" all mean KK12.
+for (const entry of UM_LOCATIONS) {
+  const n = /^KK(\d{1,2})$/.exec(entry.canonicalName)?.[1];
+  if (n) entry.aliases.push(`kolej ${n}`, `kk ${n}`, `college ${n}`, `residential college ${n}`);
+}
+
 interface ParseMeta {
   provider: "gemini" | "openrouter" | "heuristic";
+  /** Why the rule-based parser answered: "no_api_key" or "llm_error: <HTTP status or error type>". Never contains secrets. */
+  fallback_reason?: string;
   model: string;
   temperature: number;
   prompt_tokens: number | null;
@@ -173,11 +181,47 @@ function normalizeToUmLocation(rawText: string | null): string | null {
   return bestCanonical ?? rawText.trim();
 }
 
+const NUMBER_WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+/** Spoken forms to written ones: "two" -> "2", "half past eight" -> "8:30", "8:30 in the morning" -> "8:30 am". */
+function normaliseSpoken(text: string): string {
+  let q = text.toLowerCase().replace(/\s+/g, " ").trim();
+  NUMBER_WORDS.forEach((word, i) => { q = q.replace(new RegExp(`\\b${word}\\b`, "g"), String(i + 1)); });
+  return q
+    .replace(/\bhalf past (\d{1,2})\b/g, "$1:30")
+    .replace(/\bquarter past (\d{1,2})\b/g, "$1:15")
+    .replace(/\bquarter to (\d{1,2})\b/g, (_m, h) => `${(parseInt(h, 10) + 10) % 12 + 1}:45`)
+    .replace(/\b(\d{1,2}) o'?clock\b/g, "$1:00")
+    // Malay: "9 suku" is 9:15, "9 setengah" 9:30; "berdua/bertiga/berempat" are 2/3/4 people.
+    .replace(/\b(\d{1,2}) suku\b/g, "$1:15")
+    .replace(/\b(\d{1,2}) (?:setengah|stengah|setgh)\b/g, "$1:30")
+    .replace(/\bberdua\b/g, "2 orang").replace(/\bbertiga\b/g, "3 orang").replace(/\bberempat\b/g, "4 orang")
+    .replace(/\b(\d{1,2}(?::\d{2})?) pagi\b/g, "$1 am")
+    .replace(/\bpagi\b(.*?)\bpukul (\d{1,2}(?::\d{2})?)(?! ?(?:am|pm|petang|malam))/g, "pagi$1pukul $2 am")
+    // "petang ni dalam 5.30" / "malam ni pukul 8": an afternoon or evening word before a bare time means pm.
+    .replace(/\b(petang|malam|tonight|this evening|this afternoon)\b(.*?)\b(\d{1,2}(?:[:.]\d{2})?)\b(?! ?(?:am|pm|a\.m\.|p\.m\.|pagi|petang|malam|orang|seats?|pax|kerusi))/g, "$1$2$3 pm")
+    .replace(/\b(\d{1,2}(?::\d{2})?) in the morning\b/g, "$1 am")
+    .replace(/\b(\d{1,2}(?::\d{2})?) (?:in the (?:afternoon|evening)|at night|tonight)\b/g, "$1 pm");
+}
+
+/** The best (longest) known place named inside a piece of text. */
+function bestPlaceIn(text: string | undefined): string | null {
+  if (!text) return null;
+  let best: string | null = null;
+  let bestLength = 0;
+  for (const loc of UM_LOCATIONS) {
+    for (const alias of [loc.canonicalName.toLowerCase(), ...loc.aliases]) {
+      if (alias.length > bestLength && hasWholeToken(text, alias)) { best = loc.canonicalName; bestLength = alias.length; }
+    }
+  }
+  return best;
+}
+
 /**
  * Heuristic rule-based fallback extractor for testing and offline resilience.
  */
 function heuristicExtract(query: string, referenceDateStr: string): ParseResult {
-  const lower = query.toLowerCase();
+  const lower = normaliseSpoken(query);
   let origin: string | null = null;
   let destination: string | null = null;
   let departureDate: string | null = null;
@@ -190,7 +234,7 @@ function heuristicExtract(query: string, referenceDateStr: string): ParseResult 
   const safeRefDate = isNaN(refDate.getTime()) ? new Date() : refDate;
 
   // Resolve seats: "2 seats", "3 pax", "2 orang", or "for 2" / "untuk 2" (not "for 2pm").
-  const seatMatch = lower.match(/\b(\d)\s*(?:seats?|pax|orang|people|persons?|kerusi)\b/) ??
+  const seatMatch = lower.match(/\b(\d)\s*(?:seats?|pax|orang|people|persons?|kerusi|of us)\b/) ??
     lower.match(/\b(?:for|untuk)\s+(\d)\b(?!\s*(?:am|pm|:|\.\d))/);
   if (seatMatch) {
     seats = Math.max(1, Math.min(6, parseInt(seatMatch[1], 10)));
@@ -228,7 +272,13 @@ function heuristicExtract(query: string, referenceDateStr: string): ParseResult 
     }
   }
 
-  // Find locations (match longest aliases first with whole-token boundaries)
+  // "from X to Y" / "dari X ke Y": read each part on its own, so "to the engineering faculty" is
+  // never taken as the pickup.
+  const stopWords = "(?=\\s+(?:at|pukul|jam|on|this|next|today|tomorrow|tmr|esok|lusa|for|untuk|by|around)\\b|[,.]|$)";
+  origin = bestPlaceIn(new RegExp(`(?:from|dari)\\s+(.+?)(?=\\s+(?:to|ke)\\s|${stopWords})`).exec(lower)?.[1]);
+  destination = bestPlaceIn(new RegExp(`(?:\\bto|\\bke|go to|pergi ke)\\s+(.+?)${stopWords}`).exec(lower)?.[1]);
+
+  // Otherwise: match longest aliases first with whole-token boundaries
   const sortedAliases: Array<{ canonicalName: string; alias: string }> = [];
   for (const loc of UM_LOCATIONS) {
     for (const alias of loc.aliases) {
@@ -315,29 +365,53 @@ RULES:
 Return ONLY raw JSON with keys: origin, destination, departure_date, departure_time, seats, missing_fields, ambiguous_fields, confidence.`;
 
   if (geminiKey) {
-    const geminiModel = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiKey}`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: `${systemPrompt}\n\nUser Query: "${query}"` },
-            ],
+    // Google retires model names over time, so use its always-current aliases: the fast "lite"
+    // model first (enough to pull places and times out of a sentence, with its own free quota),
+    // then the full model. A configured GEMINI_MODEL is tried first.
+    const models = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-flash-lite-latest", "gemini-flash-latest"]
+      .filter((m): m is string => !!m && m.trim().length > 0))];
+    let response: Response | null = null;
+    let lastError: unknown = null;
+    let geminiModel = models[0];
+    // All attempts together stay within 12 s; then the rule-based parser answers.
+    const deadline = Date.now() + 12_000;
+    // One attempt without the "thinking" step (it made answers take 30 s or more).
+    const attempt = (model: string, thinking: boolean) =>
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(Math.max(1_000, Math.min(8_000, deadline - Date.now()))),
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\nUser Query: "${query}"` }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0,
+            ...(thinking ? {} : { thinkingConfig: { thinkingBudget: 0 } }),
           },
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0,
-        },
-      }),
-    });
+        }),
+      });
+    for (const model of models) {
+      if (Date.now() > deadline - 1_000) break;
+      geminiModel = model;
+      try {
+        response = await attempt(model, false);
+        // A model that does not accept the thinking setting: ask again without it.
+        if (response.status === 400) response = await attempt(model, true);
+      } catch (error) {
+        // Timed out or the network failed: try the next model while time remains.
+        lastError = error;
+        response = null;
+        console.error(`Gemini model ${model} failed: ${(error as Error)?.name}`);
+        continue;
+      }
+      // Retired, overloaded or over the rate limit: try the next model.
+      if (response.ok || ![404, 429, 503].includes(response.status)) break;
+      console.error(`Gemini model ${model} answered ${response.status}`);
+    }
 
-    if (!response.ok) {
-      throw new Error(`Gemini API error: ${response.status} ${await response.text()}`);
+    if (!response && lastError) throw lastError;
+    if (!response || !response.ok) {
+      throw new Error(`Gemini API error: ${response?.status ?? "no response"} ${await response?.text()}`);
     }
 
     const json = await response.json();
@@ -418,7 +492,9 @@ Return ONLY raw JSON with keys: origin, destination, departure_date, departure_t
   }
 
   // Fallback to rule-based parser if no API key is set
-  return heuristicExtract(query, referenceTime);
+  const fallback = heuristicExtract(query, referenceTime);
+  if (fallback._meta) fallback._meta.fallback_reason = "no_api_key";
+  return fallback;
 }
 
 serve(async (req: Request) => {
@@ -472,6 +548,10 @@ serve(async (req: Request) => {
     } catch (llmError) {
       console.error("LLM parser failed, falling back to heuristic:", llmError);
       parsedResult = heuristicExtract(query.trim(), referenceTime);
+      // The HTTP status only (e.g. "Gemini API error: 400"), never the key or response body.
+      const message = String((llmError as Error)?.message ?? "");
+      const status = /API error: (\d{3})/.exec(message)?.[1];
+      if (parsedResult._meta) parsedResult._meta.fallback_reason = `llm_error: ${status ?? (llmError as Error)?.name ?? "unknown"}`;
     }
 
     // 3. Post-validation: ensure missing_fields is accurate

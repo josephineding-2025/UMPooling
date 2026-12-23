@@ -136,14 +136,31 @@ object CampusLocationProvider {
      * "Tiara Damansara" from the AI parser, or null when nothing matches confidently.
      */
     fun resolve(text: String?): CampusLocation? {
-        val q = text?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+        // "the engineering faculty" or "faculty of science" mean the faculty itself.
+        val q = text?.trim()?.lowercase()
+            ?.replace(Regex("^(?:the|a)\\s+"), "")
+            ?.replace(Regex("^(?:faculty of|fakulti)\\s+"), "")
+            ?.replace(Regex("\\s+(?:faculty|fakulti|building)$"), "")
+            ?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val asId = q.replace(Regex("[\\s-]+"), "_")
-        Regex("""^(?:kk|kolej kediaman)\s*(\d{1,2})$""").find(q)?.let { return findById("kk" + it.groupValues[1]) }
+        Regex("""^(?:kk|kolej(?: kediaman)?|college|residential college)\s*(\d{1,2})$""").find(q)?.let { return findById("kk" + it.groupValues[1]) }
         return allLocations.firstOrNull { it.id == asId }
             ?: allLocations.firstOrNull { it.name.lowercase() == q }
             ?: aliases[q]?.let(::findById)
             ?: allLocations.firstOrNull { it.name.lowercase().contains(q) }
             ?: allLocations.firstOrNull { q.contains(it.name.substringBefore("(").trim().lowercase()) }
+    }
+
+    /**
+     * The longest known place named anywhere inside a phrase, e.g. "fakulti undang-undang lepas
+     * kelas" -> Faculty of Law, for speech where the place is followed by other words.
+     */
+    fun findIn(text: String?): CampusLocation? {
+        val q = text?.lowercase()?.takeIf { it.isNotBlank() } ?: return null
+        fun has(term: String) = term.length >= 3 && Regex("(^|[^a-z0-9])${Regex.escape(term)}($|[^a-z0-9])").containsMatchIn(q)
+        val candidates = aliases.map { (term, id) -> term to id } +
+            allLocations.flatMap { loc -> listOf(loc.id.replace('_', ' ') to loc.id, loc.name.substringBefore("(").trim().lowercase() to loc.id) }
+        return candidates.filter { has(it.first) }.maxByOrNull { it.first.length }?.second?.let(::findById)
     }
 
     fun search(query: String): List<CampusLocation> {

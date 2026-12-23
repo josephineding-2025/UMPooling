@@ -4,17 +4,11 @@ import android.content.Context
 import com.fopgang.umpooling.notifications.NotificationPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 
 /** Private, account-scoped device persistence. Demo data is isolated from signed-in accounts. */
 class AccountStorage(context:Context,account:String) {
  private val prefs=context.applicationContext.getSharedPreferences("account_"+account,Context.MODE_PRIVATE)
- fun routes():List<String> = runCatching {
-  val a=JSONArray(prefs.getString("routes","[]"));List(a.length()){a.getString(it)}
- }.getOrDefault(emptyList())
- suspend fun saveRoutes(routes:List<String>)=withContext(Dispatchers.IO) {
-  check(prefs.edit().putString("routes",JSONArray(routes).toString()).commit()) {"Routes could not be saved"}
- }
+ init { prefs.edit().remove("routes").apply() } // B-46: routes moved to the database; drop the old phone copy.
  fun preferences()=NotificationPreferences(
   prefs.getBoolean("push",true),prefs.getBoolean("requests",true),prefs.getBoolean("confirmations",true),
   prefs.getBoolean("grouping",true),prefs.getBoolean("reminders",true),prefs.getBoolean("chat",true),

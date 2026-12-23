@@ -8,9 +8,8 @@ import com.fopgang.umpooling.ui.theme.darkBrandGlass
 import com.fopgang.umpooling.ui.theme.darkBrandAction
 import com.fopgang.umpooling.ui.theme.LocalBrandPalette
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -62,6 +62,8 @@ import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+/** Page background, used to make shadowed cards opaque (a translucent card shows its own shadow through it). */
+private val PeachBase = Color(0xFFFCEBE3)
 private val SavedInk = Color(0xFF25211F)
 private val SavedMuted = Color(0xFF74635D)
 
@@ -71,20 +73,46 @@ fun SavedRoutesScreen(
     back: () -> Unit = {},
     unavailable: () -> Unit = {},
     onNavigate: (String) -> Unit = { unavailable() },
-    initialRoutes: List<String> = emptyList(),
-    onRoutesChanged: (List<String>) -> Unit = {},
     showSamples: Boolean = false,
+    /** Passenger (or Both): a route opens Find a Carpool filtered to it. */
+    onFindRide: (com.fopgang.umpooling.booking.FindRideCriteria) -> Unit = { onNavigate("find_ride") },
+    /** Driver: a route opens Offer a Ride filled in. */
+    onOfferRide: (com.fopgang.umpooling.booking.OfferRideDraft) -> Unit = { onNavigate("offer_ride") },
+    canBook: Boolean = true,
     repository: RideRepository = remember { RideRepository() }
 ) {
     var adding by rememberSaveable { mutableStateOf(false) }
     var originLocation by remember { mutableStateOf<CampusLocation?>(null) }
     var destinationLocation by remember { mutableStateOf<CampusLocation?>(null) }
-    var preferredTime by remember { mutableStateOf("08:30") }
+    var preferredTime by remember { mutableStateOf(java.time.LocalTime.of(8, 30)) }
 
+    // B-46: routes live only in the database (saved_routes), so every device shows the same list.
     var savedRoutes by remember { mutableStateOf<List<SavedRoute>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
+    var loadFailed by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
-    var savedNames by rememberSaveable { mutableStateOf(ArrayList(initialRoutes)) }
+    var saveFailed by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<SavedRoute?>(null) }
+    var deleteFailed by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val timeFormat = remember(locale) { java.time.format.DateTimeFormatter.ofPattern("h:mm a", locale) }
+
+    /** A route's usual time, or 8:30 AM when it has none. */
+    fun timeOf(route: SavedRoute): java.time.LocalTime =
+        route.preferredTime?.let { runCatching { java.time.LocalTime.parse(it) }.getOrNull() } ?: java.time.LocalTime.of(8, 30)
+    /** The next day the route's time is still ahead: today, or tomorrow once it has passed. */
+    fun nextDate(time: java.time.LocalTime): java.time.LocalDate {
+        val now = java.time.ZonedDateTime.now(com.fopgang.umpooling.booking.CAMPUS_ZONE)
+        return if (now.toLocalTime().isBefore(time)) now.toLocalDate() else now.toLocalDate().plusDays(1)
+    }
+    fun place(loc: CampusLocation?) = loc?.let { com.fopgang.umpooling.booking.RideLocation(it.name, it.lat, it.lng) }
+        ?: com.fopgang.umpooling.booking.RideLocation("")
+    fun open(origin: CampusLocation?, destination: CampusLocation?, time: java.time.LocalTime) {
+        val date = nextDate(time)
+        if (canBook) onFindRide(com.fopgang.umpooling.booking.FindRideCriteria(place(origin), place(destination), date, time, seats = 1))
+        else onOfferRide(com.fopgang.umpooling.booking.OfferRideDraft(place(origin), place(destination), date, time))
+    }
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -98,10 +126,12 @@ fun SavedRoutesScreen(
             isLoading = true
             repository.getSavedRoutes(currentUserId).fold(
                 onSuccess = { routes ->
-                    savedRoutes = routes
+                    savedRoutes = routes.sortedBy { it.preferredTime ?: "" }
+                    loadFailed = false
                     isLoading = false
                 },
                 onFailure = {
+                    loadFailed = true
                     isLoading = false
                 }
             )
@@ -130,7 +160,7 @@ fun SavedRoutesScreen(
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     modifier = Modifier.darkBrandGlass(CircleShape),
-                    shape = CircleShape, color = if (dark) Color.Transparent else Color.White.copy(alpha = .85f).brandSurface,
+                    shape = CircleShape, color = if (dark) Color.Transparent else Color.White.copy(alpha = .85f).compositeOver(PeachBase).brandSurface,
                     border = if (dark) null else BorderStroke(1.dp, Color(0xFFF9D8CE)),
                     shadowElevation = if (dark) 0.dp else 3.dp
                 ) {
@@ -141,7 +171,15 @@ fun SavedRoutesScreen(
                 Text(stringResource(R.string.saved_routes), Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
-
+                Surface(Modifier.darkBrandAction(CircleShape), shape = CircleShape,
+                    color = if (dark) Color.Transparent else Color(0xFFF39C80).copy(alpha = .85f),
+                    border = if (dark) null else BorderStroke(.75.dp, Color(0xFFFFD2BE))) {
+                    val addRouteLabel = stringResource(R.string.save_new_route)
+                    IconButton({ adding = true }, Modifier.size(if (dark) 48.dp else 44.dp)) {
+                        SavedPlus(if (dark) MaterialTheme.colorScheme.onPrimary else SavedInk, Modifier.size(20.dp)
+                            .semantics { contentDescription = addRouteLabel })
+                    }
+                }
             }
             Spacer(Modifier.height(13.dp))
             Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -167,70 +205,78 @@ fun SavedRoutesScreen(
                     routes.forEachIndexed { index, (title, subtitle, icon) ->
                         SavedRouteRow(
                             stringResource(title), stringResource(subtitle), icon,
-                            if (index == 1) stringResource(R.string.offer_ride)
+                            if (index == 1) stringResource(R.string.offer_ride).replace("a Ride", "ride")
                             else stringResource(R.string.find_ride), { onNavigate(if (index == 1) "offer_ride" else "find_ride") }
                         )
                     }
                 }
 
-                // Live routes from the database. Local offline copies (savedNames) are only
-                // shown while they are not yet in the database, so a saved route never appears twice.
-                val liveRouteIds = savedRoutes.mapNotNull { it.routeId }.toSet()
+                if (loadFailed) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.saved_load_failed), Modifier.weight(1f), color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                    TextButton({ refreshRoutes() }) { Text(stringResource(R.string.booking_retry), fontWeight = FontWeight.Bold) }
+                }
+                if (isLoading && savedRoutes.isEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (!showSamples && !isLoading && !loadFailed && savedRoutes.isEmpty())
+                    Text(stringResource(R.string.saved_empty), Modifier.padding(horizontal = 4.dp), color = SavedMuted.brandInk, fontSize = 14.sp, lineHeight = 20.sp)
                 savedRoutes.forEach { route ->
                     val originLoc = route.originZone?.let { CampusLocationProvider.findById(it) }
                     val destLoc = route.destinationZone?.let { CampusLocationProvider.findById(it) }
-                    val title = "${originLoc?.name ?: route.originZone ?: "Origin"} → ${destLoc?.name ?: route.destinationZone ?: "Destination"}"
-                    // preferredTime is a time value; strip any trailing ":00" seconds for display.
-                    val time = route.preferredTime?.removeSuffix(":00") ?: "Anytime"
-                    val subtitle = "Time: $time • ${route.distanceKm?.let { String.format(Locale.US, "%.1f km", it) } ?: "UM Campus"}"
-                    var confirmDelete by remember { mutableStateOf(false) }
+                    val time = timeOf(route)
+                    val title = "${originLoc?.name ?: route.originZone.orEmpty()} → ${destLoc?.name ?: route.destinationZone.orEmpty()}"
+                    val distance = route.distanceKm?.takeIf { it > 0 }?.let { String.format(locale, "%.1f km", it) }
+                    val subtitle = listOfNotNull(stringResource(R.string.saved_usually, time.format(timeFormat)), distance).joinToString(" · ")
                     SavedRouteRow(
                         title, subtitle, R.drawable.saved_frame1,
-                        stringResource(R.string.find_ride), { onNavigate("find_ride") },
-                        onDelete = { confirmDelete = true },
-                    )
-                    if (confirmDelete) AlertDialog(
-                        onDismissRequest = { confirmDelete = false },
-                        title = { Text(stringResource(R.string.delete_route_title)) },
-                        text = { Text(stringResource(R.string.delete_route_body, title)) },
-                        confirmButton = {
-                            TextButton({
-                                confirmDelete = false
-                                val rId = route.routeId ?: return@TextButton
-                                coroutineScope.launch {
-                                    repository.deleteSavedRoute(rId).fold(
-                                        onSuccess = { refreshRoutes() },
-                                        onFailure = {}
-                                    )
-                                }
-                            }) { Text(stringResource(R.string.delete_route_confirm)) }
-                        },
-                        dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.close)) } },
-                    )
-                }
-
-                savedNames.filter { it !in savedRoutes.map { r -> "${r.originZone}|${r.destinationZone}" } }.forEach { route ->
-                    SavedRouteRow(
-                        route.substringBefore("|"), route.substringAfter("|"), R.drawable.saved_frame1,
-                        stringResource(R.string.find_ride), { onNavigate("find_ride") },
-                        onDelete = { savedNames = ArrayList(savedNames - route); onRoutesChanged(savedNames) },
+                        stringResource(if (canBook) R.string.find_ride else R.string.saved_offer_ride), { open(originLoc, destLoc, time) },
+                        onDelete = { deleting = route },
                     )
                 }
             }
-
+            Spacer(Modifier.height(17.dp))
+            Text(stringResource(R.string.saved_places), Modifier.padding(start = 4.dp),
+                fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
+            Spacer(Modifier.height(9.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(R.string.kk11, R.string.fsktm, R.string.library, R.string.kl_sentral).forEachIndexed { index, place ->
+                    val placeName = stringResource(place)
+                    Surface(
+                        // B-46: a saved place starts a search (or an offer) from that place.
+                        onClick = { open(CampusLocationProvider.resolve(placeName), null, java.time.LocalTime.now(com.fopgang.umpooling.booking.CAMPUS_ZONE).plusMinutes(15)) },
+                        shape = CircleShape,
+                        modifier = Modifier.darkBrandGlass(CircleShape),
+                        color = if (dark) Color.Transparent else Color.White.copy(alpha = .8f).compositeOver(PeachBase).brandSurface,
+                        border = if (dark) null else BorderStroke(1.dp, Color.White),
+                        shadowElevation = if (dark) 0.dp else 4.dp
+                    ) {
+                        Row(
+                            Modifier.heightIn(min = 38.dp).padding(horizontal = 15.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Image(
+                                painterResource(if (index == 0) R.drawable.saved_frame else R.drawable.saved_frame4),
+                                null, Modifier.size(12.dp),
+                                colorFilter = ColorFilter.tint(if (dark) MaterialTheme.colorScheme.primary else Color(0xFFCF482B))
+                            )
+                            Text(stringResource(place), fontSize = 14.sp, lineHeight = 18.sp,
+                                fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp)
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             val addLabel = stringResource(R.string.save_new_route)
-            // Dashed outline only: fill drawn inside the same draw phase as the dash so no
-            // separate background layer can bleed a rectangle outside the circle clip (B-46).
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                    .clip(CircleShape)
+                    .clip(CircleShape).darkBrandGlass(CircleShape, outlined = false)
+                    .background(if (dark) Color.Transparent else Color.White.copy(alpha = .4f))
                     .drawWithCache {
                         val stroke = Stroke(width = 2.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
                         onDrawBehind {
-                            // Fill and dash in ONE draw: no un-clipped background modifier.
-                            drawRect(Color.White.copy(alpha = if (dark) 0f else .55f))
                             val inset = stroke.width / 2
                             drawRoundRect(dashColor, Offset(inset, inset),
                                 Size(size.width - stroke.width, size.height - stroke.width),
@@ -247,8 +293,35 @@ fun SavedRoutesScreen(
         }
     }
 
+    deleting?.let { route ->
+        val name = listOfNotNull(route.originZone?.let { CampusLocationProvider.findById(it)?.name ?: it },
+            route.destinationZone?.let { CampusLocationProvider.findById(it)?.name ?: it }).joinToString(" → ")
+        AlertDialog(
+            onDismissRequest = { deleting = null; deleteFailed = false },
+            title = { Text(stringResource(R.string.saved_delete_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.saved_delete_body, name))
+                    if (deleteFailed) Text(stringResource(R.string.saved_delete_failed), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton({
+                    val id = route.routeId ?: return@TextButton
+                    coroutineScope.launch {
+                        repository.deleteSavedRoute(id).fold(
+                            onSuccess = { deleting = null; deleteFailed = false; refreshRoutes() },
+                            onFailure = { deleteFailed = true },
+                        )
+                    }
+                }) { Text(stringResource(R.string.saved_delete_confirm), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton({ deleting = null; deleteFailed = false }) { Text(stringResource(R.string.gate_not_now)) } },
+        )
+    }
+
     if (adding) {
-        Dialog(onDismissRequest = { adding = false }) {
+        Dialog(onDismissRequest = { adding = false; saveFailed = false }) {
             val colors = MaterialTheme.colorScheme
             val shape = RoundedCornerShape(28.dp)
             val canSave = !isSaving && originLocation != null && destinationLocation != null
@@ -266,13 +339,13 @@ fun SavedRoutesScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Save a daily route",
+                        text = stringResource(R.string.saved_dialog_title),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = SavedInk.brandInk
                     )
                     Text(
-                        text = "Save your frequent commuting path for fast offer posting and automated driver matching",
+                        text = stringResource(R.string.saved_dialog_body),
                         fontSize = 13.sp,
                         color = SavedMuted.brandInk,
                         lineHeight = 18.sp
@@ -280,13 +353,13 @@ fun SavedRoutesScreen(
                     Spacer(Modifier.height(4.dp))
 
                     Text(
-                        text = "From (home, college or gate)",
+                        text = stringResource(R.string.saved_from_label),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SavedMuted.brandInk
                     )
                     LocationSelectorField(
-                        label = "Select origin",
+                        label = stringResource(R.string.saved_choose_place),
                         selectedLocation = originLocation,
                         onLocationSelected = { originLocation = it }
                     )
@@ -294,13 +367,13 @@ fun SavedRoutesScreen(
                     Spacer(Modifier.height(2.dp))
 
                     Text(
-                        text = "To (faculty or campus zone)",
+                        text = stringResource(R.string.saved_to_label),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SavedMuted.brandInk
                     )
                     LocationSelectorField(
-                        label = "Select destination",
+                        label = stringResource(R.string.saved_choose_place),
                         selectedLocation = destinationLocation,
                         onLocationSelected = { destinationLocation = it }
                     )
@@ -308,24 +381,26 @@ fun SavedRoutesScreen(
                     Spacer(Modifier.height(2.dp))
 
                     Text(
-                        text = "Preferred Time (HH:MM)",
+                        text = stringResource(R.string.saved_time_label),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SavedMuted.brandInk
                     )
-                    OutlinedTextField(
-                        value = preferredTime,
-                        onValueChange = { preferredTime = it },
-                        singleLine = true,
-                        shape = CircleShape,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = if (dark) colors.surface else Color.White,
-                            focusedContainerColor = if (dark) colors.surface else Color.White,
-                            unfocusedBorderColor = if (dark) colors.outline else Color(0xFFF2CDBF),
-                            focusedBorderColor = accent
-                        )
-                    )
+                    // B-46: a clock picker instead of free text.
+                    Surface(
+                        onClick = {
+                            android.app.TimePickerDialog(context, { _, hour, minute -> preferredTime = java.time.LocalTime.of(hour, minute) },
+                                preferredTime.hour, preferredTime.minute, android.text.format.DateFormat.is24HourFormat(context)).show()
+                        },
+                        shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        color = if (dark) colors.surface else Color.White,
+                        border = BorderStroke(1.dp, if (dark) colors.outline else Color(0xFFF2CDBF)),
+                    ) {
+                        Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
+                            Text(preferredTime.format(timeFormat), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    if (saveFailed) Text(stringResource(R.string.saved_save_failed), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
 
                     Spacer(Modifier.height(10.dp))
 
@@ -338,46 +413,37 @@ fun SavedRoutesScreen(
                                     Haversine.estimateRoadDistanceKm(orig.lat, orig.lng, dest.lat, dest.lng)
                                 } else 0.0
 
-                                // Only keep a local offline copy when there is no signed-in session;
-                                // with a session the database row is the single source of truth (B-46).
-                                if (SupabaseClientProvider.client.auth.currentUserOrNull() == null) {
-                                    val routeTitle = "${orig.name} → ${dest.name}"
-                                    val routeSub = "Time: $preferredTime • ${String.format(Locale.US, "%.1f km", distanceKm)}"
-                                    savedNames = ArrayList(savedNames + "$routeTitle|$routeSub")
-                                    onRoutesChanged(savedNames)
-                                }
-
                                 val user = SupabaseClientProvider.client.auth.currentUserOrNull()
-                                if (user != null && orig.ewkt != null && dest.ewkt != null) {
-                                    isSaving = true
-                                    coroutineScope.launch {
-                                        val newRoute = NewSavedRoute(
-                                            userId = user.id,
-                                            originGeo = orig.ewkt!!,
-                                            destinationGeo = dest.ewkt!!,
-                                            originZone = orig.id,
-                                            destinationZone = dest.id,
-                                            distanceKm = distanceKm,
-                                            preferredTime = preferredTime
-                                        )
-                                        repository.createSavedRoute(newRoute).fold(
-                                            onSuccess = {
-                                                isSaving = false
-                                                adding = false
-                                                originLocation = null
-                                                destinationLocation = null
-                                                refreshRoutes()
-                                            },
-                                            onFailure = {
-                                                isSaving = false
-                                                adding = false
-                                            }
-                                        )
-                                    }
-                                } else {
-                                    adding = false
-                                    originLocation = null
-                                    destinationLocation = null
+                                if (user == null || orig.ewkt == null || dest.ewkt == null) saveFailed = true
+                                else {
+                                isSaving = true
+                                saveFailed = false
+                                coroutineScope.launch {
+                                    val newRoute = NewSavedRoute(
+                                        userId = user.id,
+                                        originGeo = orig.ewkt!!,
+                                        destinationGeo = dest.ewkt!!,
+                                        originZone = orig.id,
+                                        destinationZone = dest.id,
+                                        distanceKm = distanceKm,
+                                        preferredTime = preferredTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                                    )
+                                    repository.createSavedRoute(newRoute).fold(
+                                        onSuccess = {
+                                            isSaving = false
+                                            adding = false
+                                            originLocation = null
+                                            destinationLocation = null
+                                            refreshRoutes()
+                                        },
+                                        onFailure = {
+                                            // Keep the dialog open and say why, instead of closing silently.
+                                            android.util.Log.w("SavedRoutes", "Save failed", it)
+                                            isSaving = false
+                                            saveFailed = true
+                                        }
+                                    )
+                                }
                                 }
                             }
                         },
@@ -400,7 +466,7 @@ fun SavedRoutesScreen(
                             )
                         } else {
                             Text(
-                                text = "+ Save Route",
+                                text = stringResource(R.string.saved_save),
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (dark) LocalContentColor.current else Color.White
@@ -419,7 +485,7 @@ private fun SavedRouteRow(title: String, subtitle: String, icon: Int, action: St
     val shape = RoundedCornerShape(28.dp)
     Surface(
         Modifier.fillMaxWidth().darkBrandGlass(shape, highlighted = true), shape = shape,
-        color = if (dark) Color.Transparent else Color.White.copy(alpha = .82f).brandSurface,
+        color = if (dark) Color.Transparent else Color.White.copy(alpha = .82f).compositeOver(PeachBase).brandSurface,
         border = if (dark) null else BorderStroke(1.dp, Color.White),
         shadowElevation = if (dark) 0.dp else 9.dp
     ) {
@@ -438,16 +504,6 @@ private fun SavedRouteRow(title: String, subtitle: String, icon: Int, action: St
                     fontWeight = FontWeight.Bold, letterSpacing = (-.45).sp)
                 Text(subtitle, fontSize = 13.sp, lineHeight = 16.sp, color = SavedMuted.brandInk, letterSpacing = (-.25).sp)
             }
-            if (onDelete != null) {
-                IconButton(onClick = onDelete, Modifier.size(34.dp)) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.delete_route_action),
-                        tint = SavedMuted.brandInk,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
             Button(
                 onAction, Modifier.heightIn(min = 34.dp).darkBrandAction(CircleShape), shape = CircleShape,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 5.dp),
@@ -455,6 +511,11 @@ private fun SavedRouteRow(title: String, subtitle: String, icon: Int, action: St
             ) {
                 Text(action, fontFamily = FontFamily.SansSerif, color = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White,
                     fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+            }
+            onDelete?.let {
+                IconButton(it, Modifier.size(36.dp)) {
+                    Icon(androidx.compose.material.icons.Icons.Filled.Delete, stringResource(R.string.saved_delete), tint = SavedMuted.brandInk)
+                }
             }
         }
     }

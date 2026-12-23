@@ -17,9 +17,6 @@ object ProfileRules {
 
     fun needsVehicle(role: String): Boolean = role == UserRole.DRIVERS || role == UserRole.BOTH
 
-    /** Passenger seats a car may offer: 5-seat cars up to 4, 7-seat cars up to 6 (B-43). */
-    val passengerSeatOptions = listOf(4, 6)
-
     /** Upper case, no spaces or dashes. Malaysian plates look like VAB1234, W1234A or PKT99. */
     fun normalizePlate(input: String): String =
         input.filter { !it.isWhitespace() && it != '-' }.uppercase()
@@ -48,8 +45,8 @@ data class ProfileForm(
     val vehicleModel: String = "",
     val fuelCategory: String = "",
     val vehicleColour: String = "",
-    /** Passenger seats the car can offer; 0 = unset (validation falls back to the 4-seat default). */
-    val passengerSeats: Int = 0,
+    /** Passenger seats, not counting the driver: 1 for a motorcycle, 1 to 6 for a car (B-43). */
+    val vehicleSeats: Int = 4,
 )
 
 enum class ProfileField { NAME, FACULTY, AREA, COLLEGE, VEHICLE_TYPE, PLATE, MODEL, COLOUR, FUEL }

@@ -66,6 +66,10 @@ fun OfferRideScreen(
 ) {
     var draft by rememberSaveable(stateSaver = OfferRideDraftSaver) { mutableStateOf(initialDraft) }
     var attempted by rememberSaveable { mutableStateOf(false) }
+    // B-43: never start above what the vehicle can take (e.g. 1 for a motorcycle).
+    LaunchedEffect(screenState.policy.maxSeats) {
+        if (draft.seats > screenState.policy.maxSeats) draft = draft.copy(seats = screenState.policy.maxSeats)
+    }
 
     var originLocation by remember {
         // A blank draft name (B-43 follow-up: no pre-filled destination) means the field starts
