@@ -178,7 +178,9 @@ internal object OfflineRideParser {
     fun parse(query: String, now: Instant): Result {
         val q = normalise(query)
         val today = now.atZone(zone).toLocalDate()
-        fun place(text: String?) = text?.trim()?.let { com.fopgang.umpooling.data.CampusLocationProvider.resolve(it)?.name }
+        fun place(text: String?) = text?.trim()?.let {
+            (com.fopgang.umpooling.data.CampusLocationProvider.resolve(it) ?: com.fopgang.umpooling.data.CampusLocationProvider.findIn(it))?.name
+        }
         // The pickup ends at "to"/"ke" or, when no destination is given, at a time or date word.
         val origin = place(Regex("(?:from|dari)\\s+(.+?)(?=\\s+(?:to|ke)\\s|$stop)").find(q)?.groupValues?.get(1))
         val destination = place(Regex("(?:\\bto|\\bke|go to|pergi ke)\\s+(.+?)$stop").find(q)?.groupValues?.get(1))

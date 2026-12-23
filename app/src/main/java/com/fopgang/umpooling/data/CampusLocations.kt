@@ -151,6 +151,18 @@ object CampusLocationProvider {
             ?: allLocations.firstOrNull { q.contains(it.name.substringBefore("(").trim().lowercase()) }
     }
 
+    /**
+     * The longest known place named anywhere inside a phrase, e.g. "fakulti undang-undang lepas
+     * kelas" -> Faculty of Law, for speech where the place is followed by other words.
+     */
+    fun findIn(text: String?): CampusLocation? {
+        val q = text?.lowercase()?.takeIf { it.isNotBlank() } ?: return null
+        fun has(term: String) = term.length >= 3 && Regex("(^|[^a-z0-9])${Regex.escape(term)}($|[^a-z0-9])").containsMatchIn(q)
+        val candidates = aliases.map { (term, id) -> term to id } +
+            allLocations.flatMap { loc -> listOf(loc.id.replace('_', ' ') to loc.id, loc.name.substringBefore("(").trim().lowercase() to loc.id) }
+        return candidates.filter { has(it.first) }.maxByOrNull { it.first.length }?.second?.let(::findById)
+    }
+
     fun search(query: String): List<CampusLocation> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return allLocations
