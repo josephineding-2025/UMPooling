@@ -23,10 +23,11 @@ Where:
     $$D_{\text{est}} = \text{haversine}(P_{\text{origin}}, P_{\text{destination}}) \times 1.8$$
 
 > **Calibration note (23 Dec 2026):** the generic urban factor 1.3 was replaced by 1.8 after
-> comparing four known UM routes (FSKTM-Engineering, FSKTM-KK13, FSKTM-KL Gate, FSKTM-Mid
-> Valley): measured road distances give factors between 1.04 and 2.43, averaging ~1.8.
-> Inside-campus routes detour the most (FSKTM-KK13 is ~3.5 km by road, previously estimated
-> at 1.9 km).
+> routing all 79 locations to three representative destinations via OSRM (real road-network
+> driving distances, 234 pairs queried, 187 valid after excluding one-way routing artifacts):
+> median factor 1.83, mean 2.07. In-campus pairs detour the most (median 1.88, e.g. FSKTM-KK13
+> is ~3.0-3.5 km by road, previously estimated at 1.9 km). Full data:
+> `evidence/route-circuity-calibration.md` and `.csv`.
 * $E$: Baseline emission factor = **$0.20\text{ kg CO}_2\text{e/km}$** (MITI Malaysia Sustainability Starter Kit / US EPA 2022).
 
 ### 1.2 Personal CO₂e Share per Occupant
