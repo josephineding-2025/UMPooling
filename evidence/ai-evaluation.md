@@ -14,7 +14,7 @@ The brief asks for AI performance to be evaluated: accuracy on sample UM data, u
 |---|---|---|
 | FR5.1 Ride request parser | Does it turn a spoken or typed request into correct origin, destination, date, time and seats? | Run all 105 locked benchmark sentences through the deployed `parse-ride-request` Edge Function and compare exact fields to ground truth |
 | FR5.1 Fallback | When the parser fails, can the user still finish the form? | Test with bad, empty, off-topic, oversized (>500 chars), non-UM, and prompt-injection inputs across Edge Function + `RideParserRepository` manual fallback |
-| FR5.2 Grouping | Are suggested pickup groups and departure windows sensible? | Run `CommuterGroupingService.groupCommuters()` on survey-derived (`evidence/survey-raw.csv` + `locations.json`) and synthetic edge-case requests and hand-check every suggested group |
+| Grouping prototype (formerly FR5.2) | Are suggested pickup groups and departure windows sensible? | Run `CommuterGroupingService.groupCommuters()` on survey-derived (`evidence/survey-raw.csv` + `locations.json`) and synthetic edge-case requests and hand-check every suggested group |
 | CO2 estimate (not AI) | Is the formula calculated correctly? | Hand-check 12 cases against `docs/co2-formula.md` and verify exact parity with `Co2CalculationService.estimateCo2()` and `isTripEligibleForCo2()` |
 
 ## 2. Parser protocol

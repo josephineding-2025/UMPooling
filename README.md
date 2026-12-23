@@ -28,7 +28,7 @@ Full task split by phase: [docs/Task_Division.md](docs/Task_Division.md).
 | M2 Ride Matching and Location-Based Dispatch | Saved routes and zones, driver notifications, filterable feed with CO2 per offer |
 | M3 Booking, Cost-Sharing and Coordination | Capped cost-share, seat reservation, trip-end CO2, in-app chat |
 | M4 Commuter Safety and Emergency | Trip record, SOS message, ratings |
-| M5 AI Commuting Assistant and Climate Impact Analytics | Natural-language requests, pickup grouping, CO2 dashboard |
+| M5 AI Commuting Assistant and Climate Impact Analytics | Natural-language requests, personal CO2 feedback and weekly summary, CO2 dashboard |
 
 Requirements and the SDG 13.3 mapping: [docs/UMPooling.md](docs/UMPooling.md).
 
@@ -82,7 +82,7 @@ This branch (`JasmineJY_Sprint2`) contains the completed Sprint 1 and Sprint 2 d
 - **Offline Fallback Heuristics (`RideParserRepository.kt`):**
   - If the device is offline or the Edge Function is unreachable, a local regex-based heuristic extractor recognizes UM landmarks (KK12, FSKTM, Central Library, etc.) as an instant fallback.
 
-#### 2. FR5.2: Commuter Grouping & Departure Window Optimization
+#### 2. Pickup grouping prototype (formerly FR5.2; replaced on 24 Dec 2026 by personal climate feedback, kept as future work)
 - **Spatial Clustering Engine (`CommuterGroupingService.kt`):**
   - Implements DBSCAN clustering on pickup coordinates using the Haversine metric ($\epsilon = 300\text{ m}$, `min_samples = 2`).
 - **Multi-Factor Compatibility Pruning:**

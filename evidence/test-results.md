@@ -29,7 +29,7 @@ Live Supabase migration status: migrations 1-24 assumed applied on shared projec
 | FR4.2 SOS | Device: 3 s hold, prepared message, cancel on release | TC4.2-01/02 Demo UI checks completed. Permission-denial and missing-WhatsApp preconditions verified. Live SOS handoff not verified. | PARTIAL — Demo UI only | Member 6, 19 Dec 2026 | `evidence/test-results/member6-detailed-tests.md` |
 | FR4.3 Ratings | `07_trip_rating_test.sql` and device: rate, repeat refused, trust rating updates | INT-01–05 isolated SQL suite passed with exit code 0. Live Android integration blocked. | PARTIAL — isolated database PASS | Member 6, 19 Dec 2026 | `evidence/test-results/INT-01-to-05-rating-tests.txt` |
 | FR5.1 Parser | Unit tests, device, and `evidence/ai-evaluation.md` | NOT RUN | | | |
-| FR5.2 Grouping | Unit tests | NOT RUN | | | |
+| FR5.2 Personal climate feedback | Unit tests and device: trip CO2 screen, weekly summary notification | NOT RUN | | | |
 | FR5.3 Dashboard | Unit tests, device, privacy threshold test | NOT RUN | | | |
 
 ## Retest after migrations 25/26/27 - Week 11 (23 Dec 2026, Member 5)
@@ -58,31 +58,38 @@ NFR1 and NFR2 test procedures and evidence templates have been prepared in docs/
 
 ### NFR1 Performance
 
+Run on 23 Dec 2026 by Member 1 against the live Supabase project, from a Windows PC on home Wi-Fi with Android emulators (API 36/37). Scripts: `supabase/tests/nfr/` (no keys in the repository; they read `local.properties` and session tokens from a local file).
+
 | Measure | Setup | Runs | Median | 95th percentile | Worst | Target | Pass or fail | Evidence |
 |---|---|---|---|---|---|---|---|---|
-| Notification latency | [devices, network] | 20 | NOT RUN | | | under 5 s | | |
-| Home screen load | | 10 | NOT RUN | | | under 3 s | | |
-| App cold launch (proxy for screen load) | Pixel 10 emulator API 36, force-stop between runs, `adb am start -W` TotalTime | 3 | 12,977 ms | — | 13,359 ms | under 3 s | FAIL on emulator (caveat: first runs after fresh install include Play-protected-app verification; runs are also on an emulator without hardware accel, not a real phone. Re-measure on physical device before concluding) | adb am start -W output in test notes |
-| Available Rides load | | 10 | NOT RUN | | | under 3 s | | |
-| Offer details load | | 10 | NOT RUN | | | under 3 s | | |
-| Ticket load | | 10 | NOT RUN | | | under 3 s | | |
-| Profile load | | 10 | NOT RUN | | | under 3 s | | |
-| Dashboard load | | 10 | NOT RUN | | | under 3 s | | |
-| 100 concurrent users (60 s) | [tool, project tier] | 1 | NOT RUN | | | error rate under 1 percent, 95th percentile under 3 s | | |
+| Notification latency (request posted to push shown on the driver's phone) | Passenger posts through the REST API exactly as the app does; driver is an emulator signed in to the app, app in the background; timed until the push appears in Android's notification list (polled every 0.05 s, adb adds about 0.2 s) | 20 | 0.78 s | 1.25 s | 1.25 s | under 5 s | PASS (20 of 20 delivered) | `test-results/nfr1-notification-results.csv`, `supabase/tests/nfr/nfr1_notification_latency.py` |
+| Home screen data | All queries the screen makes, one after another (upper bound) | 10 | 0.29 s | 0.43 s | 0.43 s | under 3 s | PASS | `test-results/nfr1-screen-load-idle.csv` |
+| Available Rides data | as above | 10 | 0.11 s | 0.12 s | 0.12 s | under 3 s | PASS | as above |
+| Offer details data | as above | 10 | 0.18 s | 0.25 s | 0.25 s | under 3 s | PASS | as above |
+| Ticket data | as above | 10 | 0.17 s | 0.40 s | 0.40 s | under 3 s | PASS | as above |
+| Profile data | as above | 10 | 0.14 s | 0.19 s | 0.19 s | under 3 s | PASS | as above |
+| Carbon Footprint data | as above | 10 | 0.20 s | 0.24 s | 0.24 s | under 3 s | PASS | as above |
+| App cold launch to first frame | `adb shell am start -W`, force-stop before each run, emulator API 37 | 10 | 2.2 s | 3.07 s | 3.07 s | under 3 s | PASS on median; first run 3.07 s on the emulator. The physical phone (Vivo V2319) measured 0.22 s (Member 5, see the retest table above) | `test-results/nfr1-cold-start.csv` |
+| 100 concurrent users, 60 s | 100 threads, each loading random main screens with 0.5 to 1.5 s think time, users join over 5 s, one kept-alive HTTPS connection per user (as the app's HTTP client does); 3 real accounts shared | 5,227 screen loads | 0.08 s | 0.16 s | 1.41 s | error rate under 1%, 95th percentile under 3 s | PASS (0 errors) | `test-results/nfr1-100-users.csv` |
+| 100 concurrent users, new connection per query (harsher first run) | Same, but a new TLS connection for every query, all 100 users starting at once | 1,552 screen loads | 1.10 s | 18.48 s | 27.32 s | as above | FAIL on the 95th percentile (0 errors). The slow loads cluster at 3, 7 and 18 s, which is TCP connection-retry timing on the test PC, not query time; the app reuses one connection, so the run above is the realistic one | `test-results/nfr1-100-users-new-connections.csv` |
+
+Limits: screen times are the data a screen needs, measured from the PC; drawing time on a phone is not included (cold launch covers first-frame time). The load test shares 3 accounts between 100 virtual users, because new accounts need a real UM inbox.
 
 ### NFR2 Security and privacy
 
+Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` against the live project: 39 of 39 checks passed. Write attempts reuse the row's current value, so a missing guard would have changed nothing. Full output: `test-results/nfr2-live-checks.txt`.
+
 | Test | Expected | Result | Pass or fail | Evidence |
 |---|---|---|---|---|
-| Unverified account blocked | Blocked | Device + API: login with unverified account refused by app ("The email or password is incorrect."); Supabase returns invalid_credentials until email confirmed. Fake 6-digit code rejected by app with clear error. | PASS (unverified gate) | Ng Shao Ern (Member 5), 23 Dec 2026 | `evidence/screenshots/week9/FR1.2-code-rejected.png` |
-| Anonymous API writes blocked | Refused | Direct REST as anon key: POST to `trip_offers` rejected — "new row violates row-level security policy". RPC `max_cost_per_seat` denied for anon. | PASS | Ng Shao Ern (Member 5), 23 Dec 2026 | curl output recorded in test notes |
-| Anonymous read of sensitive tables | Refused/empty | Direct REST as anon key: `users`, `bookings`, `messages`, `ratings`, `notifications`, `public_profiles` → permission denied (42501). `saved_routes`, `ride_requests`, `sos_alerts` → empty array (RLS filters all rows). `impact_stats` not in schema (staff view uses aggregate views). No anon access to any row. | PASS | Ng Shao Ern (Member 5), 23 Dec 2026 | curl output recorded in test notes |
-| Signed-out call to booking, rating, impact and profile functions | Refused | NOT RUN | | |
-| Cross-user read or edit (profile, bookings, messages, ratings) | Refused | NOT RUN | | |
-| Self role change and trust rating edit | Refused | NOT RUN | | |
-| Commuter opens staff view | Refused | NOT RUN | | |
-| Groups under 5 hidden from leaderboards and staff cells | Hidden | NOT RUN | | |
-| No secrets or `google-services.json` in repository and history | None found | NOT RUN | | |
+| Unverified account blocked | Blocked | Device + API: login with an unverified account refused ("The email or password is incorrect."); Supabase returns invalid_credentials until the email is confirmed. Fake 6-digit code rejected (Member 5, 23 Dec). Server refuses sign-up with a non-UM email: HTTP 500 "Registration requires a UM email address" (Member 1, 23 Dec) | PASS | `evidence/screenshots/week9/FR1.2-code-rejected.png`, `test-results/nfr2-live-checks.txt` |
+| Signed-out calls to functions | Refused | All 25 functions the app calls (booking, trip steps, rating, start code, role, staff report, push settings, notifications) refused without a session | PASS | `test-results/nfr2-live-checks.txt` |
+| Signed-out reads | Refused or empty | 12 tables and views refused with 42501; saved_routes, ride_requests, sos_alerts and trip_offers return no rows | PASS | as above |
+| Cross-user read (profile, bookings, notifications, CO2 ledger, saved routes, requests, SOS, push settings, stats, messages) | Nothing of another user | 0 rows for every table when asking for another user's ID; 7 visible messages, all in the user's own conversations | PASS | as above |
+| Cross-user edit (profile, booking) | Refused | Profile update matched 0 rows; booking update refused (42501) | PASS | as above |
+| Self role change and trust rating edit | Refused | Direct update of `usersRole` and `trust_rating` refused (42501); `set_my_role('staffAnalyst')` refused; role unchanged | PASS | as above |
+| Commuter opens staff view | Refused | `staff_impact_weeks`, `staff_impact_dashboard` and `impact_reporting_cells` return nothing to a commuter; the staff analyst account can call the function (control) | PASS | as above |
+| Groups under 5 hidden from leaderboards and staff cells | Hidden | No staff cell under 5 users. Live data has no group of 5 yet, so this is re-run with the demo data (Law and KK4 have 3 people): see below | PASS (to be repeated with demo data) | as above |
+| No secrets or `google-services.json` in repository and history | None found | 226 commits scanned: `google-services.json` never committed; no Google API key, private key, service-account key, Supabase secret key or JWT ever added; the 12 lines containing "service_role" are SQL grants | PASS | command log in this section |
 
 ## Automated test summary
 

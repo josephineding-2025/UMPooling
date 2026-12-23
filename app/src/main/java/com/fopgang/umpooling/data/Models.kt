@@ -161,7 +161,9 @@ data class NewRideRequest(
     @SerialName("destination_geo") val destinationGeo: String? = null,
     @SerialName("preferred_time") val preferredTime: String? = null,
     @SerialName("trip_offer_id") val tripOfferId: String? = null,
-    @SerialName("requested_seats") val requestedSeats: Int = 1
+    @SerialName("requested_seats") val requestedSeats: Int = 1,
+    // FR2.2: the matched driver's alert names the destination (migration 28).
+    @SerialName("destination_zone") val destinationZone: String? = null
 )
 
 // Table: messages. A message targets a booking or a trip (the database requires at least one,

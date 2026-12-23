@@ -74,8 +74,10 @@ AI is used only where it removes a real problem. All AI calls go through a backe
 **Module 5: AI Commuting Assistant and Climate Impact Analytics (AI module)**
 - 13.3 link: direct. Builds individual awareness through CO2 insights and builds UM's capacity through aggregated data.
 - FR5.1: The system shall transcribe speech and use a cloud language model to extract origin, destination, departure date and time, and seats. The passenger reviews or enters the fields manually and confirms to search. The reservation requires a separate confirmation. See the [user flow](design/User_Flow.md).
-- FR5.2: The system shall recommend pickup groupings and departure windows for passengers from the same residential area, to increase the number of passengers per vehicle.
-- FR5.3: The system shall provide a sustainability dashboard that shows: (a) CO2 avoided per trip and the user's cumulative total, with personalised insights and short low-carbon commuting tips; (b) community totals and leaderboards by faculty or residential college (never by individual); and (c) an anonymised aggregate view by faculty, college and week for authorised UM staff.
+- FR5.2: The system shall give each commuter personal climate feedback: the CO2 avoided on every completed trip with their running total, and a weekly CO2 summary notification every Monday with a short low-carbon commuting tip.
+- FR5.3: The system shall provide a sustainability dashboard that shows: (a) the user's CO2 avoided over time, with personalised insights and the Green Commuter Tier; (b) community totals and leaderboards by faculty or residential college (never by individual); and (c) an anonymised aggregate view by faculty, college and week for authorised UM staff, in which groups of fewer than five people are never shown.
+
+> Change, 24 Dec 2026: the earlier FR5.2 (pickup-group and departure-window recommendations) was replaced, because a pilot this size never has enough concurrent riders from one area for groups to form. Its prototype (`CommuterGroupingService`, unit-tested, shown only with sample data in demo mode) stays in the code base as future work.
 
 ### SDG 13.3 mapping by module
 

@@ -1,6 +1,6 @@
 # Video walkthrough and script
 
-Owner: Member 1 (script), Member 3 (recording and editing). Every member rewrites their own lines in their own words and rehearses them once. The lines below are a starting draft, not something to read word for word.
+Owner: Josephine (script), Yueqhi (recording and editing). Every member rewrites their own lines in their own words and rehearses them once. The lines below are a starting draft, not something to read word for word.
 
 **Deliverable:** 10 to 15 minutes, 10% of the course, due **12pm Sun 3 Jan 2027**.
 - Target **13:15**, hard limit 15:00.
@@ -35,29 +35,29 @@ Every part of the brief, with the segment that answers it.
 
 | # | Time | Segment | Speaker | FR caption |
 |---|---|---|---|---|
-| 1 | 0:00 - 1:15 | Project overview | Member 1 | SDG 13, Target 13.3 |
-| 2 | 1:15 - 2:00 | Demo: sign-up and profile | Member 1 | FR1.1, FR1.2, FR1.3 |
-| 3 | 2:00 - 3:05 | Demo: saved routes, feed, driver alert | Member 5 | FR2.1, FR2.3, FR2.2 |
-| 4 | 3:05 - 4:15 | Demo: booking, ticket, chat | Member 2, Member 3 | FR3.1, FR3.2, FR3.3 |
-| 5 | 4:15 - 5:15 | Demo: trip progress and trip end | Member 2 | FR3.2, FR4.1 |
-| 6 | 5:15 - 6:05 | Demo: safety | Member 6 | FR4.1, FR4.2, FR4.3 |
-| 7 | 6:05 - 7:45 | Demo: AI features and climate impact | Member 4 | FR5.1, FR5.2, FR5.3 |
-| 8 | 7:45 - 8:50 | Design and usability | Member 3 | |
-| 9 | 8:50 - 10:10 | Technical implementation | Member 2, Member 5 | |
-| 10 | 10:10 - 11:15 | Verification of NFRs | Member 6 | NFR1, NFR2 |
-| 11 | 11:15 - 12:15 | Stakeholder validation | Member 4, Member 3 | |
-| 12 | 12:15 - 13:15 | Closing, adoption at UM | Member 1 | |
+| 1 | 0:00 - 1:15 | Project overview | Josephine | SDG 13, Target 13.3 |
+| 2 | 1:15 - 2:00 | Demo: sign-up and profile | Josephine | FR1.1, FR1.2, FR1.3 |
+| 3 | 2:00 - 3:05 | Demo: saved routes, feed, driver alert | Shao Ern | FR2.1, FR2.3, FR2.2 |
+| 4 | 3:05 - 4:15 | Demo: booking, ticket, chat | Yurou, Yueqhi | FR3.1, FR3.2, FR3.3 |
+| 5 | 4:15 - 5:15 | Demo: trip progress and trip end | Yurou | FR3.2, FR4.1 |
+| 6 | 5:15 - 6:05 | Demo: safety | JasYH | FR4.1, FR4.2, FR4.3 |
+| 7 | 6:05 - 7:45 | Demo: AI features and climate impact | JasJY | FR5.1, FR5.2, FR5.3 |
+| 8 | 7:45 - 8:50 | Design and usability | Yueqhi | |
+| 9 | 8:50 - 10:10 | Technical implementation | Yurou, Shao Ern | |
+| 10 | 10:10 - 11:15 | Verification of NFRs | JasYH | NFR1, NFR2 |
+| 11 | 11:15 - 12:15 | Stakeholder validation | JasJY, Yueqhi | |
+| 12 | 12:15 - 13:15 | Closing, adoption at UM | Josephine | |
 
 Approximate speaking time:
 
 | Member | Time |
 |---|---|
-| Member 1 | 3:00 |
-| Member 2 | 2:25 |
-| Member 3 | 1:55 |
-| Member 4 | 2:05 |
-| Member 5 | 1:35 |
-| Member 6 | 1:55 |
+| Josephine | 3:00 |
+| Yurou | 2:25 |
+| Yueqhi | 1:55 |
+| JasJY | 2:05 |
+| Shao Ern | 1:35 |
+| JasYH | 1:55 |
 
 **The demo story (segments 2 to 7):** one morning commute and the ride home, on three phones.
 - **Aina**, passenger: off-campus student at Pacific Star with a class at FSKTM.
@@ -68,7 +68,7 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 
 ## 3. Script
 
-### Segment 1. Project overview (Member 1, 1:15)
+### Segment 1. Project overview (Josephine, 1:15)
 
 **Screen:**
 1. Title card: "UMPooling - verified carpooling for UM".
@@ -82,23 +82,23 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 >
 > UMPooling is a carpool app only for verified UM accounts. It gets students to class on time with someone they can trust, for a fair fuel share. Every ride shows the CO2 it avoids, and UM receives anonymised weekly data to plan with. That is awareness, action and institutional capacity in one app, and a campus where getting to class is easier and greener.
 
-### Segment 2. Sign-up and profile (Member 1, 0:45)
+### Segment 2. Sign-up and profile (Josephine, 0:45)
 
 **Caption:** FR1.1, FR1.2, FR1.3
 
 **Screen:**
-1. Emulator C: register with a gmail address. The error appears.
-2. Register with an unused @siswa.um.edu.my address, enter the code from the inbox, and pick Both in "How will you use UMPooling?".
+1. Emulator B: register with a gmail address. The error appears.
+2. Register with Hafiz's UM email (the account was deleted beforehand, see section 4), enter the code from the inbox, and pick Both in "How will you use UMPooling?". Name Hafiz, faculty FSKTM, area Pacific Star.
 3. Add the vehicle: type and fuel. The app has no screen for the emission factor, so add this caption in editing: *CO2 avoided = passengers x road distance (km) x emission factor. Petrol car 0.20, diesel 0.22, hybrid 0.13, electric 0.07, motorcycle 0.08 kg CO2 per km.*
 4. Emulator A: Aina's Profile with the verified badge, the Green Commuter Tier and her stats.
 
-> I am Member 1, the project manager, and I built Module 1.
+> I am Josephine, the project manager, and I built Module 1.
 >
 > Only UM emails can register, and the server checks it too, not just the app. That is FR1.1. You get in only after typing the code from your UM inbox, FR1.2. Then you choose passenger, driver or both. I am showing Hafiz, a driver who lives at Pacific Star and studies at FSKTM. Drivers have to add their vehicle, which sets the emission factor for CO2, as in this formula. The profile shows the verified badge and the Green Commuter Tier, FR1.3.
 >
 > Navigation: five tabs at the bottom. Home, Trips, the voice button in the middle, Notifications and Profile.
 
-### Segment 3. Saved routes, feed and driver alert (Member 5, 1:05)
+### Segment 3. Saved routes, feed and driver alert (Shao Ern, 1:05)
 
 **Caption:** FR2.1, FR2.3, FR2.2
 
@@ -107,17 +107,18 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 2. Aina: tap "Find ride" on the route. Available Rides opens filtered to her route.
 3. Sort by "Most CO2 saved". Point at the CO2 badge on Hafiz's card.
 4. Pre-recorded earlier: Aina posts a request for the ride home (FSKTM to Pacific Star, 5:30 pm). Hafiz's phone shows the push "Ride request near your route" with the time, seats and estimated CO2.
-   - This works only if Hafiz has a saved route FSKTM to Pacific Star with the time set to 17:30, or an open offer on that route leaving within 15 minutes of 17:30.
+   - This works only if Hafiz has a saved route FSKTM to Pacific Star with the time set to 17:30 (add it right after his sign-up, off camera), or an open offer on that route leaving within 15 minutes of 17:30.
+   - The time and destination in the push need migration 28 and the redeployed `swift-worker` (section 4).
    - The request time must still be in the future. If you record after 5:30 pm, use tomorrow 5:30 pm.
    - Record it with Members 1 and 5 together, Aina and Hafiz side by side.
 
-> I am Member 5, and I built Module 2, ride matching.
+> I am Shao Ern, and I built Module 2, ride matching.
 >
 > Aina saves the route she takes every week, FR2.1. One tap on "Find ride" opens the feed already filtered to that route. She can sort by nearest pickup, earliest time, lowest cost or most CO2 saved, and every offer shows the CO2 it avoids, FR2.3. So the climate impact is right there when she chooses.
 >
-> For the ride home she posts a request. The server finds drivers whose route starts within 500 metres, ends within 300 metres and leaves within 15 minutes of hers. Hafiz gets a push straight away with the time, the seats and the CO2 they would save together. That is FR2.2.
+> For the ride home she posts a request. The server finds drivers whose route starts within 500 metres, ends within 300 metres and leaves within 15 minutes of hers. Hafiz gets a push straight away with the departure time, the destination, the seats and the CO2 they would save together. In our tests it arrived in under a second. That is FR2.2.
 
-### Segment 4. Booking, ticket and chat (Member 2, then Member 3, 1:10)
+### Segment 4. Booking, ticket and chat (Yurou, then Yueqhi, 1:10)
 
 **Caption:** FR3.1, FR3.2, FR3.3
 
@@ -127,13 +128,13 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 3. Aina gets a "Booking accepted" banner. Tapping it opens her ticket with a 4-digit start code.
 4. Both phones side by side: Aina opens the chat from her ride in Trips. The header shows Hafiz's name, the route and the time. She sends "I'm at the Pacific Star guardhouse", and it appears on Hafiz's phone.
 
-> **Member 2:** I am Member 2, the lead developer. I built the database and booking.
+> **Yurou:** I am Yurou, the lead developer. I built the database and booking.
 >
 > The contribution is a fuel share, capped by the server, and paid outside the app, so it stays non-commercial. That is FR3.1. When Aina asks for a seat, one database transaction locks the offer, checks the seats and holds hers, so the last seat can never go to two people. Hafiz accepts, and Aina's ticket appears with a start code only she can see. That is FR3.2.
 >
-> **Member 3:** I am Member 3. I built the chat. Instead of a Telegram group, they agree the pickup point right here, in real time, and only the two of them can read it. That is FR3.3.
+> **Yueqhi:** I am Yueqhi. I built the chat. Instead of a Telegram group, they agree the pickup point right here, in real time, and only the two of them can read it. That is FR3.3.
 
-### Segment 5. Trip progress and trip end (Member 2, 1:00)
+### Segment 5. Trip progress and trip end (Yurou, 1:00)
 
 **Caption:** FR3.2, FR4.1
 
@@ -148,41 +149,41 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 >
 > Navigation: notifications open the right screen directly. Tapping "Your driver has arrived" opens Aina's ticket.
 
-### Segment 6. Safety (Member 6, 0:50)
+### Segment 6. Safety (JasYH, 0:50)
 
 **Caption:** FR4.1, FR4.2, FR4.3
 
 **Screen:**
-Member 6 can record this alone with Aina's account; Hafiz's phone is needed only to show his trust rating.
+JasYH can record this alone with Aina's account; Hafiz's phone is needed only to show his trust rating.
 
 1. During the trip, Aina's trip details: plate (shown once the trip starts), pickup and destination, and times.
 2. SOS: hold the button for 3 seconds. A dialog offers SMS or WhatsApp to her saved emergency contact. **Do not tap either.** Tap Cancel.
 3. After the trip, Aina rates Hafiz 5 stars with a comment. His trust rating updates.
 
-> I am Member 6, and I built Module 4, safety.
+> I am JasYH, and I built Module 4, safety.
 >
 > Every trip keeps a record of the plate, places and times, visible only to the people on the trip. That is FR4.1. During a trip, holding SOS for three seconds prepares a message with the trip, the car plate and her location for her saved emergency contact, by SMS or WhatsApp, and there is a button to call 999. It never sends by itself; you review it or cancel. That is FR4.2. After the trip each side rates the other once, and the ratings build the trust rating on the profile, FR4.3.
 
-### Segment 7. AI features and climate impact (Member 4, 1:40)
+### Segment 7. AI features and climate impact (JasJY, 1:40)
 
 **Caption:** FR5.1, FR5.2, FR5.3
 
 **Screen:**
 1. Aina taps the voice button and says: "Saya nak balik KK4 dari fakulti undang-undang petang ni pukul 5.30". The fields fill in: from Faculty of Law, to KK4, today 17:30. She checks them and confirms.
 2. Airplane mode on: **type** the same sentence in the voice screen's text box (speech recognition itself needs internet). The fields still fill in, from the parser on the phone.
-3. Demo mode, on emulator C before the staff sign-in: on the sign-in screen tap "Explore sample screens", then Notifications, then "Driver found for your group". The Pickup groups screen opens with a "Sample data" badge; say "sample data" aloud.
-4. Aina: tap the "Your week in CO₂" notification (needs migration 27 and the command in section 4). Carbon Footprint opens with the weekly chart, tip and tier. Scroll to the faculty and college leaderboards.
-5. Emulator C, staff analyst: Campus impact report with the week picker, the totals, the 8-week trend, the faculty table and Share.
+3. FR5.2: cut back for two seconds to the trip screen from segment 5 ("Added to your impact" and the new total). Then Aina taps the "Your week in CO₂" notification: last week's trips, CO2 and a tip.
+4. FR5.3: it opens Carbon Footprint with the weekly chart, insights and tier. Scroll to the faculty and college leaderboards.
+5. Emulator C, staff analyst: Campus impact report with the week picker, the totals, the 8-week trend, the faculty and college tables (Law and KK4 are missing: only 3 people each) and Share.
 
-> I am Member 4, the AI developer, and I built Module 5.
+> I am JasJY, the AI developer, and I built Module 5.
 >
 > Typing a full request while rushing to class is slow, so Aina just speaks, in English, Malay or both. The sentence goes to a cloud language model through our server, without her location or identity. It comes back as fields she checks and confirms before anything is booked. That is FR5.1. If the model is slow or offline, a parser on the phone fills the same fields. In our live checks the model answered in one to five seconds, refused a prompt-injection attempt, and when it was rate-limited the phone's parser still got the fields right.
 >
-> FR5.2 groups passengers from the same area and departure window. This screen uses sample data because our pilot does not have enough riders yet; on survey-based test data all 9 suggested groups were sensible.
+> FR5.2 is personal climate feedback. Every completed trip shows the CO2 it avoided and the new total, as you saw when the ride ended. The CO2 is a formula, not AI, and it matched our hand calculations in 12 of 12 cases. And every Monday each rider gets a summary of the week with a tip for the next one.
 >
-> FR5.3 turns trips into awareness. The CO2 is a formula, not AI, and it matched our hand calculations in 12 of 12 cases. Every Monday each rider gets a weekly CO2 summary with a tip. Leaderboards compare faculties and colleges, never individuals. And UM's staff analyst sees an anonymised weekly report, with groups under five people hidden, ready to share for sustainability planning.
+> FR5.3 is the dashboard: her CO2 over time, her tier, and leaderboards that compare faculties and colleges, never individuals. UM's staff analyst sees an anonymised weekly report, ready to share for sustainability planning. Any group under five people is hidden: Law and KK4 have three riders here, so they never appear. The other riders on these charts are sample accounts we loaded for the demo, because our pilot is still small.
 
-### Segment 8. Design and usability (Member 3, 1:05)
+### Segment 8. Design and usability (Yueqhi, 1:05)
 
 **Screen:**
 1. Light and dark theme side by side.
@@ -199,7 +200,7 @@ Member 6 can record this alone with Aina's account; Hafiz's phone is needed only
 >
 > For a diverse campus: the app is fully in English and Bahasa Melayu, switchable inside the app at any time, so local and international students can both use it, and place names match what students say. For users with different abilities, there is dark mode, large text that reflows, touch targets of at least 48 dp, TalkBack labels on every control, and voice input for anyone who finds typing hard. A status is never shown by colour alone; there are always words too.
 
-### Segment 9. Technical implementation (Member 2, then Member 5, 1:20)
+### Segment 9. Technical implementation (Yurou, then Shao Ern, 1:20)
 
 **Screen:**
 1. Architecture diagram: Android app (Kotlin, Compose, MVVM), Supabase (Auth, Postgres with PostGIS, Row Level Security, Realtime, Edge Functions), Gemini, Firebase Cloud Messaging.
@@ -207,33 +208,33 @@ Member 6 can record this alone with Aina's account; Hafiz's phone is needed only
 3. The matching query snippet with `st_dwithin`.
 4. The AI data flow: app, Edge Function, Gemini, JSON, user confirms.
 
-> **Member 2:** The app is Kotlin with Jetpack Compose, structured as MVVM. Our backend is Supabase. Postgres stores the data, and Row Level Security protects every table. Rules that matter, like booking, starting a trip and crediting CO2, are database functions, so the app cannot bypass them. Here is the seat lock: "select ... for update". Triggers write each notification to an inbox, and an Edge Function pushes it through Firebase. All of it is in 30 versioned SQL migrations, with more than 200 unit tests and lint on every change.
+> **Yurou:** The app is Kotlin with Jetpack Compose, structured as MVVM. Our backend is Supabase. Postgres stores the data, and Row Level Security protects every table. Rules that matter, like booking, starting a trip and crediting CO2, are database functions, so the app cannot bypass them. Here is the seat lock: "select ... for update". Triggers write each notification to an inbox, and an Edge Function pushes it through Firebase. All of it is in 31 versioned SQL migrations, with more than 200 unit tests and lint on every change.
 >
-> **Member 5:** For matching we use PostGIS. This query keeps drivers within 500 metres of the pickup and 300 metres of the destination, using real coordinates from our campus locations file. The map picker uses OpenStreetMap. For AI, the app never calls Gemini directly: an Edge Function holds the key, sends only the sentence, and returns checked JSON.
+> **Shao Ern:** For matching we use PostGIS. This query keeps drivers within 500 metres of the pickup and 300 metres of the destination, using real coordinates from our campus locations file. The map picker uses OpenStreetMap. For AI, the app never calls Gemini directly: an Edge Function holds the key, sends only the sentence, and returns checked JSON.
 
-### Segment 10. Verification of NFRs (Member 6, 1:05)
+### Segment 10. Verification of NFRs (JasYH, 1:05)
 
 **Screen:**
-1. NFR1 results table: notification latency, screen loads and the 100-user run, as median and 95th percentile against each target.
-2. NFR2 checklist with a result on every row.
-3. SQL output of a refused cross-user read.
+1. NFR1 results table (from `evidence/test-results.md`): notification latency, screen loads and the 100-user run, as median and 95th percentile against each target.
+2. NFR2: the `nfr2_live_checks.py` output, 39 of 39 PASS.
+3. One refused line close up, for example "set own usersRole: permission denied".
 
-> NFR1 is performance: a matching driver must get the alert within 5 seconds, and screens must load within 3 seconds with 100 users. We timed 20 alerts: median **[PENDING]** seconds, slowest **[PENDING]**. Main screens loaded in **[PENDING]** seconds at the 95th percentile, and with 100 simulated users the error rate was **[PENDING]**.
+> NFR1 is performance: a matching driver must get the alert within 5 seconds, and screens must load within 3 seconds with 100 users. We timed 20 alerts on the live system: all 20 arrived, median 0.8 seconds, slowest 1.3. Each main screen's data loaded in under half a second. Then 100 simulated users browsed for a minute: over 5,000 screen loads, no errors, and 95% under 0.2 seconds. The app itself starts in about 2 seconds on the emulator and a quarter of a second on a real phone.
 >
-> NFR2 is security and privacy. We tried what an attacker would: using the app before verifying, calling functions while signed out, reading another user's bookings and messages, making ourselves a staff analyst, and opening the staff report as a student. **[PENDING: result]**. Groups under five never appear in any report, and our repository holds no keys.
+> NFR2 is security and privacy. We tried what an attacker would: using the app before verifying, calling functions while signed out, reading another user's bookings and messages, making ourselves a staff analyst, and opening the staff report as a student. All 39 checks were refused or returned nothing. Groups under five never appear in any report, and a scan of all 226 commits found no keys.
 
-### Segment 11. Stakeholder validation (Member 4, then Member 3, 1:00)
+### Segment 11. Stakeholder validation (JasJY, then Yueqhi, 1:00)
 
 **Screen:**
 1. Survey charts.
 2. User test summary: SUS score, time to book, and the CO2 question.
 3. A UM unit quote, if one replied.
 
-> **Member 4:** The survey shaped our requirements. Matching was the top worry at 63%, so it became Module 2. Safety at 53% became Module 4. 70% said RM5 or less is fair for a short trip, which set the contribution cap. And 93% knew ride sharing cuts emissions, yet only 23% often think about it. That gap is why CO2 appears at every step.
+> **JasJY:** The survey shaped our requirements. Matching was the top worry at 63%, so it became Module 2. Safety at 53% became Module 4. 70% said RM5 or less is fair for a short trip, which set the contribution cap. And 93% knew ride sharing cuts emissions, yet only 23% often think about it. That gap is why CO2 appears at every step.
 >
-> **Member 3:** We then tested the app with **[PENDING: N]** UM students. They booked a ride in a median of **[PENDING]** seconds, and the average SUS score was **[PENDING]**. **[PENDING: X of N]** said seeing the CO2 made them more willing to carpool. Because of their feedback we **[PENDING: one change]**. **[PENDING: one sentence from the UM unit, or cut.]**
+> **Yueqhi:** We then tested the app with **[PENDING: N]** UM students. They booked a ride in a median of **[PENDING]** seconds, and the average SUS score was **[PENDING]**. **[PENDING: X of N]** said seeing the CO2 made them more willing to carpool. Because of their feedback we **[PENDING: one change]**. **[PENDING: one sentence from the UM unit, or cut.]**
 
-### Segment 12. Closing, adoption at UM (Member 1, 1:00)
+### Segment 12. Closing, adoption at UM (Josephine, 1:00)
 
 **Screen:** summary slide with four columns: achievements, lessons, next steps, adoption at UM.
 
@@ -249,13 +250,13 @@ Member 6 can record this alone with Aina's account; Hafiz's phone is needed only
 
 ## 4. Recording setup: three emulators and Google Meet
 
-Member 1 runs **three emulators** on one PC. Everyone joins a Google Meet, and each member speaks their own segment with their camera on.
+Josephine runs **three emulators** on one PC. Everyone joins a Google Meet, and each member speaks their own segment with their camera on.
 
 | Emulator | Account | Used in segments |
 |---|---|---|
 | A (left) | Aina, passenger, Pacific Star | 2, 3, 4, 5, 6, 7, 8 |
-| B (right) | Hafiz, driver (Both role, car with 4 seats, saved route FSKTM to Pacific Star at 17:30) | 3, 4, 5 |
-| C | Sign-up take first, then demo mode (signed out), then the staff analyst account | 2, 7 |
+| B (right) | Hafiz, created live in segment 2 (Both role, car with 4 seats, saved route FSKTM to Pacific Star at 17:30) | 2, 3, 4, 5 |
+| C | The staff analyst account | 7 |
 
 Why three:
 - Chat (segment 4) and trip progress (segment 5) need passenger and driver **side by side**.
@@ -263,25 +264,33 @@ Why three:
 - A fourth emulator is not needed.
 
 Sign-up take (segment 2):
-- It needs a UM email that has never registered, plus its inbox for the code.
-- If no team email is unused, a teammate who has not signed up can record it on their own PC and share their screen.
+- Hafiz's UM email must be free again: run `supabase/demo/delete_account.sql` with that email first (section 4, prep). Have the inbox open for the code.
+- Josephine signs out of her own account on emulator B before the take.
 
 Capture:
 - In Meet, share the **entire screen** (not one window), with A and B side by side.
 - Record locally with OBS for a sharper image; Meet carries the voices. Use Meet's own recording only if your UM account allows it, and check before the day.
 
+Prep, in the Supabase SQL editor (in this order):
+1. Run migrations 27 and 28, and redeploy the `swift-worker` Edge Function (Dashboard, Edge Functions, swift-worker, paste `index.ts` and `notification_logic.ts`).
+2. `supabase/demo/delete_account.sql` with Hafiz's email typed in place of the placeholder (do not commit that copy).
+3. On the recording day, after 09:00: `supabase/demo/seed_demo_data.sql`. It loads the sample riders and Aina's nine past rides; the last table shows trips per week.
+4. `select public.send_weekly_impact_summaries();` so Aina gets last week's summary.
+5. After recording: `supabase/demo/remove_demo_data.sql`.
+
 Order of takes (so the data is in the right state):
+0. **Segment 2 (sign-up)** on emulator B, then off camera: Hafiz adds an emergency contact, his vehicle (plate, model, colour, fuel), and the saved route FSKTM to Pacific Star at 17:30.
 1. **Segment 3, step 4 (driver alert):** Aina posts the evening request. Cancel it after the take so it does not clutter Trips.
 2. **Hafiz's morning offer:** post it with a departure **less than 2 hours ahead**, because the pickup buttons open 2 hours before departure.
 3. **Segments 4, 5 and 6:** run them in one continuous session.
-4. **Demo mode (segment 7, step 3):** on emulator C, signed out, tap "Explore sample screens". Exit demo afterwards and sign in as the staff analyst.
-5. **Weekly summary:** run migration 27 on the live project first. Then, before segment 7, run `select public.send_weekly_impact_summaries(date '<this Monday>');` so Aina has the notification.
-6. **Staff report:** record it last. It shows numbers only once a faculty or college has 5 or more riders in a week; otherwise film its empty state and explain the privacy rule.
+4. **Segment 7:** the weekly summary is already in Aina's inbox (prep step 4).
+5. **Staff report:** record it last, on emulator C.
 
 ## 5. Before recording
 
-- [ ] Every [PENDING] is replaced or cut.
-- [ ] Test accounts renamed to Aina and Hafiz (the passenger test account's display name is currently a number; change it in Profile) (passenger and driver) and given the staff analyst role (sustainability officer). Pacific Star is set as their area. No real names, emails or phone numbers on screen.
+- [ ] Every [PENDING] is replaced or cut (segments 10 and 11: only segment 11's user-test lines are left).
+- [ ] Aina is set (display name Aina, FSKTM, Pacific Star: done on 23 Dec). Hafiz is created live in segment 2. No real names, emails or phone numbers on screen.
+- [ ] Prep steps 1 to 4 in section 4 are done; the seed's last table shows trips in every week, including this one.
 - [ ] Clean data: no stray offers or notifications, Malaysia time on every emulator, tidy battery and signal icons.
 - [ ] Push works on all three emulators. The Gemini key is active.
 - [ ] The airplane-mode take is ready for the offline parser.

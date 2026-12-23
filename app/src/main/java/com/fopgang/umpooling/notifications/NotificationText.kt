@@ -33,7 +33,19 @@ internal fun inboxText(entry: Map<String, String>, resources: Resources): InboxT
         "driver_on_the_way" -> InboxText(s(R.string.inbox_driver_on_the_way), s(R.string.inbox_driver_on_the_way_body), booking, NotificationGlyph.Car, viewBooking)
         "driver_arrived" -> InboxText(s(R.string.inbox_driver_arrived), s(R.string.inbox_driver_arrived_body), booking, NotificationGlyph.Car, viewBooking)
         "message" -> InboxText(s(R.string.inbox_message, name), entry["preview"].orEmpty(), NotificationCategory.Messages, NotificationGlyph.Message, s(R.string.notif_open_messages))
-        "ride_request_nearby" -> InboxText(s(R.string.inbox_ride_request_nearby), s(R.string.inbox_ride_request_nearby_body), NotificationCategory.Matches, NotificationGlyph.Group, s(R.string.notif_view_match))
+        "ride_request_nearby" -> {
+            // FR2.2 (migration 28): departure time, destination, seats and this driver's CO2 estimate.
+            val departs = entry["departure_time"]?.let { runCatching { java.time.OffsetDateTime.parse(it) }.getOrNull() }
+                ?.atZoneSameInstant(java.time.ZoneId.of("Asia/Kuala_Lumpur"))
+                ?.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", resources.configuration.locales[0]))
+            val seats = entry["seats"]?.toIntOrNull() ?: 1
+            val co2 = entry["co2_kg"]?.toDoubleOrNull()
+            val body = if (departs != null && co2 != null) {
+                s(R.string.notif_request_summary, departs, place(entry["destination"]) ?: s(R.string.notif_campus),
+                    resources.getQuantityString(R.plurals.home_seats, seats, seats), String.format(resources.configuration.locales[0], "%.2f", co2))
+            } else s(R.string.inbox_ride_request_nearby_body)
+            InboxText(s(R.string.inbox_ride_request_nearby), body, NotificationCategory.Matches, NotificationGlyph.Group, s(R.string.notif_view_match))
+        }
         "ride_offered" -> InboxText(s(R.string.inbox_ride_offered), s(R.string.inbox_ride_offered_body, name), NotificationCategory.Matches, NotificationGlyph.Group, s(R.string.my_trips))
         "ride_offer_declined" -> InboxText(s(R.string.inbox_ride_offer_declined), s(R.string.inbox_ride_offer_declined_body, name), NotificationCategory.Matches, NotificationGlyph.Group, viewRide)
         "trip_started" -> InboxText(s(R.string.inbox_trip_started), s(R.string.inbox_trip_started_body), booking, NotificationGlyph.Car, viewTrip)

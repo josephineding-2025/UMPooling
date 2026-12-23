@@ -1,4 +1,6 @@
-# AI Commuter Assistant Design Specification (Module 5: FR5.1 & FR5.2)
+# AI Commuter Assistant Design Specification (Module 5: FR5.1 and the grouping prototype)
+
+> Update, 24 Dec 2026: pickup grouping is no longer a requirement. FR5.2 is now personal climate feedback (see `docs/UMPooling.md`). The grouping design below documents the prototype, which is kept as future work.
 
 > **Module:** Module 5 — AI Commuter Assistant & Carbon Dashboard  
 > **Requirement IDs:** FR5.1 (Natural-Language Ride Request Parser), FR5.2 (Intelligent Passenger Grouping & Recommendation)  

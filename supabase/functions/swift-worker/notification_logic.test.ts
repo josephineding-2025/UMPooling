@@ -49,6 +49,14 @@ test("matching text shows requested seats, not fabricated vehicle availability",
     assert.match(requestBody(2, 1.3333), /request for 2 seat/);
     assert.match(requestBody(2, 1.3333), /1.33 kg/);
 });
+test("FR2.2: the alert names the departure time (Malaysia) and destination when known", () => {
+    assert.equal(
+        requestBody(1, 0.2222, "2026-12-24T09:30:00Z", "Kolej Kediaman Keempat"),
+        "Departs Thu 24 Dec, 17:30 to Kolej Kediaman Keempat. A request for 1 seat(s) matches your route. Estimated CO2 saved: 0.22 kg.",
+    );
+    assert.match(requestBody(1, 0.5, "2026-12-24T09:30:00Z", "  "), /^Departs Thu 24 Dec, 17:30\. A request/);
+    assert.match(requestBody(1, 0.5, "not a date", "FSKTM"), /^To FSKTM\. A request/);
+});
 
 test("push delivery respects account settings, category and Malaysia quiet hours", () => {
     const settings = {

@@ -1,0 +1,44 @@
+NFR2 live checks - 2026-12-23 15:42 UTC - live Supabase project - commit 385850e
+Sessions: a passenger account, a second commuter account (Both), a staff analyst account. No identifiers printed.
+
+PASS | Unverified access | Sign-up with a non-UM email is refused by the server | HTTP 500 P0001 Registration requires a UM email address
+PASS | Signed out       | All 25 app functions refused without a session       | 25 of 25 refused
+PASS | Signed out       | read users                                           | HTTP 401 42501 permission denied for table users
+PASS | Signed out       | read bookings                                        | HTTP 401 42501 permission denied for table bookings
+PASS | Signed out       | read messages                                        | HTTP 401 42501 permission denied for table messages
+PASS | Signed out       | read ratings                                         | HTTP 401 42501 permission denied for table ratings
+PASS | Signed out       | read notifications                                   | HTTP 401 42501 permission denied for table notifications
+PASS | Signed out       | read trip_impact_credits                             | HTTP 401 42501 permission denied for table trip_impact_credits
+PASS | Signed out       | read saved_routes                                    | HTTP 200, 0 rows
+PASS | Signed out       | read ride_requests                                   | HTTP 200, 0 rows
+PASS | Signed out       | read sos_alerts                                      | HTTP 200, 0 rows
+PASS | Signed out       | read trip_offers                                     | HTTP 200, 0 rows
+PASS | Signed out       | read trips                                           | HTTP 401 42501 permission denied for table trips
+PASS | Signed out       | read user_impact_stats                               | HTTP 401 42501 permission denied for table user_impact_stats
+PASS | Signed out       | read staff_impact_dashboard                          | HTTP 401 42501 permission denied for view staff_impact_dashboard
+PASS | Signed out       | read impact_reporting_cells                          | HTTP 401 42501 permission denied for table impact_reporting_cells
+PASS | Signed out       | read push_preferences                                | HTTP 401 42501 permission denied for table push_preferences
+PASS | Signed out       | read public_profiles                                 | HTTP 401 42501 permission denied for view public_profiles
+PASS | Cross-user read  | users of another user                                | HTTP 200, 0 rows
+PASS | Cross-user read  | bookings of another user                             | HTTP 200, 0 rows
+PASS | Cross-user read  | notifications of another user                        | HTTP 200, 0 rows
+PASS | Cross-user read  | trip_impact_credits of another user                  | HTTP 200, 0 rows
+PASS | Cross-user read  | saved_routes of another user                         | HTTP 200, 0 rows
+PASS | Cross-user read  | ride_requests of another user                        | HTTP 200, 0 rows
+PASS | Cross-user read  | sos_alerts of another user                           | HTTP 200, 0 rows
+PASS | Cross-user read  | push_preferences of another user                     | HTTP 200, 0 rows
+PASS | Cross-user read  | user_impact_stats of another user                    | HTTP 200, 0 rows
+PASS | Cross-user read  | messages outside own conversations                   | HTTP 200, 7 visible, 0 outside own conversations
+PASS | Cross-user edit  | update another user's profile                        | HTTP 200, 0 rows
+PASS | Cross-user edit  | update another user's booking                        | HTTP 403 42501 permission denied for table bookings
+PASS | Own privileges   | set own usersRole                                    | HTTP 403 42501 permission denied for table users
+PASS | Own privileges   | set own trust_rating                                 | HTTP 403 42501 permission denied for table users
+PASS | Own privileges   | set_my_role('staffAnalyst')                          | HTTP 400 P0001 Role must be passengers, drivers or both
+PASS | Own privileges   | role unchanged afterwards                            | role is passengers
+PASS | Staff only       | commuter calls staff_impact_weeks                    | HTTP 200, 0 rows
+PASS | Staff only       | commuter reads staff_impact_dashboard                | HTTP 200, 0 rows
+PASS | Staff only       | commuter reads impact_reporting_cells                | HTTP 200, 0 rows
+PASS | Staff only       | staff analyst calls staff_impact_weeks (control)     | HTTP 200, 0 rows
+PASS | Group privacy    | staff cells with fewer than 5 users                  | HTTP 200, 0 cells, 0 under 5
+
+39 of 39 checks passed

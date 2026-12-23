@@ -130,7 +130,8 @@ fun ScheduleRideScreen(
                             pickupGeo = pickupGeo,
                             destinationGeo = destGeo,
                             preferredTime = isoTimestamp,
-                            requestedSeats = criteria.seats
+                            requestedSeats = criteria.seats,
+                            destinationZone = criteria.destination?.name?.takeIf { it.isNotBlank() }?.take(120)
                         )
                         repository.createRideRequest(request).fold(
                             onSuccess = {

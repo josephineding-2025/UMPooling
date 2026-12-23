@@ -24,7 +24,7 @@ One line per requirement. The owner ticks the box in the commit that finishes it
 
 ## Module 5: AI Commuting Assistant and Climate Impact Analytics
 - [x] FR5.1 Natural-language request parser (Member 4)
-- [x] FR5.2 Pickup grouping and departure windows (Member 4)
+- [x] FR5.2 Personal climate feedback: CO2 per completed trip, running total, Monday weekly summary with a tip (replaces pickup grouping, 24 Dec)
 - [x] FR5.3 Dashboard: personal CO2, community leaderboards, anonymised staff view (Member 4, UI Member 3)
 
 ## Non-functional

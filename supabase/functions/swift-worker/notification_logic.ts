@@ -67,8 +67,31 @@ export function shouldDeliverPush(
     }[table];
 }
 
-export function requestBody(seats: number, estimatedCo2: number): string {
-    return `A request for ${seats} seat(s) matches your route. Estimated CO2 saved: ${
+/** "Wed 24 Dec, 17:30" in Malaysia time, or null for a missing or invalid timestamp. */
+export function malaysiaTime(iso: unknown): string | null {
+    if (typeof iso !== "string") return null;
+    const when = new Date(iso);
+    if (Number.isNaN(when.getTime())) return null;
+    const p = Object.fromEntries(
+        new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Kuala_Lumpur", weekday: "short", day: "numeric", month: "short",
+            hour: "2-digit", minute: "2-digit", hour12: false,
+        }).formatToParts(when).map((part) => [part.type, part.value]),
+    );
+    return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`;
+}
+
+/** FR2.2: departure time, destination, requested seats and the estimated CO2 saved. */
+export function requestBody(
+    seats: number,
+    estimatedCo2: number,
+    departure?: unknown,
+    destination?: unknown,
+): string {
+    const when = malaysiaTime(departure);
+    const where = typeof destination === "string" && destination.trim() ? destination.trim() : null;
+    const trip = when && where ? `Departs ${when} to ${where}. ` : when ? `Departs ${when}. ` : where ? `To ${where}. ` : "";
+    return `${trip}A request for ${seats} seat(s) matches your route. Estimated CO2 saved: ${
         estimatedCo2.toFixed(2)
     } kg.`;
 }

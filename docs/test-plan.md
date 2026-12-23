@@ -48,7 +48,7 @@ Format: Given, When, Then. Test type: U = unit, D = database, M = manual on devi
 | FR4.2 | An active trip with a saved emergency contact | The user holds SOS for three seconds | A cancellable prepared message with trip details and location opens in SMS or WhatsApp. Releasing early cancels | M |
 | FR4.3 | A completed trip | A passenger rates the driver, then tries again | The first rating is saved and the driver's trust rating updates. The repeat is refused. A no-show or outsider cannot rate | D, M |
 | FR5.1 | The voice or text request box | The user says "tomorrow 8am from Tiara Damansara to FSKTM, 2 seats" | Fields are pre-filled for review. A wrong or empty result falls back to manual entry. The user must still confirm | U, M |
-| FR5.2 | Several requests from one residential area and time | The grouping runs | Suggested pickup groups and a departure window are shown | U |
+| FR5.2 | A user who completed trips last week | The trip ends, and the Monday summary job runs | The trip screen shows the CO2 credited and the new total; the user gets one "Your week in CO2" notification with the week's trips, CO2 and a tip, which opens the dashboard | U, D |
 | FR5.3 | A user with completed trips and other users in the same faculty | The user opens the dashboard | Personal CO2 and tier are correct. Leaderboards show only groups of 5 or more, never individuals. A commuter cannot open the staff view | U, D, M |
 
 ## 4. NFR1 Performance

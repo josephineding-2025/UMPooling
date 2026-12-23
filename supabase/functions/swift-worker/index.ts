@@ -222,7 +222,12 @@ async function handleRequest(req: Request): Promise<Response> {
                 notices.push({
                     userId: match.driver_id,
                     title: "Ride Request Near Your Route",
-                    body: requestBody(record.requested_seats ?? 1, Number(co2)),
+                    body: requestBody(
+                        record.requested_seats ?? 1,
+                        Number(co2),
+                        record.preferred_time,
+                        record.destination_zone,
+                    ),
                     data: { ...baseData, estimated_co2_kg: String(co2) },
                 });
             }
