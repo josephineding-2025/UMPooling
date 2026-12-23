@@ -40,6 +40,18 @@ internal fun inboxText(entry: Map<String, String>, resources: Resources): InboxT
         "passenger_confirmed_end" -> InboxText(s(R.string.inbox_passenger_confirmed_end), s(R.string.inbox_passenger_confirmed_end_body, name), booking, NotificationGlyph.Check, viewTrip)
         "trip_end_requested" -> InboxText(s(R.string.inbox_trip_end_requested), s(R.string.inbox_trip_end_requested_body), booking, NotificationGlyph.Check, viewTrip)
         "trip_completed" -> InboxText(s(R.string.inbox_trip_completed), s(R.string.inbox_trip_completed_body), booking, NotificationGlyph.Star, s(R.string.inbox_see_co2))
+        "weekly_summary" -> {
+            val trips = entry["trips"]?.toIntOrNull() ?: 0
+            val co2 = entry["co2_kg"]?.toDoubleOrNull() ?: 0.0
+            val total = entry["total_co2_kg"]?.toDoubleOrNull() ?: co2
+            val week = entry["week_start"]?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+                ?.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)) ?: ""
+            // SDG 13.3 education: the tip moves from starting out to making it a habit.
+            val tip = s(if (trips >= 3) R.string.weekly_tip_habit else R.string.weekly_tip_more)
+            InboxText(s(R.string.inbox_weekly_summary),
+                resources.getQuantityString(R.plurals.inbox_weekly_summary_body, trips, week, co2, trips, total) + " " + tip,
+                booking, NotificationGlyph.Star, s(R.string.inbox_see_dashboard))
+        }
         "trip_cancelled" -> InboxText(s(R.string.inbox_trip_cancelled), s(R.string.inbox_trip_cancelled_body), booking, NotificationGlyph.Car, viewTrip)
         else -> null
     }

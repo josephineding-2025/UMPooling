@@ -60,6 +60,12 @@ class NotificationViewModelTest {
             assertEquals(rows.map(::notificationIdentity).toSet(), fake.marks)
         } finally { scope.cancel() }
     }
+    @Test fun weeklySummaryOpensTheDashboard() {
+        val summary = mapOf("notification_id" to "n1", "kind" to "weekly_summary", "week_start" to "2026-12-21",
+            "trips" to "2", "co2_kg" to "1.2", "total_co2_kg" to "3.4")
+        assertEquals("dashboard", inboxRoute(summary))
+    }
+
     @Test fun arrivalMetadataDoesNotChangeIdentity() {
         val payload = mapOf("booking_id" to "one")
         assertEquals(notificationIdentity(payload), notificationIdentity(payload + ("_received_at" to "123")))

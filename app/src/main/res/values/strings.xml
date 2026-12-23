@@ -832,6 +832,14 @@
     <string name="inbox_your_ride">your ride</string>
     <string name="inbox_view_ride">View ride</string>
     <string name="inbox_see_co2">See CO\u2082 saved</string>
+    <string name="inbox_weekly_summary">Your week in CO\u2082</string>
+    <string name="inbox_see_dashboard">See my impact</string>
+    <string name="weekly_tip_more">Tip: share the same ride on two more days next week to double what you avoid.</string>
+    <string name="weekly_tip_habit">Tip: keep your regular carpool going, and ask a classmate on your route to join.</string>
+    <plurals name="inbox_weekly_summary_body">
+        <item quantity="one">Week of %1$s: you avoided %2$.2f kg CO\u2082 in %3$d shared trip. %4$.2f kg in total so far.</item>
+        <item quantity="other">Week of %1$s: you avoided %2$.2f kg CO\u2082 in %3$d shared trips. %4$.2f kg in total so far.</item>
+    </plurals>
     <string name="inbox_booking_requested">New booking request</string>
     <string name="inbox_booking_requested_body">%1$s asked to join %2$s.</string>
     <string name="inbox_ride_offer_accepted">Ride offer accepted</string>

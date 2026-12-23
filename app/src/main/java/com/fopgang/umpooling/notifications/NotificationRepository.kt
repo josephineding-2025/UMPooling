@@ -73,6 +73,8 @@ class NotificationRepository(private val owner: String) : NotificationGateway {
     }
 
     override suspend fun resolve(payload: Map<String, String>): Result<String> {
+        // A weekly CO2 summary links to no ride, only to the user's own dashboard.
+        if (payload["kind"] == "weekly_summary") return Result.success("dashboard")
         // Reading the linked row first proves the user may still open it (RLS).
         val checked = coordination.resolveNotification(payload.filterKeys { it in destinationKeys && it != "notification_id" })
         return checked.map { fallback -> inboxRoute(payload) ?: fallback }
@@ -93,6 +95,7 @@ internal fun inboxRoute(entry: Map<String, String>): String? {
         "trip_completed" -> trip?.let { "trip_impact/$it" }
         "ride_offered" -> "my_trips"
         "ride_request_nearby" -> "ride_requests"
+        "weekly_summary" -> "dashboard"
         else -> null
     }
 }

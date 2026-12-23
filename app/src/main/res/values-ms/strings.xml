@@ -821,6 +821,13 @@
     <string name="inbox_your_ride">tumpangan anda</string>
     <string name="inbox_view_ride">Lihat tumpangan</string>
     <string name="inbox_see_co2">Lihat CO\u2082 dijimatkan</string>
+    <string name="inbox_weekly_summary">Minggu anda dalam CO\u2082</string>
+    <string name="inbox_see_dashboard">Lihat impak saya</string>
+    <string name="weekly_tip_more">Tip: kongsi perjalanan yang sama dua hari lagi minggu depan untuk menggandakan CO\u2082 yang dielakkan.</string>
+    <string name="weekly_tip_habit">Tip: teruskan perkongsian kereta anda, dan ajak rakan sekelas di laluan yang sama untuk menyertai.</string>
+    <plurals name="inbox_weekly_summary_body">
+        <item quantity="other">Minggu bermula %1$s: anda mengelakkan %2$.2f kg CO\u2082 dalam %3$d perjalanan dikongsi. Jumlah setakat ini %4$.2f kg.</item>
+    </plurals>
     <string name="inbox_booking_requested">Permintaan tempahan baharu</string>
     <string name="inbox_booking_requested_body">%1$s ingin menyertai %2$s.</string>
     <string name="inbox_ride_offer_accepted">Tawaran tumpangan diterima</string>
