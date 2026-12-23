@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.fopgang.umpooling.data.UserRole
@@ -275,14 +277,17 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                                     containerColor = if (dark) Color.Transparent else Color.Black,
                                     contentColor = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White,
                                 )) {
-                                if (dark) Icon(painterResource(R.drawable.home_frame5), null, Modifier.size(19.dp))
-                                else FigmaIcon(R.drawable.home_frame5, Modifier.size(19.dp))
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = null,
+                                    Modifier.size(19.dp)
+                                )
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     stringResource(R.string.find_carpool),
                                     fontFamily = FontFamily.SansSerif,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     color = LocalContentColor.current
                                 )
@@ -298,14 +303,18 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                                         containerColor = if (dark) Color.Transparent else Color.Black,
                                         contentColor = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White,
                                     )) {
-                                    if (dark) Icon(painterResource(R.drawable.home_frame6), null, Modifier.size(22.dp))
-                                    else FigmaIcon(R.drawable.home_frame6, Modifier.size(22.dp))
+                                    Icon(
+                                        Icons.Default.Add,
+                                        contentDescription = null,
+                                        Modifier.size(22.dp)
+                                    )
                                     Spacer(Modifier.width(12.dp))
                                     Text(
                                         stringResource(R.string.offer_ride),
                                         fontFamily = FontFamily.SansSerif,
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
                                         color = LocalContentColor.current
                                     )
                                 }
