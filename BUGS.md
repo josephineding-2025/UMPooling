@@ -6,9 +6,9 @@ Test round 1: full-system run on a phone and emulator, 21 Dec 2026, found by Mem
 
 Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GMT) until 19:39 on 21 Dec, so the app thought it was 8 hours later than it was. It was corrected to network time and Asia/Kuala_Lumpur. Every check that uses the device clock (offer in the future, already departed, ride now or later) was retested with the correct clock on 22 Dec (B-10, B-13, B-14). Before each test day, check that every test device shows the correct Malaysia time.
 
-## Week 9 device-test round summary (23 Dec 2026, Member 5)
+## Device-test round summary - Week 11 (23 Dec 2026, Member 5)
 
-Complete record of every issue raised and every change made in the Week 9 real-device
+Complete record of every issue raised and every change made in the Week 11 real-device
 testing round (phone: Vivo V2319; emulator: Pixel 10). Code on branch
 `fix/week9-device-testing`, commits 7aaa796..88eee33. Unit tests: 212 pass throughout.
 

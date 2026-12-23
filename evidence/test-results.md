@@ -32,7 +32,7 @@ Live Supabase migration status: migrations 1-24 assumed applied on shared projec
 | FR5.2 Grouping | Unit tests | NOT RUN | | | |
 | FR5.3 Dashboard | Unit tests, device, privacy threshold test | NOT RUN | | | |
 
-## Week 9 retest after migrations 25/26/27 (23 Dec 2026, Member 5)
+## Retest after migrations 25/26/27 - Week 11 (23 Dec 2026, Member 5)
 
 Retest on the physical phone (Vivo V2319) after Member 2 ran migrations 25
 (client RLS policies), 26 (users.passenger_seats) and 27 (circuity 1.8) on the
