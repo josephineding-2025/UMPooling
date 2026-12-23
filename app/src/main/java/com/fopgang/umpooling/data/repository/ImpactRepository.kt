@@ -7,6 +7,8 @@ import io.github.jan.supabase.postgrest.query.Order
 import java.time.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 @Serializable
 data class PersonalImpact(
@@ -22,6 +24,14 @@ data class StaffImpactCell(
     @SerialName("week_start") val weekStart: String,
     @SerialName("group_type") val groupType: String,
     @SerialName("group_name") val groupName: String,
+    @SerialName("active_user_count") val users: Int,
+    @SerialName("trip_count") val trips: Int,
+    @SerialName("total_distance_km") val distanceKm: Double,
+    @SerialName("total_co2_saved_kg") val co2Kg: Double,
+)
+@Serializable
+data class StaffImpactWeek(
+    @SerialName("week_start") val weekStart: String,
     @SerialName("active_user_count") val users: Int,
     @SerialName("trip_count") val trips: Int,
     @SerialName("total_distance_km") val distanceKm: Double,
@@ -80,6 +90,14 @@ class ImpactRepository {
     suspend fun campus(): Result<CampusImpactTotals?> = suspendRunCatching {
         SupabaseClientProvider.client.postgrest.rpc("campus_impact_summary")
             .decodeList<CampusImpactTotals>().singleOrNull()
+    }
+
+    /** Campus totals per week for staff analysts; weeks with fewer than 5 commuters are left out. */
+    suspend fun staffWeeks(from: LocalDate, to: LocalDate): Result<List<StaffImpactWeek>> = suspendRunCatching {
+        SupabaseClientProvider.client.postgrest.rpc("staff_impact_weeks", buildJsonObject {
+            put("p_from", from.toString())
+            put("p_to", to.toString())
+        }).decodeList<StaffImpactWeek>()
     }
 
     suspend fun staffCells(weekStart: LocalDate): Result<List<StaffImpactCell>> = suspendRunCatching {
