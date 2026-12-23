@@ -113,13 +113,21 @@ fun OfferRideScreen(
     val enabled = !screenState.isLoading && !isPosting && submissionState != RideSubmissionState.Success
 
     val publishFailedMessage = stringResource(R.string.offer_publish_failed)
-    var amountEdited by rememberSaveable { mutableStateOf(false) }
+    // Plain remember (not rememberSaveable): the flag must reset every time the screen is
+    // reopened, otherwise one manual slider move in an earlier session permanently disables
+    // the auto-suggestion for every future route (B-46 device feedback).
+    var amountEdited by remember { mutableStateOf(false) }
+    var appliedForDistance by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(estimatedDistanceKm) {
         val suggested = estimatedDistanceKm?.let {
             (it * 0.32 * 2).roundToInt() / 2.0
         }?.coerceIn(0.0, screenState.policy.maxContributionSen / 100.0)
-        if (!amountEdited && suggested != null && suggested > 0) {
+        if (suggested != null && suggested > 0 && estimatedDistanceKm != appliedForDistance) {
+            // The route changed (or the first distance arrived): follow the suggestion.
+            // A user adjustment only holds while the same route stays selected.
             draft = draft.copy(contributionSen = (suggested * 100).roundToInt())
+            amountEdited = false
+            appliedForDistance = estimatedDistanceKm
         }
     }
     val submit: () -> Unit = {
