@@ -62,6 +62,18 @@ internal fun VehicleFields(
     ProfileText(R.string.vehicle_colour, form.vehicleColour, bad(ProfileField.COLOUR), enabled, capitalize = true) {
         onEdit { f -> f.copy(vehicleColour = it.take(ProfileRules.COLOUR_MAX)) }
     }
+    if (form.vehicleType == "car") {
+        SectionLabel(R.string.passenger_seats_label)
+        Text(
+            stringResource(R.string.passenger_seats_hint),
+            fontSize = 13.sp, color = RideMuted.brandInk,
+        )
+        Choices(
+            options = ProfileRules.passengerSeatOptions.map { it.toString() to R.string.passenger_seats_option },
+            selected = form.passengerSeats.takeIf { it in ProfileRules.passengerSeatOptions }?.toString() ?: "",
+            enabled = enabled,
+        ) { seats -> onEdit { f -> f.copy(passengerSeats = seats.toIntOrNull() ?: 0) } }
+    }
     SectionLabel(R.string.fuel_label)
     Choices(
         options = ProfileRules.fuelCategories(form.vehicleType).map { it to fuelLabel(it) },

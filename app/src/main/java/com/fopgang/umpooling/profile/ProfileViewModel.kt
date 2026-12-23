@@ -147,12 +147,15 @@ internal fun UserProfile.toForm() = ProfileForm(
     vehicleModel = vehicleModel.orEmpty(),
     fuelCategory = fuelCategory.orEmpty(),
     vehicleColour = vehicleColour.orEmpty(),
+    passengerSeats = passengerSeats ?: 0,
 )
 
-/** Keeps vehicle choices consistent: a motorcycle is petrol only, a new type needs a valid fuel. */
+/** Keeps vehicle choices consistent: a motorcycle is petrol only, a new type needs a valid fuel,
+ *  and seat capacity only applies to cars (B-43). */
 internal fun ProfileForm.tidied(): ProfileForm {
     val fuels = ProfileRules.fuelCategories(vehicleType)
-    return if (fuelCategory.isNotEmpty() && fuelCategory !in fuels) copy(fuelCategory = fuels.first()) else this
+    val fuelFixed = if (fuelCategory.isNotEmpty() && fuelCategory !in fuels) copy(fuelCategory = fuels.first()) else this
+    return if (vehicleType != "car" && fuelFixed.passengerSeats != 0) fuelFixed.copy(passengerSeats = 0) else fuelFixed
 }
 
 /** Used in demo mode so the screens work without a backend. Nothing is stored. */

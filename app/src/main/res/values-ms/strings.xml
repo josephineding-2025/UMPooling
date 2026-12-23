@@ -39,6 +39,10 @@
     <string name="available">Tersedia</string>
     <string name="close">Tutup</string>
     <string name="demo_title">Pratonton Reka Bentuk</string>
+    <string name="notice_title">Sila perhatikan</string>
+<string name="passenger_seats_label">Tempat duduk penumpang</string>
+    <string name="passenger_seats_hint">Berapa ramai penumpang boleh menumpang? Kereta 5 tempat duduk menawarkan sehingga 4, kereta 7 tempat duduk sehingga 6.</string>
+    <string name="passenger_seats_option">%1$d tempat duduk</string>
     <string name="not_connected">Tindakan ini memerlukan integrasi pelayan pasukan.</string>
     <string name="get_started">Mulakan</string>
     <string name="already_account">Saya sudah mempunyai akaun</string>
@@ -246,6 +250,10 @@
     <string name="live_offer_empty">Tiada perjalanan tersedia</string>
     <string name="live_offer_empty_hint">Cuba tarikh lain atau kurangkan bilangan tempat duduk.</string>
     <string name="live_booking_review">Semak tempahan</string>
+    <string name="seats_selector_label">Tempat duduk yang anda mahu tempah</string>
+    <string name="seat_minus_desc">Kurangkan satu tempat duduk</string>
+    <string name="seat_plus_desc">Tambah satu tempat duduk</string>
+    <string name="seat_count_desc">%1$d daripada %2$d tempat duduk tersedia dipilih</string>
     <string name="live_booking_confirm">Hantar permintaan tempahan</string>
     <string name="live_booking_failed">Tempahan tidak dapat disahkan. Semak Perjalanan Saya sebelum mencuba lagi. Perjalanan mungkin sudah penuh.</string>
     <string name="live_pickup">Lokasi pengambilan</string>
@@ -296,6 +304,7 @@
     <string name="suggested_contribution_label">Sumbangan dicadangkan</string>
     <string name="confirm_and_post_offer">Sahkan &amp; Hantar Tawaran</string>
     <string name="publishing_offer">Menerbitkan Tawaran…</string>
+    <string name="offer_publish_failed">Tawaran tidak dapat diterbitkan. Pastikan anda telah log masuk dan lokasi mempunyai koordinat, kemudian cuba lagi.</string>
 
     <string name="profile_name_unset">Tambah nama anda</string>
     <string name="profile_name_label">Nama paparan</string>

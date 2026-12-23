@@ -291,6 +291,11 @@ private fun UMPoolingContent(
                         )
                     }
                     composable("offer_ride") {
+                        // B-43: the seat limit follows the driver's saved vehicle (4 for a 5-seat car,
+                        // 6 for a 7-seat car); the safe default of 4 applies until seats are set.
+                        val vehicleSeats = profile.form.passengerSeats
+                            .takeIf { it in com.fopgang.umpooling.profile.ProfileRules.passengerSeatOptions }
+                            ?.coerceAtMost(6) ?: 4
                         OfferRideScreen(
                             back = home,
                             onModeChange = { navigate("search_rides") },
@@ -298,7 +303,10 @@ private fun UMPoolingContent(
                             onOfferCreated = { showTripsSide(context, owner, com.fopgang.umpooling.booking.TripSide.DRIVER); navigate("my_trips") },
                             initialDraft = pendingOffer,
                             onAvailableRides = { navigate("find_ride") },
-                            onNeedRide = { navigate("search_rides") }
+                            onNeedRide = { navigate("search_rides") },
+                            screenState = RideFormScreenState(
+                                policy = RideFormPolicy(maxSeats = vehicleSeats)
+                            )
                         )
                     }
                     composable("posted_offer") {
@@ -629,7 +637,7 @@ private fun UMPoolingContent(
     if (scheduled) AlertDialog(onDismissRequest = { scheduled = false },
         title = { Text(stringResource(R.string.schedule_saved_title)) }, text = { Text(stringResource(R.string.schedule_saved)) },
         confirmButton = { TextButton({ scheduled = false }) { Text(stringResource(R.string.close)) } })
-    if(notice!=0) AlertDialog(onDismissRequest={notice=0},title={Text(stringResource(R.string.demo_title))},
+    if(notice!=0) AlertDialog(onDismissRequest={notice=0},title={Text(stringResource(R.string.notice_title))},
         text={Text(stringResource(notice))},confirmButton={TextButton({notice=0}){Text(stringResource(R.string.close))}})
 }
 

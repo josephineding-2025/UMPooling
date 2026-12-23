@@ -49,17 +49,6 @@ import java.time.LocalTime
 import java.util.*
 import kotlin.math.roundToInt
 
-private val OfferInk = Color(0xFF292422)
-private val OfferMuted = Color(0xFF75675F)
-private val OfferPeach = Color(0xFFF5D2C3)
-
-@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-private val OfferFont = FontFamily(
-    *listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold).map {
-        Font(R.font.plus_jakarta_sans, weight = it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
-    }.toTypedArray()
-)
-
 /** Content-sized cards and a bounded reading width keep the reference layout usable on any window. */
 @Composable
 fun OfferRideScreen(
@@ -116,6 +105,7 @@ fun OfferRideScreen(
     val issues = if (attempted) draft.validate(screenState.policy) else emptyList()
     val enabled = !screenState.isLoading && !isPosting && submissionState != RideSubmissionState.Success
 
+    val publishFailedMessage = stringResource(R.string.offer_publish_failed)
     val submit: () -> Unit = {
         if (enabled) {
             attempted = true
@@ -172,7 +162,12 @@ fun OfferRideScreen(
                             }
                         )
                     }
+                } else if (user == null) {
+                    // Real session problem: stay here and say so instead of silently pretending
+                    // the offer was posted (B-53: the old code navigated away with no message).
+                    submissionState = RideSubmissionState.Error(publishFailedMessage)
                 } else {
+                    // Demo/preview mode: nothing is stored; hand the draft to the preview screen.
                     onPost(draft)
                     onOfferCreated?.invoke()
                 }
@@ -185,19 +180,10 @@ fun OfferRideScreen(
     val context = LocalContext.current
 
     val dark = LocalBrandPalette.current.dark
-    ProvideTextStyle(TextStyle(fontFamily = OfferFont, color = OfferInk.brandInk, fontSize = 14.sp, lineHeight = 19.sp)) {
-        Box(
-            Modifier.fillMaxSize().background(Color(0xFFFCEAE2).brandSurface).darkBrandBackdrop().lightBrandGlow {
-                val light = Brush.radialGradient(listOf(Color(0xFFFFFDFC), Color.Transparent), Offset.Zero, size.width * 1.1f)
-                val peach = Brush.radialGradient(listOf(Color(0xFFFAD0C3), Color.Transparent), Offset(size.width, size.height * .2f), size.width * .95f)
-                val lower = Brush.radialGradient(listOf(Color(0xFFF9D3C4), Color.Transparent), Offset.Zero.copy(y = size.height), size.width * .8f)
-                onDrawBehind { drawRect(light); drawRect(peach); drawRect(lower) }
-            },
-            contentAlignment = Alignment.TopCenter
-        ) {
+    ProvideTextStyle(TextStyle(fontFamily = RideFont, color = RideInk.brandInk, fontSize = 14.sp, lineHeight = 19.sp)) {
+        RidePage {
             Column(
-                Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).safeDrawingPadding().imePadding()
-                    .padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 29.dp)
+                Modifier.padding(horizontal = 24.dp).padding(bottom = 29.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -217,7 +203,7 @@ fun OfferRideScreen(
                             modifier = Modifier.size(44.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = OfferInk.brandInk)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = RideInk.brandInk)
                         }
                     }
                     Text(
@@ -225,7 +211,7 @@ fun OfferRideScreen(
                         modifier = Modifier.weight(1f),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = OfferInk.brandInk,
+                        color = RideInk.brandInk,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -257,7 +243,7 @@ fun OfferRideScreen(
                                 enabled = enabled,
                                 modifier = Modifier.weight(1f).then(if (selected) Modifier.darkBrandAction(CircleShape) else Modifier),
                                 shape = CircleShape,
-                                color = if (selected && !dark) OfferInk else Color.Transparent,
+                                color = if (selected && !dark) RideInk else Color.Transparent,
                                 shadowElevation = if (selected && !dark) 6.dp else 0.dp
                             ) {
                                 Box(
@@ -279,7 +265,7 @@ fun OfferRideScreen(
                                         title,
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selected) { if (dark) MaterialTheme.colorScheme.onPrimary else Color.White } else OfferInk.brandInk,
+                                        color = if (selected) { if (dark) MaterialTheme.colorScheme.onPrimary else Color.White } else RideInk.brandInk,
                                         textAlign = TextAlign.Center,
                                         maxLines = if (dark) 2 else 1,
                                         softWrap = dark,
@@ -293,10 +279,10 @@ fun OfferRideScreen(
                 Spacer(Modifier.height(13.dp))
                 Box(Modifier.fillMaxWidth().offerSurface().padding(horizontal = 17.dp, vertical = 11.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        val routeOriginColor = OfferInk.brandInk
+                        val routeOriginColor = RideInk.brandInk
                         Canvas(Modifier.padding(top = 21.dp).width(19.dp).height(90.dp)) {
                             drawCircle(routeOriginColor, 6.dp.toPx(), Offset(size.width / 2, 6.dp.toPx()))
-                            drawLine(OfferPeach, Offset(size.width / 2, 16.dp.toPx()), Offset(size.width / 2, 69.dp.toPx()), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
+                            drawLine(Color(0xFFF0CBBB), Offset(size.width / 2, 16.dp.toPx()), Offset(size.width / 2, 69.dp.toPx()), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())))
                             drawRoundRect(Color(0xFFF48B70), Offset(size.width / 2 - 7.dp.toPx(), 76.dp.toPx()), Size(14.dp.toPx(), 14.dp.toPx()), CornerRadius(4.dp.toPx()))
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -359,7 +345,7 @@ fun OfferRideScreen(
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.available_seats_label), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold)
                         Row(Modifier.widthIn(max = 106.dp).fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            repeat(screenState.policy.maxSeats) { Box(Modifier.weight(1f).height(8.dp).background(if (it < seats) OfferInk.brandInk else Color(0xFFFCE1D5).brandSurface, CircleShape)) }
+                            repeat(screenState.policy.maxSeats) { Box(Modifier.weight(1f).height(8.dp).background(if (it < seats) RideInk.brandInk else Color(0xFFFCE1D5).brandSurface, CircleShape)) }
                         }
                     }
                     Box(Modifier.size(44.dp).offerSurface(CircleShape), contentAlignment = Alignment.Center) {
@@ -380,7 +366,7 @@ fun OfferRideScreen(
                     Text(stringResource(R.string.suggested_contribution_label), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(String.format(Locale.ENGLISH, "RM %.2f", amount), fontSize = 30.sp, lineHeight = 39.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(" " + stringResource(R.string.per_seat), Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = OfferMuted.brandInk)
+                        Text(" " + stringResource(R.string.per_seat), Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = RideMuted.brandInk)
                         Box(Modifier.background(Color.White.brandSurface, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp)) {
                             Text(
                                 estimatedDistanceKm?.let { String.format(Locale.US, "%.1f km", it) } ?: "12.4 km",
@@ -417,7 +403,7 @@ fun OfferRideScreen(
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = if (dark) Color.Transparent else Color.Black, contentColor = if (dark) MaterialTheme.colorScheme.onPrimary else Color.White)
                 ) {
-                    Text(if (isPosting) stringResource(R.string.publishing_offer) else stringResource(R.string.confirm_and_post_offer), fontFamily = OfferFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = LocalContentColor.current)
+                    Text(if (isPosting) stringResource(R.string.publishing_offer) else stringResource(R.string.confirm_and_post_offer), fontFamily = RideFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = LocalContentColor.current)
                     Spacer(Modifier.width(12.dp))
                     val arrowColor = LocalContentColor.current
                     Canvas(Modifier.size(17.dp)) {
@@ -452,15 +438,15 @@ private fun OfferChoice(label: String, value: String, modifier: Modifier, compac
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (!compact) Box(Modifier.size(40.dp).background(Color(0xFFFCE0D2), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-            if (label == "Date") FeatureIcon(FeatureSymbol.Calendar, Modifier.size(18.dp), tint = OfferInk)
+            if (label == "Date") FeatureIcon(FeatureSymbol.Calendar, Modifier.size(18.dp), tint = RideInk)
             else Canvas(Modifier.size(17.dp)) {
-                drawCircle(OfferInk, style = Stroke(1.5.dp.toPx()))
-                drawLine(OfferInk, Offset(size.width / 2, size.height / 2), Offset(size.width / 2, size.height * .2f), 1.5.dp.toPx())
-                drawLine(OfferInk, Offset(size.width / 2, size.height / 2), Offset(size.width * .7f, size.height * .65f), 1.5.dp.toPx())
+                drawCircle(RideInk, style = Stroke(1.5.dp.toPx()))
+                drawLine(RideInk, Offset(size.width / 2, size.height / 2), Offset(size.width / 2, size.height * .2f), 1.5.dp.toPx())
+                drawLine(RideInk, Offset(size.width / 2, size.height / 2), Offset(size.width * .7f, size.height * .65f), 1.5.dp.toPx())
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(label, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = OfferMuted.brandInk)
+            Text(label, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = RideMuted.brandInk)
             Text(value, fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold)
         }
     }

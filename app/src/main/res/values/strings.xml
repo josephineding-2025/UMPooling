@@ -45,6 +45,10 @@
     <string name="available">Available</string>
     <string name="close">Close</string>
     <string name="demo_title">Design preview</string>
+    <string name="notice_title">Please note</string>
+<string name="passenger_seats_label">Passenger seats</string>
+    <string name="passenger_seats_hint">How many passengers can ride with you? A 5-seat car offers up to 4, a 7-seat car up to 6.</string>
+    <string name="passenger_seats_option">%1$d seats</string>
     <string name="not_connected">This action needs the team’s backend integration.</string>
     <string name="get_started">Get started</string>
     <string name="already_account">I already have an account</string>
@@ -288,7 +292,11 @@
     <string name="live_offer_load_failed">Couldn’t load ride offers. Try refreshing.</string>
     <string name="live_offer_empty">No rides available</string>
     <string name="live_offer_empty_hint">Try a different date or request fewer seats.</string>
-    <string name="live_booking_review">Review booking</string>
+        <string name="live_booking_review">Review booking</string>
+    <string name="seats_selector_label">Seats you want to book</string>
+    <string name="seat_minus_desc">Remove one seat</string>
+    <string name="seat_plus_desc">Add one seat</string>
+    <string name="seat_count_desc">%1$d of %2$d available seats selected</string>
     <string name="live_booking_confirm">Send booking request</string>
     <string name="live_booking_failed">Couldn’t confirm your booking. Check My Trips before trying again. The ride may have filled up.</string>
     <string name="live_pickup">Pickup location</string>
@@ -340,6 +348,7 @@
     <string name="suggested_contribution_label">Suggested contribution</string>
     <string name="confirm_and_post_offer">Confirm &amp; Post Offer</string>
     <string name="publishing_offer">Publishing Offer…</string>
+    <string name="offer_publish_failed">Could not publish this offer. Check that you are signed in and the locations have coordinates, then try again.</string>
 
     <string name="profile_name_unset">Add your name</string>
     <string name="profile_name_label">Display name</string>
