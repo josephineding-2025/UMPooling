@@ -19,8 +19,14 @@ Where:
 * $N \in \mathbb{N}_{\ge 1}$: The number of **confirmed passengers** who completed the trip (excluding the driver).
 * $D \in \mathbb{R}_{> 0}$: The actual road distance of the trip in kilometres ($\text{km}$).
   - Primary source: Google Routes API / OSRM navigation route.
-  - Fallback source: Great-circle Haversine straight-line distance multiplied by a road circuity factor of **$1.3$**:
-    $$D_{\text{est}} = \text{haversine}(P_{\text{origin}}, P_{\text{destination}}) \times 1.3$$
+  - Fallback source: Great-circle Haversine straight-line distance multiplied by a road circuity factor of **$1.8$** (UM-calibrated, see below):
+    $$D_{\text{est}} = \text{haversine}(P_{\text{origin}}, P_{\text{destination}}) \times 1.8$$
+
+> **Calibration note (23 Dec 2026):** the generic urban factor 1.3 was replaced by 1.8 after
+> comparing four known UM routes (FSKTM-Engineering, FSKTM-KK13, FSKTM-KL Gate, FSKTM-Mid
+> Valley): measured road distances give factors between 1.04 and 2.43, averaging ~1.8.
+> Inside-campus routes detour the most (FSKTM-KK13 is ~3.5 km by road, previously estimated
+> at 1.9 km).
 * $E$: Baseline emission factor = **$0.20\text{ kg CO}_2\text{e/km}$** (MITI Malaysia Sustainability Starter Kit / US EPA 2022).
 
 ### 1.2 Personal CO₂e Share per Occupant

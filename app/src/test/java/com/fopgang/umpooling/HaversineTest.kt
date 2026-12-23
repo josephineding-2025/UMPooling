@@ -25,7 +25,7 @@ class HaversineTest {
 
         assertTrue(direct > 0)
         assertTrue(road > direct)
-        assertEquals(Math.round(direct * 1.3 * 100.0) / 100.0, road, 0.01)
+        assertEquals(Math.round(direct * 1.8 * 100.0) / 100.0, road, 0.01)
     }
 
     @Test

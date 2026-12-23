@@ -127,8 +127,8 @@ class Co2CalculationServiceTest {
         assertTrue("Straight line distance should be ~1.44 km", straightLine in 1.3..1.6)
 
         val roadDist = service.estimateRoadDistanceKm(3.1289, 101.6375, 3.1284, 101.6505)
-        assertEquals(straightLine * 1.3, roadDist, 0.0001)
-        assertTrue("Estimated road distance should be ~1.8 - 2.0 km", roadDist in 1.7..2.1)
+        assertEquals(straightLine * 1.8, roadDist, 0.0001)
+        assertTrue("Estimated road distance should be ~2.5 - 2.7 km", roadDist in 2.4..2.8)
     }
 
     // ==========================================
