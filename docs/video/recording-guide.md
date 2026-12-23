@@ -11,7 +11,8 @@ Two kinds of footage:
 1. **Supabase SQL editor:** run `supabase/migrations/20261223000027_weekly_impact_summary.sql`, then `20261224000028_request_alert_details.sql`. Until 28 runs, the app on the emulators cannot post ride requests.
 2. **Edge Functions** (Supabase Dashboard, Edge Functions):
    - `swift-worker`: open it, paste the new `index.ts` and `notification_logic.ts` from `supabase/functions/swift-worker/`, Deploy. Keep Verify JWT **off**, as before.
-   - New function `impact-insights`: create it, paste `index.ts` and `insight_logic.ts` from `supabase/functions/impact-insights/`, **Verify JWT on**, Deploy. It reads the existing `GEMINI_API_KEY` secret.
+   - `impact-insights`: paste `index.ts` and `insight_logic.ts` from `supabase/functions/impact-insights/`, set **Verify JWT off** (it checks sessions itself, and the webhook secret for the Monday run), Deploy. It reads the existing `GEMINI_API_KEY` and `WEBHOOK_SECRET` secrets.
+   - Run migration `20261224000029_ai_weekly_summary.sql` (Monday AI summaries, ride suggestions switch). The app on the emulators needs it for Notification settings.
 3. **Check the AI:** on emulator A (Aina), Carbon Footprint, tap **Explain my week**. You should see a card ending with "Written by AI (Gemini) ...". If it says "fixed rules", the key or quota is the problem; tell Claude.
 4. **Hafiz's account:** in the SQL editor, open `supabase/demo/delete_account.sql`, replace `REPLACE_WITH_UM_EMAIL` with Hafiz's UM email, run. Do not save that edit into the repository.
 5. **Clean the feed:** cancel any old test offers and requests on the team accounts, so Available Rides shows only Hafiz on the day.
@@ -21,7 +22,7 @@ Two kinds of footage:
 
 ### B1. Data (SQL editor, after 09:00)
 1. Run `supabase/demo/seed_demo_data.sql`. The table it prints must show trips in every one of the 8 weeks, including this week.
-2. Run `select public.send_weekly_impact_summaries();`. Aina should get "Your week in CO₂".
+2. Give Aina a saved route **Pacific Star → FSKTM at 07:30** and make sure an open offer on that route leaves within the next 7 days near 07:30 (Hafiz's offer, or any test driver). Then run `select public.request_weekly_summaries();`. About a minute later Aina gets "Your week in CO₂", written by the AI, with the suggested ride.
 3. Tell Claude the seed ran: it re-runs the group-privacy check (Law and KK4 hidden) and records it.
 
 ### B2. Emulators and capture
@@ -49,8 +50,8 @@ Record in this order (it keeps the data right). Each line: what is on screen, wh
 | 10 | 6 | Slide 10, then A | During the trip: A's trip details (plate, places, times). Hold **SOS** 3 s; the dialog offers SMS or WhatsApp: tap **Cancel**, never send | JasYH |
 | 11 | 5 | A and B | B: **End trip**. A: pop-up "Confirm your trip ended", confirm. Both: trip screen with "Added to your impact" | Yurou |
 | 12 | 6 | A, then B | A rates Hafiz 5 stars with a comment. B: Profile shows the trust rating | JasYH |
-| 13 | 7 | Slide 11, then A | A: voice button, say "Saya nak balik KK4 dari fakulti undang-undang petang ni pukul 5.30"; fields fill; confirm. Airplane mode on, type the same sentence; fields fill again. Airplane mode off | JasJY |
-| 14 | 7 | A | Tap the "Your week in CO₂" notification. Carbon Footprint: tap **Explain my week**, wait for the AI card, read it. Scroll: chart, tier, leaderboards | JasJY |
+| 13 | 7 | Slide 11, then A | A: voice button, say "Saya nak balik KK4 dari fakulti undang-undang petang ni pukul 5.30"; fields fill; confirm. Back to voice, say "to FSKTM tomorrow": answer the questions "Pacific Star" and "8.30 am". Airplane mode on, type the first sentence; fields fill again. Airplane mode off | JasJY |
+| 14 | 7 | A | Open the "Your week in CO₂" notification (AI text with the suggested ride; tap it to show the ride). Carbon Footprint: **Explain my week**, then **Summarise the trends** above the leaderboards | JasJY |
 | 15 | 7 | C | Campus impact report: week picker, totals, 8-week trend, faculty and college tables (Law and KK4 absent). Tap **Write AI briefing**, then **Share this week's report** and show the text | JasJY |
 | 16 | 8 | Slide 12, then A | A: Interface and Display: Dark mode on and off; Language Bahasa Melayu, show Home, back to English; Text size Extra large, show Home, back to Default. TalkBack: Settings, Accessibility, TalkBack on, touch the Find a Carpool button so it is read out, TalkBack off | Yueqhi |
 | 17 | 9 | Slides 13 to 16 | Architecture, seat lock, matching (Shao Ern from slide 15), AI flow | Yurou, Shao Ern |

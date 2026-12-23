@@ -46,7 +46,8 @@ data class NotificationPreferences(
     val push: Boolean = true,
     val requests: Boolean = true,
     val confirmations: Boolean = true,
-    val grouping: Boolean = true,
+    /** FR5.2: suggested shared rides for saved routes in the Monday summary (synced to the server). */
+    val suggestions: Boolean = true,
     val reminders: Boolean = true,
     val chat: Boolean = true,
     val reviews: Boolean = true,
@@ -55,7 +56,7 @@ data class NotificationPreferences(
 )
 
 val NotificationPreferencesSaver = listSaver<NotificationPreferences, Int>(
-    save = { p -> listOf(p.push, p.requests, p.confirmations, p.grouping, p.reminders, p.chat, p.reviews, p.quiet).map { if (it) 1 else 0 } + p.reminderMinutes },
+    save = { p -> listOf(p.push, p.requests, p.confirmations, p.suggestions, p.reminders, p.chat, p.reviews, p.quiet).map { if (it) 1 else 0 } + p.reminderMinutes },
     restore = { v -> NotificationPreferences(v[0] == 1, v[1] == 1, v[2] == 1, v[3] == 1, v[4] == 1, v[5] == 1, v[6] == 1, v[7] == 1, v[8]) }
 )
 
@@ -156,7 +157,7 @@ fun NotificationSettingsScreen(
                     preferences.confirmations, { change(preferences.copy(confirmations = it)) }, enabled = categoriesEnabled, saving = busy)
                 if (!live) {
                     NotificationToggle(stringResource(R.string.four_grouping), stringResource(R.string.four_grouping_help),
-                        preferences.grouping, { change(preferences.copy(grouping = it)) }, enabled = categoriesEnabled, saving = busy)
+                        preferences.suggestions, { change(preferences.copy(suggestions = it)) }, enabled = categoriesEnabled, saving = busy)
                     NotificationToggle(stringResource(R.string.four_reminders), stringResource(R.string.four_reminders_help),
                         preferences.reminders, { change(preferences.copy(reminders = it)) }, enabled = categoriesEnabled, saving = busy)
                 }

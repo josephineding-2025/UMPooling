@@ -19,7 +19,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -92,6 +94,8 @@ fun VoiceRequestScreen(
     var finalSpeech by remember { mutableStateOf<String?>(null) }
     var recognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
     var error by remember { mutableStateOf<Int?>(null) }
+    // FR5.1: a parsed request with details still missing; the assistant asks for them one by one.
+    var draft by remember { mutableStateOf<VoiceDraft?>(null) }
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0].toLanguageTag()
     val scope = rememberCoroutineScope()
@@ -100,8 +104,25 @@ fun VoiceRequestScreen(
         error = if (granted) R.string.voice_hold_again else R.string.voice_permission_required
     }
 
+    fun proceed(next: VoiceDraft) {
+        request = ""
+        error = null
+        if (next.missing != null) { draft = next; return }
+        draft = null
+        if (onConfirmCriteria == null) onManual(next.query)
+        else onConfirmCriteria(next.criteria, next.query, next.hasDate, next.hasTime)
+    }
+
     fun submit(text: String) {
         if (isParsing || text.isBlank()) return
+        // An answer to the assistant's question: understood on the phone, no second model call.
+        draft?.let { current ->
+            val next = current.answer(text)
+            if (next == null) error = if (current.missing == MissingDetail.TIME) R.string.voice_time_unknown
+                else R.string.voice_place_unknown
+            else proceed(next)
+            return
+        }
         isParsing = true
         error = null
         scope.launch {
@@ -119,11 +140,8 @@ fun VoiceRequestScreen(
                     departureDate = date ?: LocalDate.now(CAMPUS_ZONE),
                     departureTime = time ?: LocalTime.now(CAMPUS_ZONE),
                     seats = parsed.seats.coerceIn(1, 4),
-                    // No time said and no later day: leave now, with the earliest suitable ride.
-                    leaveNow = time == null && (date == null || date == LocalDate.now(CAMPUS_ZONE)),
                 )
-                if (onConfirmCriteria == null) onManual(text)
-                else onConfirmCriteria(criteria, text, date != null, time != null)
+                proceed(VoiceDraft(criteria, text, date != null, time != null))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -280,6 +298,30 @@ fun VoiceRequestScreen(
                             Text(stringResource(R.string.ai_body), fontSize = 14.sp, lineHeight = 18.sp)
                         }
                     }
+                    draft?.missing?.let { asking ->
+                        // The assistant's question, answered by voice or by typing below.
+                        Surface(
+                            Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 6.dp).darkBrandGlass(inputShape)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                            shape = inputShape,
+                            color = if (dark) Color.Transparent else Color.White.copy(alpha = .85f),
+                        ) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(stringResource(when (asking) {
+                                    MissingDetail.ORIGIN -> R.string.voice_ask_origin
+                                    MissingDetail.DESTINATION -> R.string.voice_ask_destination
+                                    MissingDetail.TIME -> R.string.voice_ask_time
+                                }), fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+                                    color = if (dark) foreground else Color(0xFF292929))
+                                if (asking == MissingDetail.TIME) {
+                                    Button({ draft?.let { proceed(it.leaveNow()) } }, shape = CircleShape,
+                                        modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.voice_leave_now), fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Box(
                         Modifier.fillMaxWidth().padding(horizontal = 19.dp, vertical = 4.dp)
                             .then(inputSkin)
@@ -421,7 +463,13 @@ fun VoiceRequestScreen(
                     }
                 }
                 error?.let { Text(stringResource(it), Modifier.align(Alignment.CenterHorizontally).padding(12.dp)) }
-                TextButton({onManual(request)}, Modifier.align(Alignment.CenterHorizontally).height(30.dp),
+                TextButton({
+                    val current = draft
+                    if (current != null && onConfirmCriteria != null) {
+                        draft = null
+                        onConfirmCriteria(current.criteria, current.query, current.hasDate, current.hasTime)
+                    } else onManual(request)
+                }, Modifier.align(Alignment.CenterHorizontally).height(30.dp),
                     contentPadding = PaddingValues(0.dp)) {
                     Text(stringResource(R.string.fill_manually), fontSize = 12.sp,
                         fontWeight = FontWeight.Bold, color = if (dark) colors.onSurfaceVariant else Color(0xFF6F6D66))

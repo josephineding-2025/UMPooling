@@ -296,6 +296,14 @@ fun SustainabilityDashboardScreen(
                         }
                     }
                 }
+                // FR5.3(b): an AI summary of this week's faculty and college trends, from the same groups of 5+.
+                if (!staff && !demo && owner != null) {
+                    val trendLanguage = if (LocalConfiguration.current.locales[0].language == "ms") "ms" else "en"
+                    val trends = remember { ImpactInsightRepository() }
+                    AiInsightCard(key = owner to weekStart, title = R.string.ai_trends_title,
+                        button = R.string.ai_trends_button, actionLabel = R.string.ai_how_to_help,
+                        load = { trends.community(trendLanguage) })
+                }
                 // Staff already see every qualifying group in their report, so the top-3 leaderboard is left out.
                 if (!staff) communityRows?.let { rows ->
                     DashboardCard(Modifier.fillMaxWidth()) {

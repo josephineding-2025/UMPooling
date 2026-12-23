@@ -233,8 +233,8 @@
     <string name="four_requests_help">When a driver or rider fits your route</string>
     <string name="four_confirmations">Trip confirmations</string>
     <string name="four_confirmations_help">Seat confirmed, pickup and changes</string>
-    <string name="four_grouping">Pickup group suggestions</string>
-    <string name="four_grouping_help">Riders from your residential area</string>
+    <string name="four_grouping">Ride suggestions</string>
+    <string name="four_grouping_help">Shared rides on your saved routes, in your Monday CO₂ summary</string>
     <string name="four_reminders">Departure reminders</string>
     <string name="four_reminders_help">Ahead of your pickup time</string>
     <string name="four_remind_before">Remind me before pickup</string>
@@ -961,4 +961,14 @@
     <string name="ai_source_ai">Written by AI (Gemini) from these figures only. Every number was checked against the data.</string>
     <string name="ai_source_rules">The AI is unavailable right now, so this was written from the same figures by fixed rules.</string>
     <string name="ai_error">Could not write it right now. Check your connection and try again.</string>
+    <string name="voice_ask_origin">Where will you be picked up?</string>
+    <string name="voice_ask_destination">Where are you going?</string>
+    <string name="voice_ask_time">What time do you want to leave? Say a time, or tap Leave now.</string>
+    <string name="voice_leave_now">Leave now</string>
+    <string name="voice_place_unknown">I could not find that place at UM. Try a name like KK12, FSKTM or Pacific Star.</string>
+    <string name="voice_time_unknown">I did not catch a time. Try \"8.30 am\" or \"pukul 5 petang\".</string>
+    <string name="inbox_see_suggested_ride">See the suggested ride</string>
+    <string name="ai_trends_title">This week\'s trends, by AI</string>
+    <string name="ai_trends_button">Summarise the trends</string>
+    <string name="ai_how_to_help">How you can help</string>
 </resources>

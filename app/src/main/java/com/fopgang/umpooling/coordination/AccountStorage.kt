@@ -15,7 +15,7 @@ class AccountStorage(context:Context,account:String) {
   prefs.getBoolean("reviews",true),prefs.getBoolean("quiet",false),prefs.getInt("reminderMinutes",30))
  suspend fun savePreferences(p:NotificationPreferences)=withContext(Dispatchers.IO) {
   check(prefs.edit().putBoolean("push",p.push).putBoolean("requests",p.requests)
-   .putBoolean("confirmations",p.confirmations).putBoolean("grouping",p.grouping)
+   .putBoolean("confirmations",p.confirmations).putBoolean("grouping",p.suggestions)
    .putBoolean("reminders",p.reminders).putBoolean("chat",p.chat).putBoolean("reviews",p.reviews)
    .putBoolean("quiet",p.quiet).putInt("reminderMinutes",p.reminderMinutes).commit()) {"Settings could not be saved"}
  }

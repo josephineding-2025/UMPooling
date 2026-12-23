@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    acceptInsight, campusFacts, campusFallback, grounded, mondayOf, personalFacts, personalFallback,
+    acceptInsight, acceptWeekly, campusFacts, campusFallback, communityFacts, communityFallback, grounded, mondayOf,
+    personalFacts, personalFallback, weeklyFacts, weeklyFallback,
 } from "./insight_logic.ts";
 
 // Wednesday 23 Dec 2026; week starts Monday 21 Dec.
@@ -79,4 +80,33 @@ test("campus facts and briefing use only groups the database returned", () => {
     assert.equal(grounded("KK12 led the colleges with 3.00 kg.", f), true);
     assert.equal(grounded("Law avoided 7.3 kg.", f), false);
     assert.match(campusFallback(campusFacts([], [], "2026-12-21")).body, /withheld/);
+});
+
+test("weekly summary: facts, a grounded AI text that names the ride, and the template", () => {
+    const row = {
+        user_id: "u", week_start: "2026-12-14", has_push: true, trips: 3, co2_kg: 1.86, total_trips: 9, total_co2_kg: 5.58,
+        suggestion: { trip_offer_id: "o", from: "Pacific Star", to: "FSKTM", departs: "Mon 28 Dec, 07:30", seats_left: 2 },
+    };
+    const f = weeklyFacts(row);
+    assert.deepEqual(f.last_week, { trips: 3, co2_kg: 1.86 });
+    assert.equal(f.next_tier?.name, "Sapling");
+    const good = "You avoided 1.86 kg CO2 in 3 trips last week. A ride from Pacific Star to FSKTM leaves Mon 28 Dec, 07:30: share it!";
+    assert.equal(acceptWeekly({ body: good }, f), good);
+    assert.equal(acceptWeekly({ body: "You avoided 1.86 kg last week. Keep sharing!" }, f), null, "must name the suggested ride");
+    assert.equal(acceptWeekly({ body: "You avoided 19 kg last week." }, { ...f, suggested_ride: null }), null, "invented number");
+    assert.match(weeklyFallback(f), /leaves Mon 28 Dec, 07:30 from Pacific Star to FSKTM/);
+    assert.match(weeklyFallback({ ...f, suggested_ride: null }), /6 more trip\(s\) to reach Sapling/);
+    assert.ok(grounded(weeklyFallback(f), f));
+});
+
+test("community trends use only listed groups", () => {
+    const f = communityFacts([
+        { group_type: "faculty", group_name: "FSKTM", total_co2_saved_kg: 12.5 },
+        { group_type: "college", group_name: "KK12", total_co2_saved_kg: 4 },
+    ], { trip_count: 40, total_co2_saved_kg: 30.25 });
+    const b = communityFallback(f, "en");
+    assert.match(b.body, /FSKTM \(12\.50 kg\) and KK12 \(4\.00 kg\)/);
+    assert.ok(acceptInsight(b, f));
+    assert.equal(grounded("Law avoided 7.3 kg.", f), false);
+    assert.match(communityFallback(communityFacts([], null), "ms").headline, /Belum ada/);
 });

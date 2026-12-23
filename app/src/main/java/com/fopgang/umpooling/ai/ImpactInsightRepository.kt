@@ -11,7 +11,7 @@ import kotlinx.serialization.json.put
 import java.time.LocalDate
 
 /**
- * FR5.2 / FR5.3: an AI-written insight from the impact-insights Edge Function. [source] is "ai" when
+ * FR5.3: an AI-written insight from the impact-insights Edge Function. [source] is "ai" when
  * Gemini wrote it and every number in it matched the data, or "rules" when the fixed-sentence fallback did.
  */
 @Serializable
@@ -30,6 +30,11 @@ class ImpactInsightRepository {
     /** The signed-in commuter's own week (FR5.2). [lang] is "en" or "ms". */
     suspend fun personal(lang: String): Result<ImpactInsight> = call(buildJsonObject {
         put("kind", "personal"); put("lang", lang)
+    })
+
+    /** This week's faculty and college trends, from the leaderboards every commuter sees (FR5.3b). */
+    suspend fun community(lang: String): Result<ImpactInsight> = call(buildJsonObject {
+        put("kind", "community"); put("lang", lang)
     })
 
     /** The anonymised campus briefing for one week (FR5.3, staff analysts only). */

@@ -20,6 +20,7 @@ internal class PushPreferencesRepository(private val owner: String) {
             put("p_chat_messages", preferences.chat)
             put("p_quiet_hours", preferences.quiet)
             put("p_save", save)
+            put("p_ride_suggestions", preferences.suggestions)
         }).decodeList<PushPreferencesRow>().single()
 
         check(row.userId == owner && client.auth.currentUserOrNull()?.id == owner)
@@ -29,6 +30,7 @@ internal class PushPreferencesRepository(private val owner: String) {
             confirmations = row.confirmations,
             chat = row.chat,
             quiet = row.quiet,
+            suggestions = row.suggestions,
         )
     }
 }
@@ -41,4 +43,5 @@ private data class PushPreferencesRow(
     @SerialName("booking_updates") val confirmations: Boolean,
     @SerialName("chat_messages") val chat: Boolean,
     @SerialName("quiet_hours") val quiet: Boolean,
+    @SerialName("ride_suggestions") val suggestions: Boolean = true,
 )
