@@ -27,6 +27,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
@@ -53,6 +55,25 @@ internal fun RidePage(content: @Composable ColumnScope.() -> Unit) {
         }
     }
 }
+@Composable
+internal fun FormChoice(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, enabled: Boolean, click: () -> Unit) {
+    Surface(onClick = click, enabled = enabled, modifier = modifier.fillMaxHeight().darkBrandGlass(RoundedCornerShape(28.dp)), shape = RoundedCornerShape(28.dp), color = if (LocalBrandPalette.current.dark) Color.Transparent else Color.White.copy(alpha = .65f), border = if (LocalBrandPalette.current.dark) null else BorderStroke(1.dp, Color.White), shadowElevation = 0.dp) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(40.dp).background(Color(0xFFFDE0D2), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                if (label == "Departure" || label == stringResource(R.string.live_departure)) Canvas(Modifier.size(20.dp)) {
+                    drawCircle(RideInk, style = Stroke(1.5.dp.toPx()))
+                    drawLine(RideInk, Offset(size.width / 2, size.height / 2), Offset(size.width / 2, size.height * .2f), 1.5.dp.toPx())
+                    drawLine(RideInk, Offset(size.width / 2, size.height / 2), Offset(size.width * .7f, size.height * .65f), 1.5.dp.toPx())
+                } else Icon(icon, null, Modifier.size(20.dp), tint = if (LocalBrandPalette.current.dark) MaterialTheme.colorScheme.onPrimary else LocalContentColor.current)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(label, color = RideMuted.brandInk, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(value, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+}
+
 @Composable
 internal fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(30.dp)
