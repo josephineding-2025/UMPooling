@@ -31,9 +31,13 @@ class ImpactAnalyticsService {
             else -> "Ready for Green Commuting"
         }
 
-        val body = if (co2Kg > 0) {
+        val body = if (co2Kg > 0 && trees >= 0.1) {
             "You have avoided %.1f kg CO₂ across %d carpool trips, equivalent to planting %.1f trees."
                 .format(co2Kg, totalTrips, trees)
+        } else if (co2Kg > 0) {
+            // Too little for a meaningful tree count ("0.0 trees").
+            "You have avoided %.1f kg CO₂ across %d carpool trips. Every shared ride adds up."
+                .format(co2Kg, totalTrips)
         } else {
             "Complete your first shared trip to start avoiding carbon emissions and unlocking Green Commuter Tiers."
         }

@@ -231,7 +231,8 @@ fun SustainabilityDashboardScreen(
                             }
                             PeriodSelector(monthly) { monthly = it }
                         }
-                        ImpactBarChart(bars, if (dark) Modifier.padding(top = 6.dp) else Modifier.heightIn(max = 120.dp))
+                        // Bars (84 dp) plus the day and value lines need about 132 dp; a 120 dp cap cut the values off.
+                        ImpactBarChart(bars, if (dark) Modifier.padding(top = 6.dp) else Modifier)
                     }
                 }
                 DashboardPair(
@@ -429,7 +430,8 @@ private fun ImpactHero(
                         FeatureIcon(FeatureSymbol.Leaf, tint = actionInk)
                         Text(if (dark) stringResource(R.string.impact_explore_tips) else insight.lowCarbonTip,
                             Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
-                            color = actionInk, maxLines = if (dark) Int.MAX_VALUE else 1)
+                            color = actionInk, maxLines = if (dark) Int.MAX_VALUE else 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         FeatureIcon(FeatureSymbol.Chevron, Modifier.size(16.dp), tint = actionInk)
                     }
                 }
@@ -556,7 +558,8 @@ private fun DashboardCard(modifier: Modifier = Modifier, content: @Composable Co
     Surface(
         modifier.darkBrandGlass(shape, highlighted = true),
         shape = shape,
-        color = if (dark) Color.Transparent else Color(0xFFFFFAF7).copy(alpha = .9f).brandSurface,
+        // Opaque: a translucent card shows its own shadow through it as a light box.
+        color = if (dark) Color.Transparent else Color(0xFFFFFAF7).brandSurface,
         border = if (dark) null else BorderStroke(1.dp, Color.White),
         shadowElevation = if (dark) 0.dp else 3.dp
     ) { Column(content = content) }
