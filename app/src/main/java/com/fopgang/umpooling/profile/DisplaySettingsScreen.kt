@@ -46,7 +46,8 @@ internal enum class TextSize(@StringRes val label: Int, val multiplier: Float) {
 
 internal data class DisplayPreferences(
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    val textSize: TextSize = TextSize.DEFAULT
+    val textSize: TextSize = TextSize.DEFAULT,
+    val language: AppLanguage = AppLanguage.SYSTEM
 )
 
 @Composable
@@ -58,6 +59,13 @@ internal fun DisplaySettingsScreen(
     RidePage {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             RideHeader(stringResource(R.string.interface_and_display), back)
+            DisplayOptions(
+                title = R.string.display_language,
+                options = AppLanguage.entries,
+                selected = preferences.language,
+                label = { it.label },
+                onSelect = { onChange(preferences.copy(language = it)) }
+            )
             DisplayOptions(
                 title = R.string.display_dark_mode,
                 options = ThemeMode.entries,

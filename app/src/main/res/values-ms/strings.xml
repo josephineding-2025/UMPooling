@@ -10,6 +10,8 @@
     <string name="display_text_default">Lalai</string>
     <string name="display_text_large">Besar</string>
     <string name="display_text_extra_large">Sangat besar</string>
+    <string name="display_language">Bahasa</string>
+    <string name="display_language_system">Guna bahasa telefon</string>
     <string name="nav_alerts">Makluman</string>
     <string name="back">Kembali</string>
     <string name="home">Utama</string>

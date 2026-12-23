@@ -181,7 +181,7 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 
 **Screen:**
 1. Light and dark theme side by side.
-2. Switch the language from English to Bahasa Melayu.
+2. Profile, then Interface and Display, then Language: tap Bahasa Melayu. The whole app switches at once; show Home in Malay, then switch back to English.
 3. Largest text size.
 4. TalkBack reading the booking button.
 5. A status shown with both a colour and words.
@@ -192,7 +192,7 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 >
 > So the most common task, finding a ride, sits on Home with one main button per screen. A flat bottom bar keeps every area one tap away. Warm peach and coral make the app friendly, and deep brown text keeps the contrast high.
 >
-> For a diverse campus: the app is fully in English and Bahasa Melayu, so local and international students can both use it, and place names match what students say. For users with different abilities, there is dark mode, large text that reflows, touch targets of at least 48 dp, TalkBack labels on every control, and voice input for anyone who finds typing hard. A status is never shown by colour alone; there are always words too.
+> For a diverse campus: the app is fully in English and Bahasa Melayu, switchable inside the app at any time, so local and international students can both use it, and place names match what students say. For users with different abilities, there is dark mode, large text that reflows, touch targets of at least 48 dp, TalkBack labels on every control, and voice input for anyone who finds typing hard. A status is never shown by colour alone; there are always words too.
 
 ### Segment 9. Technical implementation (Member 2, then Member 5, 1:20)
 

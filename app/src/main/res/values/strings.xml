@@ -10,6 +10,10 @@
     <string name="display_text_default">Default</string>
     <string name="display_text_large">Large</string>
     <string name="display_text_extra_large">Extra large</string>
+    <string name="display_language">Language</string>
+    <string name="display_language_system">Use phone language</string>
+    <string name="display_language_english" translatable="false">English</string>
+    <string name="display_language_malay" translatable="false">Bahasa Melayu</string>
     <string name="nav_alerts">Alerts</string>
     <string name="app_name">UMPooling</string>
     <string name="back">Back</string>

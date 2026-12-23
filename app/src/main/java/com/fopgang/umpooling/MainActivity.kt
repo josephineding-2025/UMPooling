@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
+import com.fopgang.umpooling.profile.AppLocale
 import com.fopgang.umpooling.profile.DisplayPreferences
 import com.fopgang.umpooling.profile.TextSize
 import com.fopgang.umpooling.profile.ThemeMode
@@ -38,6 +39,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -55,7 +60,8 @@ class MainActivity : ComponentActivity() {
                 theme = ThemeMode.entries.firstOrNull { it.name == storage.getString("theme", null) }
                     ?: ThemeMode.SYSTEM,
                 textSize = TextSize.entries.firstOrNull { it.name == storage.getString("text_size", null) }
-                    ?: TextSize.DEFAULT
+                    ?: TextSize.DEFAULT,
+                language = AppLocale.current(this)
             )
         )
         val saveDisplayPreferences: (DisplayPreferences) -> Unit = { preferences ->
@@ -63,7 +69,9 @@ class MainActivity : ComponentActivity() {
                 .putString("theme", preferences.theme.name)
                 .putString("text_size", preferences.textSize.name)
                 .apply()
+            val languageChanged = preferences.language != displayPreferences.value.language
             displayPreferences.value = preferences
+            if (languageChanged) AppLocale.apply(this, preferences.language)
         }
         val authViewModel = ViewModelProvider(this)[AuthViewModel::class.java]
         setContent {

@@ -65,6 +65,10 @@ android {
         compose = true
         buildConfig = true
     }
+    bundle {
+        // The in-app language switch needs both languages on every install from a bundle.
+        language { enableSplit = false }
+    }
 }
 
 dependencies {
