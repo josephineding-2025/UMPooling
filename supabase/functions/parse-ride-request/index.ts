@@ -198,6 +198,8 @@ function normaliseSpoken(text: string): string {
     .replace(/\bberdua\b/g, "2 orang").replace(/\bbertiga\b/g, "3 orang").replace(/\bberempat\b/g, "4 orang")
     .replace(/\b(\d{1,2}(?::\d{2})?) pagi\b/g, "$1 am")
     .replace(/\bpagi\b(.*?)\bpukul (\d{1,2}(?::\d{2})?)(?! ?(?:am|pm|petang|malam))/g, "pagi$1pukul $2 am")
+    // "petang ni dalam 5.30" / "malam ni pukul 8": an afternoon or evening word before a bare time means pm.
+    .replace(/\b(petang|malam|tonight|this evening|this afternoon)\b(.*?)\b(\d{1,2}(?:[:.]\d{2})?)\b(?! ?(?:am|pm|a\.m\.|p\.m\.|pagi|petang|malam|orang|seats?|pax|kerusi))/g, "$1$2$3 pm")
     .replace(/\b(\d{1,2}(?::\d{2})?) in the morning\b/g, "$1 am")
     .replace(/\b(\d{1,2}(?::\d{2})?) (?:in the (?:afternoon|evening)|at night|tonight)\b/g, "$1 pm");
 }

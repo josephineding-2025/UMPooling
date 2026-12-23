@@ -168,6 +168,8 @@ internal object OfflineRideParser {
             .replace(Regex("\\b(\\d{1,2}) (?:setengah|stengah)\\b")) { "${it.groupValues[1]}:30" }
             .replace(Regex("\\bberdua\\b"), "2 orang").replace(Regex("\\bbertiga\\b"), "3 orang").replace(Regex("\\bberempat\\b"), "4 orang")
             .replace(Regex("\\bpagi\\b(.*?)\\bpukul (\\d{1,2}(?::\\d{2})?)(?! ?(?:am|pm|pagi|petang|malam))")) { "pagi${it.groupValues[1]}pukul ${it.groupValues[2]} am" }
+            // "petang ni dalam 5.30" / "malam ni pukul 8": an afternoon or evening word before a bare time means pm.
+            .replace(Regex("\\b(petang|malam|tonight|this evening|this afternoon)\\b(.*?)\\b(\\d{1,2}(?:[:.]\\d{2})?)\\b(?! ?(?:am|pm|a\\.m\\.|p\\.m\\.|pagi|petang|malam|orang|seats?|pax|kerusi))")) { "${it.groupValues[1]}${it.groupValues[2]}${it.groupValues[3]} pm" }
             .replace(Regex("\\b(\\d{1,2}(?::\\d{2})?) in the morning\\b")) { "${it.groupValues[1]} am" }
             .replace(Regex("\\b(\\d{1,2}(?::\\d{2})?) (?:in the (?:afternoon|evening)|at night|tonight)\\b")) { "${it.groupValues[1]} pm" }
         return q

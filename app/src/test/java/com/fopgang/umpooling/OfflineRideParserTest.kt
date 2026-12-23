@@ -55,6 +55,9 @@ class OfflineRideParserTest {
         assertEquals(LocalDate.of(2026, 12, 23), r.date)
         assertEquals(LocalTime.of(9, 15), r.time)
         assertEquals(3, r.seats)
+        val evening = OfflineRideParser.parse("balik kolej 4 dari fakulti undang-undang lepas kelas petang ni dalam 5.30", now)
+        assertEquals(LocalTime.of(17, 30), evening.time)
+        assertEquals(name("law"), evening.origin)
     }
 
     @Test fun malayAndTwentyFourHourTimes() {
