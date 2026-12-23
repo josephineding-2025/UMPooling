@@ -159,9 +159,6 @@ private fun UMPoolingContent(
     val account by accountViewModel.state.collectAsState()
     val notificationPreferences=account.preferences
     val savePreferences:(NotificationPreferences)->Unit=accountViewModel::savePreferences
-    LaunchedEffect(account.saveFailed) {
-        if(account.saveFailed) {notice=R.string.not_connected;accountViewModel.dismissError()}
-    }
     val link by com.fopgang.umpooling.notifications.NotificationLinks.pending.collectAsState()
     val unavailable: () -> Unit = { notice = R.string.not_connected }
     val message: (Int) -> Unit = { notice = it }
@@ -293,6 +290,9 @@ private fun UMPoolingContent(
                     composable("offer_ride") {
                         OfferRideScreen(
                             back = home,
+                            // B-43: seats are limited by the driver's vehicle.
+                            screenState = com.fopgang.umpooling.booking.RideFormScreenState(policy = com.fopgang.umpooling.booking.RideFormPolicy(
+                                maxSeats = profile.profile?.let { it.vehicleSeats ?: if (it.vehicleType == "motorcycle") 1 else 4 } ?: 4)),
                             onModeChange = { navigate("search_rides") },
                             onPost = { pendingOffer = it; if (demo) navigate("posted_offer") },
                             onOfferCreated = { showTripsSide(context, owner, com.fopgang.umpooling.booking.TripSide.DRIVER); navigate("my_trips") },
@@ -502,7 +502,13 @@ private fun UMPoolingContent(
                     composable("my_rides") { if (owner != null) MyRidesScreen(owner, back, navigate) }
                     composable("my_ratings") { if (owner != null) MyRatingsScreen(owner, back) }
                     composable("emergency_contacts") { EmergencyContactScreen(owner ?: "demo",profile,{profileViewModel.clearMessages();back()},profileViewModel::saveContact,profileViewModel::load) }
-                    composable("saved") { SavedRoutesScreen(back,unavailable,onNavigate=navigate,initialRoutes=account.routes,showSamples=demo,onRoutesChanged=accountViewModel::saveRoutes) }
+                    composable("saved") {
+                        // B-46: a saved route opens the feed filtered to it (passengers) or a filled-in offer (drivers).
+                        SavedRoutesScreen(back, unavailable, onNavigate = navigate, showSamples = demo,
+                            onFindRide = { criteria = it; navigate("find_ride"); homeSearch = true },
+                            onOfferRide = { pendingOffer = it; navigate("offer_ride") },
+                            canBook = profile.profile?.usersRole != com.fopgang.umpooling.data.UserRole.DRIVERS)
+                    }
                     composable("voice") {
                         VoiceRequestScreen(
                             back = back,

@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -682,7 +683,7 @@ private fun FeedOfferCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().darkBrandGlass(shape, highlighted = true),
         shape = shape,
-        color = if (dark) Color.Transparent else Color.White.copy(alpha = 0.85f).brandSurface,
+        color = if (dark) Color.Transparent else Color.White.copy(alpha = 0.85f).compositeOver(PeachBase).brandSurface,
         border = if (dark) null else BorderStroke(1.dp, Color.White),
         shadowElevation = if (dark) 0.dp else 2.dp
     ) {
@@ -801,6 +802,8 @@ private fun driverInitials(name: String): String {
     } else "UM"
 }
 
+/** Page background, used to make shadowed cards opaque (a translucent card shows its own shadow through it). */
+private val PeachBase = Color(0xFFFCEBE3)
 private val demoDriverProfiles = listOf(
     PublicProfile("demo-driver-1", "Hafiz R.", 4.9),
     PublicProfile("demo-driver-2", "Nurul A.", 4.8),

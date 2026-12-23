@@ -116,7 +116,7 @@ fun LiveTripsScreen(
       ?: stringResource(R.string.trips_pickup_missing),
      destination=booking.destinationSnapshot?.let { CampusLocationProvider.findById(it)?.name ?: it }
       ?: stringResource(R.string.trips_destination_missing),
-     driverName=driverName ?: stringResource(R.string.feed_driver), vehicle=trip?.plate ?: "Vehicle details unavailable",
+     driverName=driverName ?: stringResource(R.string.feed_driver), vehicle=trip?.plate ?: stringResource(R.string.ticket_vehicle_at_start),
      passengerName=if(booking.passengerId==owner) "You" else "Passenger",
      costPerSeat=booking.costSnapshot,canSos=active,reference=shortReference(booking.reference,booking.id)),
     onTripControls=trip?.let {{navigate("trip/${it.id}")}},loading=state.loading || state.busy,error=error,

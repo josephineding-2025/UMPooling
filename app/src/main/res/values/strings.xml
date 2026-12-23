@@ -880,4 +880,24 @@
     <string name="chat_title_loading">Messages</string>
     <string name="pickup_too_early">Pickup steps open from %1$s (2 hours before departure).</string>
     <string name="trips_label_not_started">Not started</string>
+    <string name="vehicle_seats">Passenger seats</string>
+    <string name="vehicle_seats_hint">How many passengers you can take, not counting yourself. 4 for most cars, up to 6 for a 7-seater.</string>
+    <string name="saved_dialog_title">Save a daily route</string>
+    <string name="saved_dialog_body">Save a trip you make often. Open it later to find or offer a ride in one tap.</string>
+    <string name="saved_from_label">From (home, college or gate)</string>
+    <string name="saved_to_label">To (faculty or campus zone)</string>
+    <string name="saved_choose_place">Choose a place</string>
+    <string name="saved_time_label">Usual time</string>
+    <string name="saved_save">Save route</string>
+    <string name="saved_save_failed">Couldn’t save the route. Check your connection and try again.</string>
+    <string name="saved_load_failed">Couldn’t load your saved routes.</string>
+    <string name="saved_empty">No saved routes yet. Save a route you travel often to find or offer rides in one tap.</string>
+    <string name="saved_usually">Usually %1$s</string>
+    <string name="saved_offer_ride">Offer ride</string>
+    <string name="saved_delete">Delete route</string>
+    <string name="saved_delete_title">Delete this route?</string>
+    <string name="saved_delete_body">%1$s will be removed from your saved routes on every device.</string>
+    <string name="saved_delete_confirm">Delete</string>
+    <string name="saved_delete_failed">Couldn’t delete the route. Try again.</string>
+    <string name="ticket_vehicle_at_start">Car plate shown when the trip starts</string>
 </resources>

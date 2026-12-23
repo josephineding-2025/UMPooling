@@ -24,13 +24,7 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
-| B-43 | FR1.3, FR2.2 | Driver with a 7-seater opens Offer a Ride | My vehicle records passenger seats (4 for a standard car, up to 6 for a 7-seater); Offer a Ride allows up to that number | Offer a Ride is fixed at a maximum of 4 passenger seats |
-
-### S12 Saved routes (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-46 | FR2.1 | Home, Saved (or See All), add a route (pickup, destination, preferred time), reopen the app or sign in on another device | Saved routes live in the database only (`saved_routes`), appear on every device, can be edited and deleted, and "Find ride" on a route opens the feed already filtered to that pickup, destination and time. Saved places open a search from that place. A failed save says why | Not complete. Code review on 22 Dec: each new route is saved twice, once on the phone (shown again as a second card) and once in the database, so routes duplicate; database save and delete failures are silent; "Find ride" opens the unfiltered feed; the Saved places chips (KK11, FSKTM, Library, KL Sentral) do nothing; preferred time is free text; "Delete route" is a plain text link with no confirm. Whether the live `saved_routes` table accepts the insert is still to be checked on a device |
+| B-43 | FR1.3, FR2.2 | Driver with a 7-seater opens Offer a Ride | My vehicle records passenger seats (4 for a standard car, up to 6 for a 7-seater); Offer a Ride allows up to that number | Offer a Ride is fixed at a maximum of 4 passenger seats. Code ready (23 Dec): My vehicle has a Passenger seats stepper (1 to 6 for a car, 1 for a motorcycle), Offer a Ride allows up to that number and the server refuses more (migration 25). To test once migration 25 has run |
 
 ## Closed
 
@@ -79,3 +73,4 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-38 | Member 1 | 23 Dec 2026 | The rating screen shows the real name, initials, route and time of the person being rated (e.g. "How was your ride with Josephine Ding Jie Yu?") instead of "Daniel" |
 | B-47 | Member 1 | 23 Dec 2026 | Notifications are kept on the server (public.notifications, migration 23), added by the database for bookings, accepts, price changes, ride offers, messages and every trip step. The tab lists them newest first with unread dots, the same on every device; tapping opens the right screen and marks it read. New ones pop up while the app is open and are pushed in the background |
 | B-33 | Member 1 | 23 Dec 2026 | Verified on two emulators: a message appears in the other person's open chat within 3 seconds (Realtime, with a 30-second fallback), arrives as a push in the background and is listed in Notifications. The chat header now shows the other person's name, initials and the ride (route and time) instead of "Conversation". Only people on the booking or trip can read it (database rules) |
+| B-46 | Member 1 | 23 Dec 2026 | Saved routes live only in the database (no second phone copy, so no duplicates), load and save failures say why, the usual time is picked with a clock, and "Find ride" opens Available Rides filtered to the route (drivers get "Offer ride" filled in). Saved places start a search from that place. Delete asks first. Shadowed cards on this screen and in Available Rides are now opaque, which removes the light box that showed through them |

@@ -45,6 +45,8 @@ data class ProfileForm(
     val vehicleModel: String = "",
     val fuelCategory: String = "",
     val vehicleColour: String = "",
+    /** Passenger seats, not counting the driver: 1 for a motorcycle, 1 to 6 for a car (B-43). */
+    val vehicleSeats: Int = 4,
 )
 
 enum class ProfileField { NAME, FACULTY, AREA, COLLEGE, VEHICLE_TYPE, PLATE, MODEL, COLOUR, FUEL }

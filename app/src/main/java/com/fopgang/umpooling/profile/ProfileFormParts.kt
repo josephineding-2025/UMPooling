@@ -2,6 +2,7 @@ package com.fopgang.umpooling.profile
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -67,6 +69,22 @@ internal fun VehicleFields(
         options = ProfileRules.fuelCategories(form.vehicleType).map { it to fuelLabel(it) },
         selected = form.fuelCategory, enabled = enabled, error = bad(ProfileField.FUEL),
     ) { fuel -> onEdit { f -> f.copy(fuelCategory = fuel) } }
+    // B-43: how many passengers the car takes; a motorcycle always takes one.
+    if (form.vehicleType != "motorcycle") {
+        SectionLabel(R.string.vehicle_seats)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            OutlinedButton({ onEdit { f -> f.copy(vehicleSeats = (f.vehicleSeats - 1).coerceAtLeast(1)) } }, Modifier.size(44.dp),
+                enabled = enabled && form.vehicleSeats > 1, shape = CircleShape, contentPadding = PaddingValues(0.dp)) {
+                Text("−", fontSize = 20.sp)
+            }
+            Text(form.vehicleSeats.toString(), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            OutlinedButton({ onEdit { f -> f.copy(vehicleSeats = (f.vehicleSeats + 1).coerceAtMost(6)) } }, Modifier.size(44.dp),
+                enabled = enabled && form.vehicleSeats < 6, shape = CircleShape, contentPadding = PaddingValues(0.dp)) {
+                Text("+", fontSize = 20.sp)
+            }
+        }
+        Text(stringResource(R.string.vehicle_seats_hint), fontSize = 13.sp, color = RideMuted.brandInk)
+    }
 }
 
 /** One large, tappable card per commuter role, used where the choice is the main decision. */

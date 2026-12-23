@@ -55,6 +55,8 @@ data class UserProfile(
     @SerialName("display_name") val displayName: String? = null,
     @SerialName("emergency_contact") val emergencyContact: EmergencyContact? = null,
     @SerialName("vehicle_colour") val vehicleColour: String? = null,
+    /** Passengers the vehicle can take, not counting the driver (B-43). */
+    @SerialName("vehicle_seats") val vehicleSeats: Int? = null,
     /** True until a commuter confirms their role after the first sign-in (B-01). Set by the repository. */
     @kotlinx.serialization.Transient val needsRoleSetup: Boolean = false,
 )

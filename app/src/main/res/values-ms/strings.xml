@@ -869,4 +869,24 @@
     <string name="chat_title_loading">Mesej</string>
     <string name="pickup_too_early">Langkah ambil penumpang dibuka mulai %1$s (2 jam sebelum bertolak).</string>
     <string name="trips_label_not_started">Tidak dimulakan</string>
+    <string name="vehicle_seats">Tempat duduk penumpang</string>
+    <string name="vehicle_seats_hint">Bilangan penumpang yang boleh anda bawa, tidak termasuk anda. 4 untuk kebanyakan kereta, sehingga 6 untuk kereta 7 tempat duduk.</string>
+    <string name="saved_dialog_title">Simpan laluan harian</string>
+    <string name="saved_dialog_body">Simpan perjalanan yang kerap anda buat. Buka kemudian untuk mencari atau menawarkan tumpangan dengan satu ketikan.</string>
+    <string name="saved_from_label">Dari (rumah, kolej atau pintu)</string>
+    <string name="saved_to_label">Ke (fakulti atau zon kampus)</string>
+    <string name="saved_choose_place">Pilih tempat</string>
+    <string name="saved_time_label">Masa biasa</string>
+    <string name="saved_save">Simpan laluan</string>
+    <string name="saved_save_failed">Tidak dapat menyimpan laluan. Semak sambungan anda dan cuba lagi.</string>
+    <string name="saved_load_failed">Tidak dapat memuatkan laluan tersimpan anda.</string>
+    <string name="saved_empty">Belum ada laluan tersimpan. Simpan laluan yang kerap anda lalui untuk mencari atau menawarkan tumpangan dengan satu ketikan.</string>
+    <string name="saved_usually">Biasanya %1$s</string>
+    <string name="saved_offer_ride">Tawar tumpangan</string>
+    <string name="saved_delete">Padam laluan</string>
+    <string name="saved_delete_title">Padam laluan ini?</string>
+    <string name="saved_delete_body">%1$s akan dibuang daripada laluan tersimpan anda di semua peranti.</string>
+    <string name="saved_delete_confirm">Padam</string>
+    <string name="saved_delete_failed">Tidak dapat memadam laluan. Cuba lagi.</string>
+    <string name="ticket_vehicle_at_start">Nombor plat dipaparkan apabila perjalanan bermula</string>
 </resources>

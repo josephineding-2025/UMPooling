@@ -43,6 +43,7 @@ internal fun ProfileForm.toUpdate(): JsonObject {
         put("vehicleModel", if (vehicle) vehicleModel.orNull() else JsonNull)
         put("fuel_category", if (vehicle) fuelCategory.orNull() else JsonNull)
         put("vehicle_colour", if (vehicle) vehicleColour.orNull() else JsonNull)
+        put("vehicle_seats", if (vehicle) JsonPrimitive(if (vehicleType == "motorcycle") 1 else vehicleSeats.coerceIn(1, 6)) else JsonNull)
     }
 }
 
