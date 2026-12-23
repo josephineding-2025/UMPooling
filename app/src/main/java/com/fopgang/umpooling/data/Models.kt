@@ -11,6 +11,8 @@ object UserRole {
     const val PASSENGERS = "passengers"
     const val DRIVERS = "drivers"
     const val BOTH = "both"
+    /** UM sustainability staff: sees the anonymised campus report only and does not ride. */
+    const val STAFF_ANALYST = "staffAnalyst"
     val selectable = listOf(PASSENGERS, DRIVERS, BOTH)
 }
 

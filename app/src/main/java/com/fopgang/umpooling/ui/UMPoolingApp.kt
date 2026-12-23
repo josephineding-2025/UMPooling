@@ -144,6 +144,7 @@ private fun UMPoolingContent(
             }
         })
     val profile by profileViewModel.state.collectAsState()
+    val staff = profile.profile?.usersRole == com.fopgang.umpooling.data.UserRole.STAFF_ANALYST
     var impact by remember(owner) { mutableStateOf<com.fopgang.umpooling.data.repository.PersonalImpact?>(null) }
     var impactLoaded by remember(owner) { mutableStateOf(false) }
     val routeEntry by nav.currentBackStackEntryAsState()
@@ -244,6 +245,11 @@ private fun UMPoolingContent(
                     composable("verify") { VerificationScreen(authViewModel::logout,message,navigate,authState,authViewModel::verify,authViewModel::resend) }
                 } else {
                     composable("home") {
+                        // A staff analyst does not ride, so their Home is the campus impact report.
+                        if (staff) {
+                            SustainabilityDashboardScreen(navigate, owner = owner, staff = true)
+                            return@composable
+                        }
                         // B-45: the user's own rides, reloaded each time Home opens.
                         val homeLocale = LocalConfiguration.current.locales[0]
                         var homeTripsAttempt by remember { mutableIntStateOf(0) }
@@ -584,7 +590,7 @@ private fun UMPoolingContent(
                     }
                     composable("dashboard") {
                         SustainabilityDashboardScreen(navigate, owner = owner, demo = demo,
-                            staff = profile.profile?.usersRole == "staffAnalyst")
+                            staff = staff)
                     }
                     composable("tier") { GreenCommuterTierScreen(demo = demo, back = back) }
                     composable("notification_settings") {
@@ -606,7 +612,7 @@ private fun UMPoolingContent(
                 com.fopgang.umpooling.notifications.InboxAlertHost(owner, currentPath, navigate, Modifier.align(Alignment.TopCenter))
             }
             if (showNavigation) {
-                CommuterNavigation(selectedTab, navigate,
+                CommuterNavigation(selectedTab, navigate, staff = staff, modifier =
                     Modifier.align(Alignment.BottomCenter)
                         .onSizeChanged { navigationHeight = it.height }
                         .padding(horizontal = 8.dp, vertical = 4.dp))
@@ -621,6 +627,7 @@ private fun UMPoolingContent(
     accessGate?.let { gate ->
         val (title, body, action) = when (gate) {
             AccessGate.CONTACT -> Triple(R.string.gate_contact_title, R.string.gate_contact_body, R.string.gate_contact_action)
+            AccessGate.STAFF -> Triple(R.string.gate_staff_title, R.string.gate_staff_body, R.string.close)
             AccessGate.PASSENGER_OFFER -> Triple(R.string.gate_passenger_offer_title, R.string.gate_passenger_offer_body, R.string.change_role_title)
             else -> Triple(R.string.gate_driver_book_title, R.string.gate_driver_book_body, R.string.change_role_title)
         }
@@ -628,9 +635,11 @@ private fun UMPoolingContent(
             title = { Text(stringResource(title)) }, text = { Text(stringResource(body)) },
             confirmButton = { TextButton({
                 accessGate = null
-                navigate(if (gate == AccessGate.CONTACT) "emergency_contacts" else "change_role")
+                if (gate != AccessGate.STAFF) navigate(if (gate == AccessGate.CONTACT) "emergency_contacts" else "change_role")
             }) { Text(stringResource(action)) } },
-            dismissButton = { TextButton({ accessGate = null }) { Text(stringResource(R.string.gate_not_now)) } })
+            dismissButton = if (gate == AccessGate.STAFF) null else {
+                { TextButton({ accessGate = null }) { Text(stringResource(R.string.gate_not_now)) } }
+            })
     }
     if (scheduled) AlertDialog(onDismissRequest = { scheduled = false },
         title = { Text(stringResource(R.string.schedule_saved_title)) }, text = { Text(stringResource(R.string.schedule_saved)) },
@@ -649,7 +658,11 @@ private fun voiceZoneIds(name: String): Set<String>? {
     return exact.ifEmpty { CampusLocationProvider.search(query) }.mapTo(mutableSetOf()) { it.id }
 }
 
-internal enum class AccessGate { CONTACT, PASSENGER_OFFER, DRIVER_BOOK }
+internal enum class AccessGate { CONTACT, PASSENGER_OFFER, DRIVER_BOOK, STAFF }
+
+/** The only screens a staff analyst can open: the report, notifications and their own account. */
+private val STAFF_ROUTES = setOf("home", "dashboard", "notifications", "notification_open", "profile",
+    "profile_setup", "interface_display", "notification_settings")
 
 private val BOOKING_ROUTES = setOf("find_ride", "search_rides", "live_offers", "voice_offers", "request_future_ride", "voice")
 private val BOOKING_PREFIXES = listOf("offer_details/", "booking_confirmation/")
@@ -661,6 +674,9 @@ private val BOOKING_PREFIXES = listOf("offer_details/", "booking_confirmation/")
 internal fun accessGateFor(destination: String, role: String, hasContact: Boolean): AccessGate? {
     val booking = destination in BOOKING_ROUTES || BOOKING_PREFIXES.any { destination.startsWith(it) }
     val offering = destination == "offer_ride"
+    if (role == UserRole.STAFF_ANALYST) {
+        return if (destination.substringBefore('/').substringBefore('?') in STAFF_ROUTES) null else AccessGate.STAFF
+    }
     return when {
         offering && role == UserRole.PASSENGERS -> AccessGate.PASSENGER_OFFER
         booking && role == UserRole.DRIVERS -> AccessGate.DRIVER_BOOK

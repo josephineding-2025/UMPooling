@@ -539,6 +539,9 @@
     <string name="impact_faculty">Faculty leaderboard</string>
     <string name="impact_college">College leaderboard</string>
     <string name="impact_no_cohorts">No groups qualify this week.</string>
+    <string name="gate_staff_title">Not available for staff accounts</string>
+    <string name="gate_staff_body">Staff analyst accounts are for the campus impact report, so rides, trips and safety features are turned off. Use a commuter account to share rides.</string>
+    <string name="staff_trend_empty">No week in this period reached 5 commuters yet.</string>
     <string name="staff_report_title">Campus impact report</string>
     <string name="staff_report_subtitle">Weekly carpooling figures for UM sustainability planning. Only groups of 5 or more commuters are counted, so no one can be identified.</string>
     <string name="staff_week_commuters">Active commuters</string>

@@ -38,6 +38,17 @@ class RolesAndProfileScreensTest {
         assertNull(accessGateFor("find_ride", UserRole.BOTH, hasContact = true))
     }
 
+    @Test fun staffAnalystOnlyReachesReportNotificationsAndAccount() {
+        listOf("find_ride", "offer_ride", "my_trips", "voice", "saved", "my_rides", "tier", "change_role",
+            "emergency_contacts", "offer_details/abc", "trip/abc", "my_vehicle?role=both").forEach {
+            assertEquals(it, AccessGate.STAFF, accessGateFor(it, UserRole.STAFF_ANALYST, hasContact = true))
+        }
+        listOf("home", "dashboard", "notifications", "notification_open", "profile", "profile_setup",
+            "interface_display", "notification_settings").forEach {
+            assertNull(it, accessGateFor(it, UserRole.STAFF_ANALYST, hasContact = false))
+        }
+    }
+
     @Test fun bookingAndOfferingNeedAnEmergencyContact() {
         listOf("find_ride", "search_rides", "offer_ride").forEach {
             assertEquals(it, AccessGate.CONTACT, accessGateFor(it, UserRole.BOTH, hasContact = false))

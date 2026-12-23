@@ -74,6 +74,7 @@ internal fun CommuterNavigation(
     selected: CommuterTab?,
     navigate: (String) -> Unit,
     modifier: Modifier = Modifier,
+    staff: Boolean = false,
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -82,7 +83,9 @@ internal fun CommuterNavigation(
         fontWeight = FontWeight.Medium, letterSpacing = 0.sp)
     val selectedStyle = normalStyle.copy(fontFamily = NavigationBold, fontSize = 13.sp,
         lineHeight = 16.sp, fontWeight = FontWeight.Bold)
-    val tabs = CommuterTab.entries
+    // A staff analyst does not ride: no Trips tab and no voice ride request.
+    val tabs = if (staff) CommuterTab.entries - CommuterTab.Trips else CommuterTab.entries
+    val showVoice = !staff
     val labels = tabs.map { stringResource(it.label) }
     val alerts = stringResource(R.string.nav_alerts)
     val textWidths = tabs.mapIndexed { index, tab ->
@@ -95,9 +98,10 @@ internal fun CommuterNavigation(
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)) {
             val availableWidth = this.maxWidth
             val micSize = 52.dp
-            val minimumWidth = MinimumTarget * tabs.size + micSize + ItemGap * tabs.size
+            val micSpace = if (showVoice) micSize else 0.dp
+            val minimumWidth = MinimumTarget * tabs.size + micSpace + ItemGap * tabs.size
             val rowWidth = availableWidth.coerceAtLeast(minimumWidth)
-            val tabSpace = rowWidth - micSize - ItemGap * tabs.size
+            val tabSpace = rowWidth - micSpace - ItemGap * tabs.size
             val inlineWidths = tabs.mapIndexed { index, tab ->
                 (textWidths[index] + if (tab == selected) InlineLabelSpace else StackedLabelSpace)
                     .coerceAtLeast(MinimumTarget)
@@ -105,7 +109,7 @@ internal fun CommuterNavigation(
             val stackedWidths = textWidths.map { (it + StackedLabelSpace).coerceAtLeast(MinimumTarget) }
             val inline = inlineWidths.sumOf { it.value.toDouble() } <= tabSpace.value
             val stacked = stackedWidths.sumOf { it.value.toDouble() } <= tabSpace.value
-            val slotWidth = (rowWidth - ItemGap * tabs.size) / (tabs.size + 1)
+            val slotWidth = (rowWidth - ItemGap * tabs.size) / (tabs.size + if (showVoice) 1 else 0)
             val evenSpacing = selected == null && slotWidth >= micSize &&
                 textWidths.all { it + 4.dp <= slotWidth }
 
@@ -114,7 +118,7 @@ internal fun CommuterNavigation(
                     horizontalArrangement = Arrangement.spacedBy(ItemGap), verticalAlignment = Alignment.CenterVertically) {
                     if (evenSpacing) {
                         tabs.forEachIndexed { index, tab ->
-                            if (tab == CommuterTab.Notifications) {
+                            if (showVoice && tab == CommuterTab.Notifications) {
                                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                     VoiceNavigationButton(micSize, navigate)
                                 }
@@ -127,10 +131,10 @@ internal fun CommuterNavigation(
                     } else if (inline || stacked) {
                         val preferred = if (inline) inlineWidths else stackedWidths
                         val sideWidths = preferred.chunked(2).map { side -> side.sumOf { it.value.toDouble() }.toFloat() }
-                        val balanceSides = selected == null && sideWidths.all { it <= tabSpace.value / 2 }
+                        val balanceSides = showVoice && selected == null && sideWidths.all { it <= tabSpace.value / 2 }
                         val spare = (tabSpace.value - sideWidths.sum()) / tabs.size
                         tabs.forEachIndexed { index, tab ->
-                            if (tab == CommuterTab.Notifications) VoiceNavigationButton(micSize, navigate)
+                            if (showVoice && tab == CommuterTab.Notifications) VoiceNavigationButton(micSize, navigate)
                             CommuterNavigationItem(tab, labels[index], labels[index], tab == selected,
                                 horizontal = inline && tab == selected,
                                 style = if (tab == selected) selectedStyle else normalStyle,
@@ -141,12 +145,12 @@ internal fun CommuterNavigation(
                         }
                     } else {
                         // Give large text a wider column on each side of the voice action.
-                        val columnWidth = (rowWidth - micSize - ItemGap * 2) / 2
+                        val columnWidth = (rowWidth - micSpace - ItemGap * 2) / 2
                         tabs.chunked(2).forEachIndexed { groupIndex, group ->
-                            if (groupIndex > 0) VoiceNavigationButton(micSize, navigate)
+                            if (showVoice && groupIndex > 0) VoiceNavigationButton(micSize, navigate)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ItemGap)) {
                                 group.forEach { tab ->
-                                    val index = tab.ordinal
+                                    val index = tabs.indexOf(tab)
                                     val active = tab == selected
                                     val style = if (active) selectedStyle.copy(fontSize = 11.sp, lineHeight = 14.sp)
                                         else normalStyle.copy(fontSize = 11.sp, lineHeight = 14.sp)

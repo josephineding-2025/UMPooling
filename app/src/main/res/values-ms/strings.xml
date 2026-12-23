@@ -533,6 +533,9 @@
     <string name="impact_faculty">Papan kedudukan fakulti</string>
     <string name="impact_college">Papan kedudukan kolej</string>
     <string name="impact_no_cohorts">Tiada kumpulan yang layak minggu ini.</string>
+    <string name="gate_staff_title">Tidak tersedia untuk akaun staf</string>
+    <string name="gate_staff_body">Akaun penganalisis staf adalah untuk laporan impak kampus, jadi ciri perjalanan, trip dan keselamatan dimatikan. Gunakan akaun pengguna biasa untuk berkongsi perjalanan.</string>
+    <string name="staff_trend_empty">Belum ada minggu dalam tempoh ini yang mencapai 5 pengguna.</string>
     <string name="staff_report_title">Laporan impak kampus</string>
     <string name="staff_report_subtitle">Angka perkongsian kereta mingguan untuk perancangan kelestarian UM. Hanya kumpulan dengan 5 atau lebih pengguna dikira, supaya tiada sesiapa dapat dikenal pasti.</string>
     <string name="staff_week_commuters">Pengguna aktif</string>

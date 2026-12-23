@@ -115,9 +115,11 @@ private fun StaffTrendCard(end: LocalDate, selected: LocalDate, weeks: List<Staf
     DashboardCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.staff_trend_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.staff_trend_hint), style = MaterialTheme.typography.bodySmall,
+            if (weeks.isNotEmpty()) Text(stringResource(R.string.staff_trend_hint), style = MaterialTheme.typography.bodySmall,
                 color = PoolDesign.Secondary.brandInk)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // With no week to show, a row of empty dots says nothing: say it in words.
+            if (weeks.isEmpty()) Text(stringResource(R.string.staff_trend_empty), color = PoolDesign.Secondary.brandInk)
+            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 starts.forEach { start ->
                     val row = byWeek[start.toString()]
                     val isSelected = start == selected

@@ -58,6 +58,7 @@ fun ProfileScreen(
     notificationsEditable: Boolean = true
 ) {
     val dark = LocalBrandPalette.current.dark
+    val staff = role == com.fopgang.umpooling.data.UserRole.STAFF_ANALYST
     val statsDivider = if (dark) MaterialTheme.colorScheme.primary.copy(alpha = .45f) else Color(0xFFF4CBBB)
     CompositionLocalProvider(
         LocalTextStyle provides TextStyle(
@@ -155,7 +156,8 @@ fun ProfileScreen(
                             }
                         }
 
-                        Surface(
+                        // A staff analyst does not ride, so has no Green Commuter Tier.
+                        if (!staff) Surface(
                             onClick = { navigate("tier") },
                             color = Color(0xFFF9CAB3),
                             shape = CircleShape
@@ -185,7 +187,7 @@ fun ProfileScreen(
                     }
 
                     // Tapping the role opens Change role (B-06). Staff cannot change their role here.
-                    val canChangeRole = role != "staffAnalyst"
+                    val canChangeRole = !staff
                     Text(
                         stringResource(roleLabel(role)) + if (canChangeRole) "  ›" else "",
                         Modifier
@@ -213,8 +215,8 @@ fun ProfileScreen(
                     )
                 }
 
-                // Stats & tier progress
-                GlassCard(
+                // Stats & tier progress (riders only)
+                if (!staff) GlassCard(
                     Modifier.fillMaxWidth(),
                     containerColor = Color(0xFFFFF8F5),
                     opacity = .85f,
@@ -261,8 +263,10 @@ fun ProfileScreen(
                     if (role == "drivers" || role == "both") {
                         ProfileRow(R.drawable.profile_frame2, R.string.my_vehicle) { navigate("my_vehicle") }
                     }
-                    ProfileRow(R.drawable.profile_frame3, R.string.trusted_contacts) { navigate("emergency_contacts") }
-                    ProfileRow(R.drawable.profile_frame4, R.string.ride_history) { navigate("my_rides") }
+                    if (!staff) {
+                        ProfileRow(R.drawable.profile_frame3, R.string.trusted_contacts) { navigate("emergency_contacts") }
+                        ProfileRow(R.drawable.profile_frame4, R.string.ride_history) { navigate("my_rides") }
+                    }
                 }
 
                 // Settings and logout
@@ -406,7 +410,7 @@ private fun tierProgressText(impact: ImpactSummary): String {
 internal fun roleLabel(role: String?): Int = when (role) {
     "drivers" -> R.string.role_drivers
     "both" -> R.string.role_both
-    "staffAnalyst" -> R.string.role_staff
+    com.fopgang.umpooling.data.UserRole.STAFF_ANALYST -> R.string.role_staff
     else -> R.string.role_passengers
 }
 
