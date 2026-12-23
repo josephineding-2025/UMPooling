@@ -183,12 +183,13 @@ internal object OfflineRideParser {
         }
         // The pickup ends at "to"/"ke" or, when no destination is given, at a time or date word.
         val origin = place(Regex("(?:from|dari)\\s+(.+?)(?=\\s+(?:to|ke)\\s|$stop)").find(q)?.groupValues?.get(1))
-        val destination = place(Regex("(?:\\bto|\\bke|go to|pergi ke)\\s+(.+?)$stop").find(q)?.groupValues?.get(1))
+        // "balik KK4" / "pulang ke KK4" (going back to) also name the destination; it ends before "dari"/"from".
+        val destination = place(Regex("(?:\\bto|\\bke|go to|pergi ke|\\bbalik(?: ke)?|\\bpulang(?: ke)?)\\s+(?!dari\\b|from\\b)(.+?)(?:(?=\\s+(?:dari|from)\\b)|$stop)").find(q)?.groupValues?.get(1))
 
         val date = when {
             Regex("\\b(day after tomorrow|lusa)\\b").containsMatchIn(q) -> today.plusDays(2)
             Regex("\\b(tomorrow|tmr|esok)\\b").containsMatchIn(q) -> today.plusDays(1)
-            Regex("\\b(today|tonight|hari ini|malam ini)\\b").containsMatchIn(q) -> today
+            Regex("\\b(today|tonight|(?:hari|pagi|petang|malam) (?:ini|ni))\\b").containsMatchIn(q) -> today
             else -> weekdays.entries.firstOrNull { Regex("\\b${it.key}\\b").containsMatchIn(q) }?.let { (_, day) ->
                 var d = today.plusDays(1)
                 while (d.dayOfWeek.value != day) d = d.plusDays(1)

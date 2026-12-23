@@ -373,7 +373,9 @@ private fun UMPoolingContent(
                                 "Request a ride" to unavailable))
                     }
                     composable("request_future_ride") {
-                        ScheduleRideScreen(
+                        // FR5.2 pickup grouping needs more riders than the pilot has, so it is shown with sample data in demo mode only.
+                        if (demo) RequestFutureRideScreen(back, openOffer, demo = true)
+                        else ScheduleRideScreen(
                             back = home,
                             onModeChange = { navigate("offer_ride") },
                             onFind = { criteria = it },

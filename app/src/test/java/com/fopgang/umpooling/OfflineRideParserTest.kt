@@ -60,6 +60,14 @@ class OfflineRideParserTest {
         assertEquals(name("law"), evening.origin)
     }
 
+    @Test fun videoScriptSentence() {
+        val r = OfflineRideParser.parse("Saya nak balik KK4 dari fakulti undang-undang petang ni pukul 5.30", now)
+        assertEquals(name("law"), r.origin)
+        assertEquals(name("kk4"), r.destination)
+        assertEquals(LocalDate.of(2026, 12, 22), r.date)
+        assertEquals(LocalTime.of(17, 30), r.time)
+    }
+
     @Test fun malayAndTwentyFourHourTimes() {
         val r = OfflineRideParser.parse("dari KK2 ke Fakulti Kejuruteraan esok pukul 17:30 untuk 2 orang", now)
         assertEquals(name("kk2"), r.origin)

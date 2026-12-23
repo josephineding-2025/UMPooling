@@ -272,7 +272,7 @@ fun DemoNotificationScreen(back: () -> Unit, navigate: (String) -> Unit) {
     val items = demoNotifications().map {it.copy(unread=it.unread && !read)}
     NotificationScreen(items,back,navigate,{ item ->
         navigate(when(item.id) {
-            "group" -> BookingRoute.Confirmation(DemoRideIds.HOME_OFFER).encode()
+            "group" -> "request_future_ride"
             "saved" -> BookingRoute.OfferDetails(DemoRideIds.HOME_OFFER).encode()
             "request" -> "my_trips"
             "booking" -> BookingRoute.Ticket(DemoRideIds.CONFIRMED_BOOKING).encode()
