@@ -64,7 +64,7 @@ Overall: the features cover every part of 13.3 that the proposal claims. The wea
 ## 5. Decisions (23 Dec 2026)
 
 1. Member mapping confirmed (Member 6's full name goes only in the submitted document, not in this public repository).
-2. Git history is not cleaned.
+2. No history cleaning needed: `docs/report-draft.md` is excluded locally (`.git/info/exclude`) and was never pushed, so it stays private. Share the report draft through the team Google Doc.
 3. FR2.1 passenger alerts and live FR5.2 grouping are described as limitations, not built.
 4. Weekly CO2 summary built (migration 27, run once in the SQL editor; it schedules itself with pg_cron).
 5. The parser benchmark is not run. The report and video describe the benchmark and the fallback but give no accuracy figure: remove the [PENDING: accuracy] lines.
