@@ -6,6 +6,49 @@ Test round 1: full-system run on a phone and emulator, 21 Dec 2026, found by Mem
 
 Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GMT) until 19:39 on 21 Dec, so the app thought it was 8 hours later than it was. It was corrected to network time and Asia/Kuala_Lumpur. Every check that uses the device clock (offer in the future, already departed, ride now or later) was retested with the correct clock on 22 Dec (B-10, B-13, B-14). Before each test day, check that every test device shows the correct Malaysia time.
 
+## Week 9 device-test round summary (23 Dec 2026, Member 5)
+
+Every issue raised in the Week 9 real-phone/emulator test round, in one place.
+
+### FIXED today (commit range 7aaa796..72f276c on `fix/week9-device-testing`, verified on the phone)
+
+| ID | What it was | Where it was fixed |
+|---|---|---|
+| B-48 | Seat +/- selector had no label or TalkBack description | Review booking seat stepper labelled, live region added |
+| B-49 | Register error dialog title said "Design preview" | "Please note" / "Sila perhatikan" |
+| B-53 | Posting an offer with missing session/coordinates silently navigated away | Real error shown, stays on form; only demo mode takes the preview path |
+| B-43 (app side) | Offer a Ride capped at 4 seats regardless of car | My Vehicle gains a Passenger seats picker (4 or 6); Offer a Ride reads it |
+| Offer/Schedule layout drift | Offer a Ride cards, seat row, date fields and submit button used bespoke styles | All replaced with shared Glass / FormChoice / FilledIconButton / RideAction; FormChoice moved to the shared file |
+| "Offer a ride" casing | Tab and title said "Offer a ride" | Now "Offer a Ride" everywhere; lowercase `.replace` hack removed |
+| Saved routes: duplicated rows | Saving appended a local copy alongside the database row | Database row is the single source of truth for signed-in users |
+| Saved routes: "Delete route" text link under the card, no confirm | Delete icon on the card with a confirm dialog |
+| Saved routes: preferred time showed seconds (08:30:00) | Trailing ":00" stripped |
+| Saved routes: duplicate + button in header | Removed; the dashed "Save a new route" row is the single add affordance |
+| Saved routes: white rectangle inside the dashed add button | Fill redrawn in the same draw phase as the dash, after the circle clip |
+| Saved routes: Saved places chips dead (demo notice) | Section removed entirely (team decision 23 Dec: it duplicated From/To) |
+| Passenger seats chips showed "%1$d seats" literally | Per-chip formatted labels: "4 seats" / "6 seats" |
+| Offer a Ride pre-filled From (KK11) and To (Faculty of Engineering) | Demo defaults removed; both fields start empty like Schedule a Ride |
+| Home From/To could not be cleared once chosen | Clear (X) button on RouteInput and on the shared LocationSelectorField |
+| Both-role home asked "Continue as" after Find a Carpool | Two side-by-side buttons: Find a Carpool + Offer a Ride; dialog removed |
+| Seat selector +/- buttons in Review booking (see B-48) | Same fix as B-48 |
+
+### OPEN - needs a database migration or another member's action
+
+| ID | What is missing | Who acts |
+|---|---|---|
+| B-54 | Live database rejects all client inserts (trip_offers, saved_routes, ride_requests): the client RLS policies exist only in the local test fixture. **Migration 25 (`20261223000025_client_write_policies.sql`) was run on the live project on 23 Dec; final on-device retest of post-offer / save-route still to be recorded in evidence/test-results.md** | Member 5 to retest and record |
+| B-43 (database side) | `users.passenger_seats` column. **Migration 26 (`20261223000026_vehicle_passenger_seats.sql`) was run on the live project on 23 Dec**; retest of saving the seat choice pending | Member 5 to retest and record |
+
+### OPEN - needs team discussion (design decisions, not code fixes)
+
+| ID | Question for the team |
+|---|---|
+| B-51 | What should happen to an expired (past-departure) offer - block Cancel? auto-expire after N hours? Currently still cancellable. |
+| B-52 | Should `start_trip()` refuse too-late starts (e.g. departure + 2 hours)? Currently only too-early is refused. Needs a grace-period decision, then a small migration. |
+| GPS auto-detect of current position for Home "From" | New feature, not a bug: no location code exists in the app today (location permission is used by SOS only). Consider after feature freeze - privacy stance "location only for SOS" is defensible. |
+| Available Rides / Home From-To style vs Schedule-Offer | Home uses its own compact pill input; Schedule/Offer use the shared OutlinedTextField. Unifying changes Member 3's Home design - needs her call. |
+| "Continue as" dialog | RESOLVED by the two-button change above (B-09 behaviour reworked for Both; Passenger/Driver gating unchanged). BUGS B-09 description to be updated at merge. |
+
 ## Open
 
 ### S2 Profile, roles and permissions
