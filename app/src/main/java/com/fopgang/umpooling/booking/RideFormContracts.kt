@@ -18,8 +18,8 @@ data class RideLocation(val name: String, val latitude: Double? = null, val long
 val CAMPUS_ZONE: ZoneId = ZoneId.of("Asia/Kuala_Lumpur")
 
 data class OfferRideDraft(
-    val origin: RideLocation = RideLocation("Kolej Kediaman 11"),
-    val destination: RideLocation = RideLocation("Faculty of Engineering"),
+    val origin: RideLocation = RideLocation(""),
+    val destination: RideLocation = RideLocation(""),
     val departureDate: LocalDate = LocalDate.now(CAMPUS_ZONE).plusDays(1),
     val departureTime: LocalTime = LocalTime.of(8, 15),
     val seats: Int = 3,
@@ -37,8 +37,8 @@ data class OfferRideDraft(
 }
 
 data class FindRideCriteria(
-    val origin: RideLocation = RideLocation("Kolej Kediaman 11"),
-    val destination: RideLocation = RideLocation("Faculty of Engineering"),
+    val origin: RideLocation = RideLocation(""),
+    val destination: RideLocation = RideLocation(""),
     val departureDate: LocalDate = LocalDate.now(CAMPUS_ZONE).plusDays(1),
     val departureTime: LocalTime = LocalTime.of(8, 15),
     val seats: Int = 2,

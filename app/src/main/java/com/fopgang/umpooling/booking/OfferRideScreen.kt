@@ -67,16 +67,22 @@ fun OfferRideScreen(
     var attempted by rememberSaveable { mutableStateOf(false) }
 
     var originLocation by remember {
+        // A blank draft name (B-43 follow-up: no pre-filled destination) means the field starts
+        // empty, matching Schedule a Ride; a real name still restores its matching campus location.
         mutableStateOf<CampusLocation?>(
-            CampusLocationProvider.allLocations.firstOrNull {
-                it.name.equals(draft.origin.name, ignoreCase = true) || it.id.equals(draft.origin.name, ignoreCase = true)
+            draft.origin.name.takeIf { it.isNotBlank() }?.let { name ->
+                CampusLocationProvider.allLocations.firstOrNull {
+                    it.name.equals(name, ignoreCase = true) || it.id.equals(name, ignoreCase = true)
+                }
             }
         )
     }
     var destinationLocation by remember {
         mutableStateOf<CampusLocation?>(
-            CampusLocationProvider.allLocations.firstOrNull {
-                it.name.equals(draft.destination.name, ignoreCase = true) || it.id.equals(draft.destination.name, ignoreCase = true)
+            draft.destination.name.takeIf { it.isNotBlank() }?.let { name ->
+                CampusLocationProvider.allLocations.firstOrNull {
+                    it.name.equals(name, ignoreCase = true) || it.id.equals(name, ignoreCase = true)
+                }
             }
         )
     }
