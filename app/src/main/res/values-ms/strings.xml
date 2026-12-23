@@ -533,11 +533,14 @@
     <string name="impact_faculty">Papan kedudukan fakulti</string>
     <string name="impact_college">Papan kedudukan kolej</string>
     <string name="impact_no_cohorts">Tiada kumpulan yang layak minggu ini.</string>
-    <string name="impact_staff">Agregat staf</string>
+    <string name="impact_staff">Laporan mingguan fakulti dan kolej</string>
+    <string name="impact_staff_privacy">Hanya kumpulan dengan 5 atau lebih pengguna ditunjukkan, supaya tiada sesiapa dapat dikenal pasti.</string>
+    <string name="impact_staff_faculties">Fakulti</string>
+    <string name="impact_staff_colleges">Kolej kediaman</string>
     <string name="impact_week_of">Minggu bermula %1$s</string>
     <string name="impact_previous_week">Minggu lalu</string>
     <string name="impact_next_week">Minggu depan</string>
-    <string name="impact_empty_staff">Tiada kumpulan yang boleh dilaporkan untuk minggu ini.</string>
+    <string name="impact_empty_staff">Tiada fakulti atau kolej mencapai 5 pengguna minggu ini.</string>
     <string name="chat_message_passenger">Mesej penumpang · %1$s</string>
     <string name="impact_staff_cell">%1$s · %2$d pengguna · %3$d perjalanan · %4$.1f km · %5$.2f kg CO₂</string>
     <string name="impact_co2_total">kg CO₂ keseluruhan</string>

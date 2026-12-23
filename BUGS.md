@@ -14,12 +14,6 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 |---|---|---|---|---|
 | B-12 | FR1.3 | Edit profile, choose Both, Car, Petrol, plate and model filled, tap Save profile | Profile saved | "Could not save. Check your connection and try again." Not reproduced on 22 Dec: saving Both, Car, Petrol with plate and model worked on the emulator. The real server error is now written to the device log (tag `ProfileRepository`), so capture it with logcat if it happens again |
 
-### S10 Staff view (test round 1, 22 Dec 2026)
-
-| ID | Requirement | Steps to reproduce | Expected | Actual |
-|---|---|---|---|---|
-| B-41 | FR5 (staff) | Sign in as a staff analyst and open Carbon Footprint | Staff see the weekly faculty and college impact report (groups of 5 or more users only) | Not tested yet |
-
 ### S11 Names, seats and Home page (test round 1, 22 Dec 2026)
 
 | ID | Requirement | Steps to reproduce | Expected | Actual |
@@ -74,3 +68,4 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-33 | Member 1 | 23 Dec 2026 | Verified on two emulators: a message appears in the other person's open chat within 3 seconds (Realtime, with a 30-second fallback), arrives as a push in the background and is listed in Notifications. The chat header now shows the other person's name, initials and the ride (route and time) instead of "Conversation". Only people on the booking or trip can read it (database rules) |
 | B-46 | Member 1 | 23 Dec 2026 | Saved routes live only in the database (no second phone copy, so no duplicates), load and save failures say why, the usual time is picked with a clock, and "Find ride" opens Available Rides filtered to the route (drivers get "Offer ride" filled in). Saved places start a search from that place. Delete asks first. Shadowed cards on this screen and in Available Rides are now opaque, which removes the light box that showed through them |
 | B-43 | Member 1 | 23 Dec 2026 | My vehicle has a Passenger seats stepper (1 to 6 for a car; a motorcycle is always 1; existing cars start at 4). Offer a Ride allows up to that number and the server refuses more (migration 25). Verified: set 6, Offer a Ride went up to 6 and stopped |
+| B-41 | Member 1 | 23 Dec 2026 | Verified with a staff analyst account (role set by the project owner in the database): Profile shows "Staff analyst" with no role change and no vehicle, and Carbon Footprint shows the weekly faculty and college report, loading without error and stepping back and forward by week. Only groups of 5 or more commuters appear. The card was renamed from "Staff aggregate" to "Weekly faculty and college report", says why small groups are hidden, and uses arrow buttons around a centred week label |

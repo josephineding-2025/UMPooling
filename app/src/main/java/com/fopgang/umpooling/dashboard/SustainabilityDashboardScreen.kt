@@ -14,6 +14,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -294,18 +297,26 @@ fun SustainabilityDashboardScreen(
                     DashboardCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(stringResource(R.string.impact_staff), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.impact_staff_privacy), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                             val dateLabel = java.time.format.DateTimeFormatter
                                 .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).format(reportWeek)
-                            Text(stringResource(R.string.impact_week_of, dateLabel))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                TextButton({ selectedStaffWeek++ }) { Text(stringResource(R.string.impact_previous_week)) }
-                                TextButton({ selectedStaffWeek-- }, enabled = selectedStaffWeek > 0) {
-                                    Text(stringResource(R.string.impact_next_week))
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                IconButton({ selectedStaffWeek++ }) {
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                        stringResource(R.string.impact_previous_week))
+                                }
+                                Text(stringResource(R.string.impact_week_of, dateLabel), Modifier.weight(1f),
+                                    textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                                IconButton({ selectedStaffWeek-- }, enabled = selectedStaffWeek > 0) {
+                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        stringResource(R.string.impact_next_week))
                                 }
                             }
                             if (cells == null && !staffFailed) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (cells?.isEmpty() == true) Text(stringResource(R.string.impact_empty_staff))
-                            for ((type, heading) in listOf("faculty" to R.string.impact_faculty, "college" to R.string.impact_college)) {
+                            for ((type, heading) in listOf("faculty" to R.string.impact_staff_faculties,
+                                "college" to R.string.impact_staff_colleges)) {
                                 val group = cells.orEmpty().filter { it.groupType == type }
                                 if (group.isNotEmpty()) Text(stringResource(heading), style = MaterialTheme.typography.labelLarge)
                                 group.forEach { cell ->
