@@ -19,47 +19,56 @@ const CORS = {
 };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: CORS });
 
-/** Asks Gemini for JSON. Returns null when no model answers within 10 s. */
-async function gemini(prompt: string): Promise<{ json: unknown; model: string } | null> {
+/** Asks Gemini for JSON. Returns why it failed when no model answers within 18 s. */
+async function gemini(prompt: string): Promise<{ json: unknown; model: string } | { failure: string }> {
     const key = Deno.env.get("GEMINI_API_KEY");
-    if (!key) return null;
+    if (!key) return { failure: "no_key" };
+    let failure = "timeout";
     const models = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-flash-lite-latest", "gemini-flash-latest"]
         .filter((m): m is string => !!m && m.trim().length > 0))];
-    const deadline = Date.now() + 10_000;
+    // Stays under the app's 25 s request timeout, with time left for the database reads.
+    const deadline = Date.now() + 18_000;
+    const attempt = (model: string, thinking: boolean) => fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(Math.max(1_000, Math.min(14_000, deadline - Date.now()))),
+            body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: "application/json", temperature: 0.3,
+                    ...(thinking ? {} : { thinkingConfig: { thinkingBudget: 0 } }) },
+            }),
+        });
     for (const model of models) {
-        if (Date.now() > deadline - 1_000) break;
+        if (Date.now() > deadline - 1_500) break;
         try {
-            const response = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    signal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())),
-                    body: JSON.stringify({
-                        contents: [{ role: "user", parts: [{ text: prompt }] }],
-                        generationConfig: { responseMimeType: "application/json", temperature: 0.3,
-                            thinkingConfig: { thinkingBudget: 0 } },
-                    }),
-                });
+            let response = await attempt(model, false);
+            // A model that does not accept the thinking setting: ask again without it.
+            if (response.status === 400) response = await attempt(model, true);
             if (!response.ok) {
+                failure = `http_${response.status}`;
                 console.error(`Gemini model ${model} answered ${response.status}`);
                 continue;
             }
             const text = (await response.json()).candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) return { json: JSON.parse(text), model };
+            if (!text) { failure = "empty"; continue; }
+            return { json: JSON.parse(text), model };
         } catch (error) {
+            failure = (error as Error)?.name === "TimeoutError" ? "timeout" : "error";
             console.error(`Gemini model ${model} failed: ${(error as Error)?.name}`);
         }
     }
-    return null;
+    return { failure };
 }
 
 async function answer(prompt: string, facts: unknown, fallback: Insight) {
     const ai = await gemini(prompt);
-    const accepted = ai ? acceptInsight(ai.json, facts) : null;
-    if (ai && !accepted) console.error("AI insight rejected by validation; rules used");
+    if ("failure" in ai) return { source: "rules", model: null, reason: ai.failure, ...fallback };
+    const accepted = acceptInsight(ai.json, facts);
+    if (!accepted) console.error("AI insight rejected by validation; rules used");
     return accepted
-        ? { source: "ai", model: ai!.model, ...accepted }
-        : { source: "rules", model: null, ...fallback };
+        ? { source: "ai", model: ai.model, ...accepted }
+        : { source: "rules", model: null, reason: "not_grounded", ...fallback };
 }
 
 serve(async (req) => {

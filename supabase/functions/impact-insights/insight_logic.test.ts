@@ -54,6 +54,9 @@ test("rule-based fallbacks use only the facts, in English and Malay", () => {
     assert.match(en.action, /6 more trip\(s\) to reach Sapling/);
     assert.ok(acceptInsight(en, f), "the fallback itself passes grounding");
     assert.match(personalFallback(personalFacts(credits, stats, today, "ms"), "ms").headline, /^Minggu ini/);
+    // Enough trips but not enough CO2: the step names the CO2, never "0 more trips".
+    const almost = personalFacts([credit("2026-12-21", 0.23)], { total_trips: 1, total_co2_saved_kg: 0.23, current_tier_level: 0, current_tier_name: "No Badge" }, today, "en");
+    assert.match(personalFallback(almost, "en").action, /^Avoid 0\.27 kg more CO2 to reach Seedling/);
 });
 
 test("campus facts and briefing use only groups the database returned", () => {

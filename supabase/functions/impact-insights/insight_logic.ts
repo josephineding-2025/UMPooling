@@ -172,10 +172,14 @@ export function personalFallback(f: PersonalFacts, lang: Lang): Insight {
     const total = ms
         ? `Jumlah anda, ${kg(f.total.co2_kg)} kg, sama dengan memandu ${f.total.solo_petrol_car_km_equivalent} km seorang diri.`
         : `Your total of ${kg(f.total.co2_kg)} kg equals driving alone for ${f.total.solo_petrol_car_km_equivalent} km.`;
-    const action = f.next_tier
-        ? (ms ? `Kongsi ${f.next_tier.trips_needed} perjalanan lagi untuk mencapai ${f.next_tier.name}.`
-              : `Share ${f.next_tier.trips_needed} more trip(s) to reach ${f.next_tier.name}.`)
-        : (ms ? `Teruskan, dan ajak rakan sekelas di laluan anda.` : `Keep it up, and invite a classmate on your route.`);
+    const t = f.next_tier;
+    const action = !t
+        ? (ms ? `Teruskan, dan ajak rakan sekelas di laluan anda.` : `Keep it up, and invite a classmate on your route.`)
+        : t.trips_needed > 0
+        ? (ms ? `Kongsi ${t.trips_needed} perjalanan lagi untuk mencapai ${t.name}.`
+              : `Share ${t.trips_needed} more trip(s) to reach ${t.name}.`)
+        : (ms ? `Elakkan ${kg(t.co2_needed_kg)} kg CO2 lagi untuk mencapai ${t.name}.`
+              : `Avoid ${kg(t.co2_needed_kg)} kg more CO2 to reach ${t.name}.`);
     const usual = f.usual_carpool_day && f.next_tier
         ? (ms ? ` Hari biasa anda: ${f.usual_carpool_day}.` : ` Your usual day is ${f.usual_carpool_day}.`) : "";
     return { headline, body: `${compare} ${total}`, points: [], action: action + usual };

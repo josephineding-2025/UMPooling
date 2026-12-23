@@ -32,6 +32,20 @@ Live Supabase migration status: migrations 1-24 assumed applied on shared projec
 | FR5.2 Personal climate feedback | Unit tests and device: trip CO2 screen, weekly summary notification | NOT RUN | | | |
 | FR5.3 Dashboard | Unit tests, device, privacy threshold test | NOT RUN | | | |
 
+## Device screenshots, 24 Dec 2026 (Member 1)
+
+Live Supabase, Android emulators (API 36/37), light theme, build 160a11e plus the tier-remainder fix. Files in `evidence/screenshots/week11/`.
+
+| Requirement | Observed | Pass or fail | Screenshot |
+|---|---|---|---|
+| FR1.3 Profile, badge, tier | Profile shows the name, "Verified UM student", the tier chip, rides, rating and kg CO2, and the remainder to the next tier. Found and fixed: a remainder of 0.01 kg read "0.0 kg more"; it is now rounded up to 0.01 (unit test `TierProgressTextTest`) | PASS | `FR1.3-profile-aina.png` |
+| FR2.1 Saved routes | Saved routes screen with the empty state, saved places and "Save a new route" | PARTIAL (screen only; adding a route is filmed in the video take) | `FR2.1-saved-routes.png` |
+| FR2.3 Filterable feed | Available Rides lists live offers with route, driver, seats, time, distance, price and "Est. kg CO2 saved" on every card; time filters and sort options shown | PASS (display); sorting is filmed in the video take | `FR2.3-available-rides.png` (shows a teammate's name: blur before sharing outside the team) |
+| FR5.2 AI explanation | "Your week, explained by AI" card and "Explain my week" button. Before `impact-insights` is deployed the card shows "Could not write it right now" instead of failing | PENDING redeploy of `impact-insights` (24 Dec fix: 18 s model budget, app timeout 25 s) | to be captured: `FR5.2-ai-card.png` |
+| FR5.3 Dashboard | Personal chart, shared rides, monthly CO2, faculty and college leaderboards ("No groups qualify this week" until 5 people share a group) | PASS | `FR5.3-dashboard-top.png` |
+| FR5.3(c) Staff report | Staff analyst sees the Campus impact report; with live data under 5 commuters every total is withheld with an explanation; AI briefing button and Share | PASS (privacy empty state, observed 24 Dec); filled report to be captured after `seed_demo_data.sql` | to be captured: `FR5.3-staff-report.png`, `FR5.3-staff-report-ai-briefing.png` |
+| Accessibility and language | Interface and Display (language, dark mode, text size); Home in Bahasa Melayu; Home at Extra large text | PASS | `access-display-settings.png`, `access-home-malay.png`, `access-home-extra-large.png` |
+
 ## Retest after migrations 25/26/27 - Week 11 (23 Dec 2026, Member 5)
 
 Retest on the physical phone (Vivo V2319) after Member 2 ran migrations 25
@@ -114,4 +128,4 @@ Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` aga
 
 ## Summary
 
-Requirements passed: [x of 15]. NFR1: [pass or fail with numbers]. NFR2: [pass or fail]. Open bugs: [count and IDs from `BUGS.md`]. Known limits: [fill in].
+NFR1: PASS (alert median 0.78 s, worst 1.25 s; screen data p95 under 0.45 s; 100 users, 0 errors, p95 0.16 s). NFR2: PASS (39 of 39 live checks; secrets scan clean). FR rows: see the tables above; FR2.2 and the FR5.2/FR5.3 AI need migration 28 and the two Edge Function deployments before their final device check. Known limits: FR2.1 passenger alerts not built; emulator cold start 2.2 s median.
