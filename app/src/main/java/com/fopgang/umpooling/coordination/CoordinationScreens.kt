@@ -284,9 +284,16 @@ fun LiveTripsScreen(
       }
      }
      if (isDriver && trip == null && offer.status in setOf(OfferStatus.OPEN, OfferStatus.FULL)) {
-      TripDangerAction(stringResource(R.string.trip_cancel_offer), enabled,
-       stringResource(R.string.trip_cancel_offer_title), stringResource(R.string.trip_cancel_offer_body)) {
-       offer.tripOfferId?.let(vm::cancelOffer)
+      // B-51: an offer past its departure time is expired - label it and take no actions on it.
+      val expired = runCatching { java.time.OffsetDateTime.parse(offer.departureTime).toInstant() }
+       .getOrNull()?.isBefore(java.time.Instant.now()) == true
+      if (expired) {
+       TripCard { Text(stringResource(R.string.trip_offer_expired_note), color = RideInk.brandInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+      } else {
+       TripDangerAction(stringResource(R.string.trip_cancel_offer), enabled,
+        stringResource(R.string.trip_cancel_offer_title), stringResource(R.string.trip_cancel_offer_body)) {
+        offer.tripOfferId?.let(vm::cancelOffer)
+       }
       }
      }
     }

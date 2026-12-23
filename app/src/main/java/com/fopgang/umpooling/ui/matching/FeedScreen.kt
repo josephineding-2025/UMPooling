@@ -715,10 +715,10 @@ private fun FeedOfferCard(
             ) {
                 Text(
                     text = "$originShort → $destShort",
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = RideInk.brandInk,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -728,23 +728,23 @@ private fun FeedOfferCard(
                         driverName,
                         offer.availableSeats
                     ),
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = RideMuted.brandInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = item.formattedDeparture,
+                    text = "${item.formattedDeparture} · $distanceFormatted km",
                     softWrap = false,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     color = RideMuted.brandInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.impact_estimate, co2Formatted, distanceFormatted),
-                    fontSize = 13.sp,
+                    text = stringResource(R.string.impact_co2_only, co2Formatted),
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (dark) MaterialTheme.colorScheme.tertiary else Color(0xFF1B5E20),
                     maxLines = 1,
@@ -772,7 +772,7 @@ private fun FeedOfferCard(
                 }
                 Text(
                     text = stringResource(R.string.feed_ride_price, costInt),
-                    fontSize = 18.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = RideInk.brandInk
                 )

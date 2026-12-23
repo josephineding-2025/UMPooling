@@ -306,6 +306,7 @@
     <!-- Offer a Ride Form -->
     <string name="available_seats_label">Tempat duduk tersedia</string>
     <string name="suggested_contribution_label">Sumbangan dicadangkan</string>
+    <string name="offer_contribution_hint">Kongsi adjin minyak dan tol, bukan tambang. Anda boleh ubah suai.</string>
     <string name="confirm_and_post_offer">Sahkan &amp; Hantar Tawaran</string>
     <string name="publishing_offer">Menerbitkan Tawaran…</string>
     <string name="offer_publish_failed">Tawaran tidak dapat diterbitkan. Pastikan anda telah log masuk dan lokasi mempunyai koordinat, kemudian cuba lagi.</string>
@@ -556,6 +557,7 @@
     <string name="impact_co2_total">kg CO₂ keseluruhan</string>
     <string name="impact_week5">Minggu 5</string>
     <string name="impact_estimate">Angg. %1$s kg CO₂ dijimatkan · %2$s km jauhnya</string>
+    <string name="impact_co2_only">Anggaran %1$s kg CO₂ dijimatkan</string>
     <string name="home_choose_location">Pilih lokasi</string>
     <string name="location_picker_placeholder">Pilih zon kampus atau kediaman</string>
     <string name="location_picker_map_action">Pilih pada peta</string>
@@ -646,6 +648,7 @@
     <string name="trip_cancel_trip_body">Perjalanan tamat untuk semua orang, setiap tempahan dibatalkan dan tiada CO₂ dikira. Tindakan ini tidak boleh dibatalkan.</string>
     <string name="trip_cancel_offer">Batalkan tawaran perjalanan</string>
     <string name="trip_cancel_offer_title">Batalkan tawaran perjalanan ini?</string>
+    <string name="trip_offer_expired_note">Masa berangkat perjalanan ini telah berlalu. Ia disimpan untuk rekod anda dan tidak boleh dibatalkan atau diubah.</string>
     <string name="trip_cancel_offer_body">Tempahan penumpang yang telah menempah akan dibatalkan. Tindakan ini tidak boleh dibatalkan.</string>
     <string name="trip_keep">Kekalkan</string>
     <string name="trip_rate">Nilai dan ulas</string>

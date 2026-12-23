@@ -113,6 +113,15 @@ fun OfferRideScreen(
     val enabled = !screenState.isLoading && !isPosting && submissionState != RideSubmissionState.Success
 
     val publishFailedMessage = stringResource(R.string.offer_publish_failed)
+    var amountEdited by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(estimatedDistanceKm) {
+        val suggested = estimatedDistanceKm?.let {
+            (it * 0.32 * 2).roundToInt() / 2.0
+        }?.coerceIn(0.0, screenState.policy.maxContributionSen / 100.0)
+        if (!amountEdited && suggested != null && suggested > 0) {
+            draft = draft.copy(contributionSen = (suggested * 100).roundToInt())
+        }
+    }
     val submit: () -> Unit = {
         if (enabled) {
             attempted = true
@@ -184,6 +193,14 @@ fun OfferRideScreen(
 
     val seats = draft.seats
     val amount = draft.contributionSen / 100f
+    // B-46 feedback: the suggestion must be explainable. Fuel share =
+    // estimated road distance x RM 0.32/km (RON95 fuel + wear share for a typical
+    // sedan, rounded to 50 sen), clamped to the server cap. Recomputed when the
+    // distance changes and no manual amount was set yet.
+    val fuelSharePerKm = 0.32
+    val suggestedAmount = estimatedDistanceKm?.let {
+        (it * fuelSharePerKm * 2).roundToInt() / 2.0 // round to 50 sen
+    }?.coerceIn(0.0, screenState.policy.maxContributionSen / 100.0)
     val context = LocalContext.current
 
     val dark = LocalBrandPalette.current.dark
@@ -379,17 +396,22 @@ fun OfferRideScreen(
                         Text(" " + stringResource(R.string.per_seat), Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = RideMuted.brandInk)
                         Box(Modifier.background(Color.White.brandSurface, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp)) {
                             Text(
-                                estimatedDistanceKm?.let { String.format(Locale.US, "%.1f km", it) } ?: "12.4 km",
+                                estimatedDistanceKm?.let { String.format(Locale.US, "%.1f km", it) } ?: "",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                     }
-                    Text("A fair share of fuel and toll, not a fare. You can adjust it.", fontSize = 13.sp, lineHeight = 17.sp, color = Color(0xFF584B45).brandInk)
+                    Text(
+                        text = estimatedDistanceKm?.let {
+                            String.format(Locale.US, "%.1f km x RM %.2f/km fuel share - you can adjust it.", it, fuelSharePerKm)
+                        } ?: stringResource(R.string.offer_contribution_hint),
+                        fontSize = 13.sp, lineHeight = 17.sp, color = Color(0xFF584B45).brandInk
+                    )
                     Spacer(Modifier.height(10.dp))
                     GradientSlider(
                         value = amount,
-                        onValueChange = { draft = draft.copy(contributionSen = (it * 100).roundToInt()) },
+                        onValueChange = { amountEdited = true; draft = draft.copy(contributionSen = (it * 100).roundToInt()) },
                         // Contribution may be anything from RM0 up to the server's cap (RM8).
                         valueRange = 0f..maxOf(.01f, screenState.policy.maxContributionSen / 100f),
                         enabled = enabled && screenState.policy.maxContributionSen > 0,
@@ -399,8 +421,8 @@ fun OfferRideScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         listOf(
                             "RM 0",
-                            String.format(Locale.getDefault(), "RM %.2f suggested", minOf(400, screenState.policy.maxContributionSen) / 100f),
-                            String.format(Locale.getDefault(), "RM %.2f", screenState.policy.maxContributionSen / 100f)
+                            suggestedAmount?.let { String.format(Locale.getDefault(), "RM %.2f suggested", it) } ?: "",
+                            String.format(Locale.getDefault(), "RM %.2f max", screenState.policy.maxContributionSen / 100f)
                         ).forEach { Text(it, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF594B44).brandInk) }
                     }
                 }

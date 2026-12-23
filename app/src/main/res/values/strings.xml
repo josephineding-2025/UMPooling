@@ -350,6 +350,7 @@
     <!-- Offer a Ride Form -->
     <string name="available_seats_label">Available seats</string>
     <string name="suggested_contribution_label">Suggested contribution</string>
+    <string name="offer_contribution_hint">A fair share of fuel and toll, not a fare. You can adjust it.</string>
     <string name="confirm_and_post_offer">Confirm &amp; Post Offer</string>
     <string name="publishing_offer">Publishing Offer…</string>
     <string name="offer_publish_failed">Could not publish this offer. Check that you are signed in and the locations have coordinates, then try again.</string>
@@ -562,6 +563,7 @@
     <string name="impact_co2_total">kg CO₂ total</string>
     <string name="impact_week5">Week 5</string>
     <string name="impact_estimate">Est. %1$s kg CO₂ saved · %2$s km away</string>
+    <string name="impact_co2_only">Est. %1$s kg CO₂ saved</string>
     <string name="home_choose_location">Choose location</string>
     <string name="location_picker_placeholder">Select campus or residential zone</string>
     <string name="location_picker_map_action">Pick on map</string>
@@ -652,6 +654,7 @@
     <string name="trip_cancel_trip_body">The trip ends for everyone, every booking on it is cancelled, and no CO₂ is counted. This cannot be undone.</string>
     <string name="trip_cancel_offer">Cancel ride offer</string>
     <string name="trip_cancel_offer_title">Cancel this ride offer?</string>
+    <string name="trip_offer_expired_note">This ride\'s departure time has passed. It is kept for your records and cannot be cancelled or changed.</string>
     <string name="trip_cancel_offer_body">Passengers who booked a seat will have their booking cancelled. This cannot be undone.</string>
     <string name="trip_keep">Keep it</string>
     <string name="trip_rate">Rate and review</string>
