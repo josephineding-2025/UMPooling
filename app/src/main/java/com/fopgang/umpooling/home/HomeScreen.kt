@@ -91,6 +91,8 @@ private val HomeText = TextStyle(
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier: Modifier = Modifier,
     onSearch: (com.fopgang.umpooling.booking.FindRideCriteria) -> Unit = { onNavigate("find_ride") },
+    /** Both-role Offer a Ride: hands the Home search places to the offer form (device feedback 23 Dec). */
+    onOfferWith: (com.fopgang.umpooling.booking.FindRideCriteria) -> Unit = { onNavigate("offer_ride") },
     showSampleRide: Boolean = false,
     profileName: String? = null,
     role: String? = null,
@@ -294,7 +296,7 @@ fun HomeScreen(onNavigate: (String) -> Unit, onUnavailable: () -> Unit, modifier
                             }
                             if (role == UserRole.BOTH) {
                                 Button(
-                                    onClick = { onNavigate("offer_ride") },
+                                    onClick = { onOfferWith(searchCriteria()) },
                                     modifier = Modifier.fillMaxWidth()
                                         .heightIn(min = 48.dp).darkBrandAction(searchShape),
                                     shape = searchShape,

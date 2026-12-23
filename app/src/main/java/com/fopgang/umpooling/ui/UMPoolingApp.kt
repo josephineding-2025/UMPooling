@@ -261,6 +261,16 @@ private fun UMPoolingContent(
                         HomeScreen(
                             navigate, unavailable,
                             onSearch = { criteria = it; navigate("find_ride"); homeSearch = true },
+                            onOfferWith = { c ->
+                                // B-46 device feedback: Offer a Ride from Home pre-fills the two places.
+                                pendingOffer = OfferRideDraft(
+                                    origin = c.origin,
+                                    destination = c.destination,
+                                    departureDate = c.departureDate,
+                                    seats = c.seats,
+                                )
+                                navigate("offer_ride")
+                            },
                             showSampleRide = demo,
                             profileName = profile.profile?.displayName,
                             role = profile.profile?.usersRole,
