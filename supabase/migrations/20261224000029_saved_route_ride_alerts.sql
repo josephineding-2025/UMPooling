@@ -15,6 +15,13 @@
 -- saved commute repeats daily (see migration 9's time-of-day comparison).
 --
 -- Run on the live project after 20261224000028_request_alert_details.sql (needs add_notification).
+--
+-- NOTE on numbering (23 Dec): migrations 25 and 26 each exist twice with different filenames,
+-- because this branch and main independently created same-numbered files
+-- (25: client_write_policies [here] vs vehicle_seats [main]; 26: passenger_seats [here,
+-- superseded by main's vehicle_seats] vs staff_weekly_totals [main]). All four were run on
+-- the live project on 23 Dec, so nothing is missing; future migrations should check
+-- supabase/migrations/ for existing numbers before picking one.
 
 begin;
 
