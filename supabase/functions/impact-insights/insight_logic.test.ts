@@ -117,3 +117,29 @@ test("community trends use only listed groups", () => {
     assert.match(b.body, /Since launch, the campus has avoided 30\.25 kg/);
     assert.equal("privacy_rule" in f, false);
 });
+
+test("personal and community insights become specific with the commuter's own context", () => {
+    const ctx = {
+        faculty: "FSKTM", college: "KK10",
+        saved_routes: [{ from: "Pacific Star", to: "FSKTM", usual_time: "07:30" }],
+        suggested_ride: { from: "Pacific Star", to: "FSKTM", departs: "Mon 28 Dec, 07:30", seats_left: 2, trip_offer_id: "o" },
+    };
+    const f = personalFacts(credits, stats, today, "en", ctx);
+    assert.equal(f.avg_co2_per_shared_trip_kg, 0.62);
+    assert.match(personalFallback(f, "en").action, /^Book the ride from Pacific Star to FSKTM on Mon 28 Dec, 07:30: 2 seat\(s\) left\./);
+    const noRide = personalFacts(credits, stats, today, "en", { ...ctx, suggested_ride: null });
+    assert.match(personalFallback(noRide, "en").action, /Request or offer a shared ride from Pacific Star to FSKTM at 07:30/);
+    assert.equal("trip_offer_id" in (f.suggested_ride ?? {}), false, "the model never sees IDs");
+
+    const board = [
+        { group_type: "faculty", group_name: "FSKTM", total_co2_saved_kg: 7.52 },
+        { group_type: "college", group_name: "KK12", total_co2_saved_kg: 4.28 },
+        { group_type: "college", group_name: "KK10", total_co2_saved_kg: 2.87 },
+    ];
+    const c = communityFacts(board, null, ctx, 0.62);
+    assert.equal(c.your_faculty?.position, 1);
+    assert.deepEqual(c.your_college, { name: "KK10", position: 2, behind_group: "KK12", gap_to_next_place_kg: 1.41, your_shared_trips_to_close_gap: 3 });
+    assert.match(communityFallback(c, "en").action, /FSKTM leads: keep sharing/);
+    const c2 = communityFacts(board, null, { faculty: "Law", college: "KK10" }, 0.62);
+    assert.match(communityFallback(c2, "en").action, /KK10 is 1\.41 kg behind KK12: about 3 of your shared trips would move it up/);
+});

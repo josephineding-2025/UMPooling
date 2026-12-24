@@ -210,7 +210,7 @@ pre em{color:#9FD6B9;font-style:normal}
     <g class="pop" style="--d:1.1s"><rect x="1240" y="380" width="400" height="180" rx="40" fill="#fff" stroke="#F3D3C7" stroke-width="3"/>
       <text x="1440" y="460" text-anchor="middle" font-size="40" font-weight="800" fill="#2B1D18">Firebase</text><text x="1440" y="515" text-anchor="middle" font-size="28" fill="#5B4038">push notifications</text></g>
   </svg>
-  <p class="small a" style="--d:1.4s">31 versioned SQL migrations · more than 200 unit tests · lint on every change</p>
+  <p class="small a" style="--d:1.4s">34 versioned SQL migrations · more than 200 unit tests · lint on every change</p>
 </section>
 
 <section class="slide" data-seg="9">
@@ -246,8 +246,8 @@ pre em{color:#9FD6B9;font-style:normal}
   <h2 class="a" style="--d:.15s">The app never talks to Gemini directly</h2>
   <div style="display:flex;flex-direction:column;gap:26px">
     <div class="row a" style="--d:.4s;align-items:center"><span class="pill" style="width:170px;text-align:center">FR5.1</span><div class="card grow" style="font-size:30px;padding:24px 34px">Spoken sentence → <b>parse-ride-request</b> → Gemini → fields → <b>asks for anything missing</b> → passenger confirms · offline parser if the model is down</div></div>
-    <div class="row a" style="--d:.7s;align-items:center"><span class="pill" style="width:170px;text-align:center">FR5.2</span><div class="card grow" style="font-size:30px;padding:24px 34px">Monday: own week + a matching ride on a saved route → <b>impact-insights</b> → Gemini → summary + tip + suggested ride → <b>every number checked</b> · template if not · suggestions can be switched off</div></div>
-    <div class="row a" style="--d:1s;align-items:center"><span class="pill" style="width:170px;text-align:center">FR5.3</span><div class="card grow" style="font-size:30px;padding:24px 34px">Own totals, leaderboards of 5+, staff cells of 5+ → <b>impact-insights</b> → Gemini → personal insight · trend summary · staff briefing with actions → <b>every number checked</b></div></div>
+    <div class="row a" style="--d:.7s;align-items:center"><span class="pill" style="width:170px;text-align:center">FR5.2</span><div class="card grow" style="font-size:30px;padding:24px 34px">Own week + saved routes + the next matching ride → <b>impact-insights</b> → Gemini → Monday summary and "Explain my week" with a concrete next ride → <b>every number checked</b> · template if not · suggestions can be switched off</div></div>
+    <div class="row a" style="--d:1s;align-items:center"><span class="pill" style="width:170px;text-align:center">FR5.3</span><div class="card grow" style="font-size:30px;padding:24px 34px">Leaderboards of 5+ and your faculty's place → trends with what moves you up · staff cells of 5+ → briefing with a named action → <b>impact-insights</b> → Gemini → <b>every number checked</b></div></div>
   </div>
   <p class="small a" style="--d:1.4s;margin-top:30px">The Gemini key lives only on the server. No name, email, ID or location is ever sent to the model.</p>
 </section>

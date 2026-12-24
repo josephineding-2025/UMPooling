@@ -46,6 +46,16 @@ internal fun inboxText(entry: Map<String, String>, resources: Resources): InboxT
             } else s(R.string.inbox_ride_request_nearby_body)
             InboxText(s(R.string.inbox_ride_request_nearby), body, NotificationCategory.Matches, NotificationGlyph.Group, s(R.string.notif_view_match))
         }
+        "ride_posted" -> {
+            // FR2.1 (migration 29b): a new ride matches one of the user's saved routes.
+            val departs = entry["departure_time"]?.let { runCatching { java.time.OffsetDateTime.parse(it) }.getOrNull() }
+                ?.atZoneSameInstant(java.time.ZoneId.of("Asia/Kuala_Lumpur"))
+                ?.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", resources.configuration.locales[0]))
+            val price = entry["cost_per_seat"]?.toDoubleOrNull()?.let { com.fopgang.umpooling.booking.money(it) }
+            val body = if (departs != null) s(R.string.inbox_ride_posted_body, departs,
+                place(entry["destination"]) ?: s(R.string.notif_campus), price ?: "-") else s(R.string.inbox_ride_posted_generic)
+            InboxText(s(R.string.inbox_ride_posted), body, NotificationCategory.Matches, NotificationGlyph.Car, s(R.string.notif_view_offer))
+        }
         "ride_offered" -> InboxText(s(R.string.inbox_ride_offered), s(R.string.inbox_ride_offered_body, name), NotificationCategory.Matches, NotificationGlyph.Group, s(R.string.my_trips))
         "ride_offer_declined" -> InboxText(s(R.string.inbox_ride_offer_declined), s(R.string.inbox_ride_offer_declined_body, name), NotificationCategory.Matches, NotificationGlyph.Group, viewRide)
         "trip_started" -> InboxText(s(R.string.inbox_trip_started), s(R.string.inbox_trip_started_body), booking, NotificationGlyph.Car, viewTrip)

@@ -13,6 +13,7 @@ Two kinds of footage:
    - `swift-worker`: open it, paste the new `index.ts` and `notification_logic.ts` from `supabase/functions/swift-worker/`, Deploy. Keep Verify JWT **off**, as before.
    - `impact-insights`: paste `index.ts` and `insight_logic.ts` from `supabase/functions/impact-insights/`, set **Verify JWT off** (it checks sessions itself, and the webhook secret for the Monday run), Deploy. It reads the existing `GEMINI_API_KEY` and `WEBHOOK_SECRET` secrets.
    - Run migration `20261224000029_ai_weekly_summary.sql` (Monday AI summaries, ride suggestions switch). The app on the emulators needs it for Notification settings.
+   - Then `20261224000029_saved_route_ride_alerts.sql` (FR2.1 passenger alerts, PR #38) and `20261224000030_personal_ai_context.sql` (personal AI suggestions; no alerts for past offers). Redeploy `impact-insights` after 30.
 3. **Check the AI:** on emulator A (Aina), Carbon Footprint, tap **Explain my week**. You should see a card ending with "Written by AI (Gemini) ...". If it says "fixed rules", the key or quota is the problem; tell Claude.
 4. **Hafiz's account:** in the SQL editor, open `supabase/demo/delete_account.sql`, replace `REPLACE_WITH_UM_EMAIL` with Hafiz's UM email, run. Do not save that edit into the repository.
 5. **Clean the feed:** cancel any old test offers and requests on the team accounts, so Available Rides shows only Hafiz on the day.

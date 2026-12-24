@@ -94,6 +94,7 @@ internal fun inboxRoute(entry: Map<String, String>): String? {
         "trip_started", "trip_end_requested", "trip_cancelled", "passenger_confirmed_end" -> trip?.let { "trip/$it" }
         "trip_completed" -> trip?.let { "trip_impact/$it" }
         "ride_offered" -> "my_trips"
+        "ride_posted" -> offer?.let { com.fopgang.umpooling.booking.BookingRoute.OfferDetails(it).encode() }
         "ride_request_nearby" -> "ride_requests"
         "weekly_summary" -> offer?.let { com.fopgang.umpooling.booking.BookingRoute.OfferDetails(it).encode() } ?: "dashboard"
         else -> null

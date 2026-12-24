@@ -113,7 +113,7 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 
 > I am Shao Ern, and I built Module 2, ride matching.
 >
-> Aina saves the route she takes every week, FR2.1. One tap on "Find ride" opens the feed already filtered to that route. She can sort by nearest pickup, earliest time, lowest cost or most CO2 saved, and every offer shows the CO2 it avoids, FR2.3. So the climate impact is right there when she chooses.
+> Aina saves the route she takes every week, FR2.1: whenever someone posts a ride on it, she gets an alert. One tap on "Find ride" opens the feed already filtered to that route. She can sort by nearest pickup, earliest time, lowest cost or most CO2 saved, and every offer shows the CO2 it avoids, FR2.3. So the climate impact is right there when she chooses.
 >
 > For the ride home she posts a request. The server finds drivers whose route starts within 500 metres, ends within 300 metres and leaves within 15 minutes of hers. Hafiz gets a push straight away with the departure time, the destination, the seats and the CO2 they would save together. In our tests it arrived in under a second. That is FR2.2.
 
@@ -170,17 +170,17 @@ JasYH can record this alone with Aina's account; Hafiz's phone is needed only to
 **Screen:**
 1. Aina taps the voice button and says: "Saya nak balik KK4 dari fakulti undang-undang petang ni pukul 5.30". The fields fill in: from Faculty of Law, to KK4, today 17:30. She checks them and confirms.
 2. Then say only "to FSKTM tomorrow": the assistant asks "Where will you be picked up?" and "What time do you want to leave?"; Aina answers "Pacific Star" and "8.30 am". Then airplane mode on: **type** the first sentence in the voice screen's text box (speech recognition itself needs internet). The fields still fill in, from the parser on the phone.
-3. FR5.2 (after the take 4b SQL in section 4): cut back for two seconds to the trip screen from segment 5 ("Added to your impact" and the new total). Aina opens the "Your week in CO₂" notification: written by the AI, with a tip and a suggested ride on her saved route (tap it: the ride opens). Back on Carbon Footprint she taps **Explain my week**: the AI card shows a headline, what changed, a next step and the line "Written by AI (Gemini) from these figures only".
-4. FR5.3: scroll to the weekly chart and tier, tap **Summarise the trends** above the faculty and college leaderboards.
+3. FR5.2 (after the take 4b SQL in section 4): cut back for two seconds to the trip screen from segment 5 ("Added to your impact" and the new total). Aina opens the "Your week in CO₂" notification: written by the AI, with a tip and a suggested ride on her saved route (tap it: the ride opens). Back on Carbon Footprint she taps **Explain my week**: the AI compares her week with last week and its next step names Hafiz's ride on her saved route, with a **See the suggested ride** button (tap it). The card ends with "Written by AI (Gemini) from these figures only".
+4. FR5.3: scroll to the weekly chart and tier, tap **Summarise the trends** above the leaderboards: the AI says where FSKTM and her college stand and how many of her shared trips would move her college up a place.
 5. Emulator C, staff analyst: Campus impact report with the week picker, the totals, the 8-week trend, the faculty and college tables (Law and KK4 are missing: only 3 people each). Tap **Write AI briefing**, then Share: the briefing is at the top of the shared text.
 
 > I am JasJY, the AI developer, and I built Module 5.
 >
 > Typing a full request while rushing to class is slow, so Aina just speaks, in English, Malay or both. The sentence goes to a cloud language model through our server, without her location or identity. It comes back as fields she checks and confirms before anything is booked, and if something is missing, the assistant asks for it. That is FR5.1. If the model is slow or offline, a parser on the phone fills the same fields. In our live checks the model answered in one to five seconds, refused a prompt-injection attempt, and when it was rate-limited the phone's parser still got the fields right.
 >
-> FR5.2 is personal climate feedback. Every completed trip shows the CO2 it avoided and the new total, and every Monday a summary of the week. The CO2 itself is a formula, not AI: it matched our hand calculations in 12 of 12 cases. Every Monday the AI writes her weekly summary with a tip, and when an open ride matches one of her saved routes, it suggests that ride; she can switch suggestions off. On the dashboard, "Explain my week" turns her own totals, never her name or location, into what changed and one step for next week. Our server checks that every number it writes is in her data; if not, or if the model is down, a rule-based explanation appears, and the card always says which one wrote it.
+> FR5.2 is personal climate feedback. Every completed trip shows the CO2 it avoided and the new total, and every Monday a summary of the week. The CO2 itself is a formula, not AI: it matched our hand calculations in 12 of 12 cases. Every Monday the AI writes her weekly summary with a tip, and when an open ride matches one of her saved routes, it suggests that ride; she can switch suggestions off. On the dashboard, "Explain my week" turns her own totals and her saved routes, never her name or location, into what changed and one concrete step: here, the next ride on her usual route, which she can open straight away. Our server checks that every number it writes is in her data; if not, or if the model is down, a rule-based explanation appears, and the card always says which one wrote it.
 >
-> FR5.3 is the dashboard: leaderboards compare faculties and colleges, never individuals, and the AI summarises the week's trends. UM's staff analyst sees an anonymised weekly report, and the AI writes a briefing from those figures only, with a recommendation, ready to share for sustainability planning. Any group under five people is hidden, from staff and from the AI: Law and KK4 have three riders here, so they never appear. The other riders on these charts are sample accounts we loaded for the demo, because our pilot is still small.
+> FR5.3 is the dashboard: leaderboards compare faculties and colleges, never individuals, and the AI tells her where her own faculty and college stand and what would move them up. UM's staff analyst sees an anonymised weekly report, and the AI writes a briefing from those figures only, with a recommendation, ready to share for sustainability planning. Any group under five people is hidden, from staff and from the AI: Law and KK4 have three riders here, so they never appear. The other riders on these charts are sample accounts we loaded for the demo, because our pilot is still small.
 
 ### Segment 8. Design and usability (Yueqhi, 1:05)
 
@@ -207,7 +207,7 @@ JasYH can record this alone with Aina's account; Hafiz's phone is needed only to
 3. The matching query snippet with `st_dwithin`.
 4. The AI data flow: app, Edge Function, Gemini, JSON, checks (fields confirmed by the user for FR5.1; every number grounded in the data for FR5.2 and FR5.3), rule-based fallback.
 
-> **Yurou:** The app is Kotlin with Jetpack Compose, structured as MVVM. Our backend is Supabase. Postgres stores the data, and Row Level Security protects every table. Rules that matter, like booking, starting a trip and crediting CO2, are database functions, so the app cannot bypass them. Here is the seat lock: "select ... for update". Triggers write each notification to an inbox, and an Edge Function pushes it through Firebase. All of it is in 31 versioned SQL migrations, with more than 200 unit tests and lint on every change.
+> **Yurou:** The app is Kotlin with Jetpack Compose, structured as MVVM. Our backend is Supabase. Postgres stores the data, and Row Level Security protects every table. Rules that matter, like booking, starting a trip and crediting CO2, are database functions, so the app cannot bypass them. Here is the seat lock: "select ... for update". Triggers write each notification to an inbox, and an Edge Function pushes it through Firebase. All of it is in 34 versioned SQL migrations, with more than 200 unit tests and lint on every change.
 >
 > **Shao Ern:** For matching we use PostGIS. This query keeps drivers within 500 metres of the pickup and 300 metres of the destination, using real coordinates from our campus locations file. The map picker uses OpenStreetMap. For AI, the app never calls Gemini directly: two Edge Functions hold the key. One sends only the spoken sentence; the other sends only aggregate CO2 figures, read with the user's own login so the database's security rules still apply, and returns text only if every number in it is in the data.
 
@@ -231,6 +231,8 @@ JasYH can record this alone with Aina's account; Hafiz's phone is needed only to
 
 > **JasJY:** The survey shaped our requirements. Matching was the top worry at 63%, so it became Module 2. Safety at 53% became Module 4. 70% said RM5 or less is fair for a short trip, which set the contribution cap. And 93% knew ride sharing cuts emissions, yet only 23% often think about it. That gap is why CO2 appears at every step.
 >
+> Note (24 Dec): `evidence/user-tests/SUMMARY.md` is labelled ILLUSTRATIVE MOCK DATA. Do not read its numbers as results. Run real sessions with `docs/usability-script.md` and put the real numbers here and on slide 20.
+>
 > **Yueqhi:** We then tested the app with **[PENDING: N]** UM students. They booked a ride in a median of **[PENDING]** seconds, and the average SUS score was **[PENDING]**. **[PENDING: X of N]** said seeing the CO2 made them more willing to carpool. Because of their feedback we **[PENDING: one change]**. **[PENDING: one sentence from the UM unit, or cut.]**
 
 ### Segment 12. Closing, adoption at UM (Josephine, 1:00)
@@ -241,7 +243,7 @@ JasYH can record this alone with Aina's account; Hafiz's phone is needed only to
 >
 > Our biggest lesson was that only real end-to-end testing finds the real problems.
 >
-> Next, we would like to switch on live pickup grouping and saved-route alerts once there are enough riders.
+> Next, we would like to switch on live pickup grouping once there are enough riders.
 >
 > For adoption, we propose a pilot with one residential college and FSKTM. The UM Sustainability Centre could own the staff report and use it in UM's sustainability reporting. The app runs on managed cloud services, so a student team could maintain it from our documented repository. Scaling to all of UM means adding colleges and staff, and later iOS.
 >
@@ -274,10 +276,11 @@ Capture:
 
 | Item | State |
 |---|---|
-| Migrations 27, 28, 29 | Run |
-| `swift-worker` and `impact-insights` deployed | Yes. **Redeploy `impact-insights` once more** (24 Dec wording fix: the AI said "emitted" for CO2 avoided). Verify JWT **off** |
+| Migrations 27, 28, 29 (`ai_weekly_summary`) | Run |
+| Migration 29 `saved_route_ride_alerts` (FR2.1, PR #38) and migration 30 `personal_ai_context` | **Run both**, in that order. 30 makes the AI suggestions personal and stops ride alerts for past or completed offers |
+| `swift-worker` and `impact-insights` deployed | Yes. **Redeploy `impact-insights` after migration 30** (personal suggestions, faculty position, report-style staff briefing). Verify JWT **off** |
 | Demo data (`seed_demo_data.sql`) | Loaded on 24 Dec. Staff report shows 33 commuters, 22 trips, 22.3 kg this week, 8 weeks of trend; Law and KK4 hidden |
-| Hafiz's account deleted (`delete_account.sql`) | **Not yet**: the account still exists. Run it before the sign-up take |
+| Hafiz's account deleted (`delete_account.sql`) | Done 24 Dec |
 | Aina's AI weekly summary | **Not yet**: her current summaries are template ones from before the AI version. See take 4b |
 
 If you record in a later week, the demo data is a week old: run `supabase/demo/remove_demo_data.sql`, then `seed_demo_data.sql` again that morning (after 09:00), so "this week" has data.
@@ -292,7 +295,7 @@ If you record in a later week, the demo data is a week old: run `supabase/demo/r
 | Driver alert (segment 3) | Shao Ern, A and B | Hafiz's saved route FSKTM → Pacific Star 17:30 | Push on B shows time, destination, seats, CO2 |
 | Booking to safety (segments 4 to 6) | Yurou, Yueqhi, JasYH | Hafiz's offer leaves within 2 hours (pickup buttons open 2 h before) | "I'm on my way" is tappable on B |
 | 4b. AI weekly summary (segment 7) | Josephine runs SQL, JasJY films A | Aina has the saved route from segment 3 and Hafiz's offer is still open | Run the SQL below; within a minute Aina gets "Your week in CO2" written by the AI, naming Hafiz's ride |
-| AI cards (segment 7) | JasJY, A | `impact-insights` redeployed | "Explain my week" and "Summarise the trends" end with "Written by AI (Gemini)..." |
+| AI cards (segment 7) | JasJY, A | Migration 30 run, `impact-insights` redeployed, Aina's saved route and Hafiz's offer exist | "Explain my week" names Hafiz's ride and shows **See the suggested ride**; "Summarise the trends" names her faculty's and college's position; both end with "Written by AI (Gemini)..." |
 | **Staff report (segment 7)** | **JasJY, emulator C (staff analyst account)** | Demo data loaded this week (see the status table); `impact-insights` redeployed | The report opens on the current week with Active commuters about 30, Shared trips about 20, a full 8-bar trend, faculties FSKTM, Engineering, Science, Business and Economics, colleges KK12 and KK10. **Law and KK4 must be absent** (that is the privacy rule working). Tap **Write AI briefing**: headline, summary, up to 3 highlights and a recommendation. Then **Share this week's report**: the briefing is at the top of the text |
 
 SQL for take 4b (Supabase SQL editor; removes Aina's old template summaries so the AI one can be sent):

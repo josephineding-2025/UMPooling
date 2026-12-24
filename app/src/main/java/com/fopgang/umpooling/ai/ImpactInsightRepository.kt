@@ -25,6 +25,8 @@ data class ImpactInsight(
     val body: String,
     val points: List<String> = emptyList(),
     val action: String,
+    /** A matching open ride on one of the commuter's saved routes, suggested in the action (FR5.2). */
+    @kotlinx.serialization.SerialName("trip_offer_id") val tripOfferId: String? = null,
 )
 
 class ImpactInsightRepository {

@@ -161,24 +161,33 @@ serve(async (req) => {
 
     if (body.kind === "personal") {
         const from = new Date(Date.parse(mondayOf(today) + "T00:00:00Z") - 21 * 86_400_000).toISOString().slice(0, 10);
-        const [stats, credits] = await Promise.all([
+        const [stats, credits, context] = await Promise.all([
             db.from("user_impact_stats").select("total_trips,total_co2_saved_kg,current_tier_level,current_tier_name")
                 .eq("user_id", user.id).maybeSingle(),
             db.from("trip_impact_credits").select("trip_day,week_start,co2_kg,distance_km,credited")
                 .eq("user_id", user.id).gte("trip_day", from),
+            db.rpc("my_commute_context"),
         ]);
         if (stats.error || credits.error) return reply({ error: "Could not read your impact" }, 502);
-        const facts = personalFacts(credits.data ?? [], stats.data, today, lang);
-        return reply(await answer(personalPrompt(facts), facts, personalFallback(facts, lang)));
+        // Before migration 30 the context function does not exist: the insight still works, just less personal.
+        const ctx = context.error ? null : context.data;
+        const facts = personalFacts(credits.data ?? [], stats.data, today, lang, ctx);
+        const result = await answer(personalPrompt(facts), facts, personalFallback(facts, lang));
+        return reply({ ...result, trip_offer_id: ctx?.suggested_ride?.trip_offer_id ?? null });
     }
 
     if (body.kind === "community") {
-        const [board, campus] = await Promise.all([
+        const since = new Date(Date.parse(mondayOf(today) + "T00:00:00Z") - 21 * 86_400_000).toISOString().slice(0, 10);
+        const [board, campus, context, credits] = await Promise.all([
             db.rpc("community_impact_leaderboards"),
             db.rpc("campus_impact_summary"),
+            db.rpc("my_commute_context"),
+            db.from("trip_impact_credits").select("co2_kg").eq("user_id", user.id).eq("credited", true).gte("trip_day", since),
         ]);
         if (board.error || campus.error) return reply({ error: "Could not read the leaderboards" }, 502);
-        const facts = communityFacts(board.data ?? [], (campus.data ?? [])[0] ?? null);
+        const mine = (credits.data ?? []) as { co2_kg: number }[];
+        const avg = mine.length ? Math.round(mine.reduce((t, c) => t + Number(c.co2_kg), 0) / mine.length * 100) / 100 : null;
+        const facts = communityFacts(board.data ?? [], (campus.data ?? [])[0] ?? null, context.error ? null : context.data, avg);
         return reply(await answer(communityPrompt(facts, lang), facts, communityFallback(facts, lang)));
     }
 

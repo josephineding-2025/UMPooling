@@ -273,7 +273,8 @@ fun SustainabilityDashboardScreen(
                     val insights = remember { ImpactInsightRepository() }
                     AiInsightCard(key = owner to weekStart, title = R.string.ai_insight_title,
                         button = R.string.ai_insight_button, actionLabel = R.string.ai_next_step,
-                        load = { insights.personal(language) })
+                        load = { insights.personal(language) },
+                        onOpenRide = { navigate(com.fopgang.umpooling.booking.BookingRoute.OfferDetails(it).encode()) })
                 }
                 campusTotals?.let { totals ->
                     DashboardCard(Modifier.fillMaxWidth()) {

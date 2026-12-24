@@ -69,6 +69,11 @@ class NotificationViewModelTest {
             inboxRoute(summary + ("trip_offer_id" to "o1")))
     }
 
+    @Test fun savedRouteAlertOpensTheRide() {
+        assertEquals(com.fopgang.umpooling.booking.BookingRoute.OfferDetails("o9").encode(),
+            inboxRoute(mapOf("kind" to "ride_posted", "trip_offer_id" to "o9")))
+    }
+
     @Test fun arrivalMetadataDoesNotChangeIdentity() {
         val payload = mapOf("booking_id" to "one")
         assertEquals(notificationIdentity(payload), notificationIdentity(payload + ("_received_at" to "123")))

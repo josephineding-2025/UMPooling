@@ -12,6 +12,12 @@ export type Insight = { headline: string; body: string; points: string[]; action
 export type CreditRow = { trip_day: string; week_start: string; co2_kg: number; distance_km: number; credited: boolean };
 export type StatsRow = { total_trips: number; total_co2_saved_kg: number; current_tier_level: number; current_tier_name: string };
 export type WeekRow = { week_start: string; active_user_count: number; trip_count: number; total_distance_km: number; total_co2_saved_kg: number };
+/** From my_commute_context(): the commuter's own routes, the next matching open ride, faculty and college. */
+export type CommuteContext = {
+    faculty?: string | null; college?: string | null;
+    saved_routes?: { from: string | null; to: string | null; usual_time: string | null }[];
+    suggested_ride?: { from: string | null; to: string | null; departs: string; seats_left: number; trip_offer_id?: string } | null;
+};
 export type CellRow = { group_type: string; group_name: string; active_user_count: number; trip_count: number; total_co2_saved_kg: number };
 
 const TIERS: [string, number, number][] = [
@@ -32,7 +38,7 @@ export function mondayOf(day: string): string {
     return addDays(day, -weekday);
 }
 
-export function personalFacts(credits: CreditRow[], stats: StatsRow | null, today: string, lang: Lang) {
+export function personalFacts(credits: CreditRow[], stats: StatsRow | null, today: string, lang: Lang, context: CommuteContext | null = null) {
     const thisWeek = mondayOf(today);
     const lastWeek = addDays(thisWeek, -7);
     const fourWeeksStart = addDays(thisWeek, -21);
@@ -55,6 +61,12 @@ export function personalFacts(credits: CreditRow[], stats: StatsRow | null, toda
         last_4_weeks: sum(recent),
         usual_carpool_day: top > 0 ? DAYS[lang][counts.indexOf(top)] : null,
         total: { trips: totalTrips, co2_kg: totalCo2, solo_petrol_car_km_equivalent: Math.round(totalCo2 / PETROL_CAR_KG_PER_KM) },
+        avg_co2_per_shared_trip_kg: recent.length ? r2(sum(recent).co2_kg / recent.length) : null,
+        saved_routes: (context?.saved_routes ?? []).slice(0, 3).map((r) => ({ from: r.from, to: r.to, usual_time: r.usual_time })),
+        suggested_ride: context?.suggested_ride
+            ? { from: context.suggested_ride.from, to: context.suggested_ride.to, departs: context.suggested_ride.departs,
+                seats_left: context.suggested_ride.seats_left }
+            : null,
         tier: stats?.current_tier_name ?? "No Badge",
         next_tier: next ? {
             name: next[0],
@@ -111,8 +123,12 @@ Return JSON with exactly these keys:
 - "body": at most 260 characters, how this week compares with last week and what the total means
   (the total equals the CO2 of driving alone in a petrol car for solo_petrol_car_km_equivalent km);
 - "points": an empty array;
-- "action": at most 180 characters, one concrete low-carbon commuting step for next week
-  (for example sharing on their usual carpool day, or what reaches the next tier).
+- "action": at most 180 characters, ONE concrete step for this commuter, chosen in this order:
+  1. if suggested_ride is not null: suggest booking that exact ride (from, to and departs);
+  2. else if saved_routes is not empty: suggest requesting or offering a shared ride on their saved route at its usual time;
+  3. else: suggest saving the route they travel most so the app can alert them to matching rides.
+  Where it helps, say what one more shared trip adds (avg_co2_per_shared_trip_kg) or what reaches next_tier.
+  Never give generic advice such as "keep up the good work".
 FACTS: ${JSON.stringify(facts)}`;
 }
 
@@ -193,14 +209,21 @@ export function personalFallback(f: PersonalFacts, lang: Lang): Insight {
         ? `Jumlah anda, ${kg(f.total.co2_kg)} kg, sama dengan memandu ${f.total.solo_petrol_car_km_equivalent} km seorang diri.`
         : `Your total of ${kg(f.total.co2_kg)} kg equals driving alone for ${f.total.solo_petrol_car_km_equivalent} km.`;
     const t = f.next_tier;
-    const action = !t
+    const ride = f.suggested_ride, route = f.saved_routes[0];
+    const action = ride
+        ? (ms ? `Tempah perjalanan ${ride.from} ke ${ride.to} pada ${ride.departs}: ${ride.seats_left} tempat masih ada.`
+              : `Book the ride from ${ride.from} to ${ride.to} on ${ride.departs}: ${ride.seats_left} seat(s) left.`)
+        : route
+        ? (ms ? `Minta atau tawarkan perjalanan berkongsi ${route.from} ke ${route.to} pada ${route.usual_time} minggu depan.`
+              : `Request or offer a shared ride from ${route.from} to ${route.to} at ${route.usual_time} next week.`)
+        : !t
         ? (ms ? `Teruskan, dan ajak rakan sekelas di laluan anda.` : `Keep it up, and invite a classmate on your route.`)
         : t.trips_needed > 0
         ? (ms ? `Kongsi ${t.trips_needed} perjalanan lagi untuk mencapai ${t.name}.`
               : `Share ${t.trips_needed} more trip(s) to reach ${t.name}.`)
         : (ms ? `Elakkan ${kg(t.co2_needed_kg)} kg CO2 lagi untuk mencapai ${t.name}.`
               : `Avoid ${kg(t.co2_needed_kg)} kg more CO2 to reach ${t.name}.`);
-    const usual = f.usual_carpool_day && f.next_tier
+    const usual = !ride && !route && f.usual_carpool_day && f.next_tier
         ? (ms ? ` Hari biasa anda: ${f.usual_carpool_day}.` : ` Your usual day is ${f.usual_carpool_day}.`) : "";
     return { headline, body: `${compare} ${total}`, points: [], action: action + usual };
 }
@@ -291,12 +314,29 @@ export type BoardRow = { group_type: string; group_name: string; total_co2_saved
 export type CampusRow = { trip_count: number; total_co2_saved_kg: number };
 
 /** Only what every commuter already sees: the top groups of 5 or more this week, and campus totals. */
-export function communityFacts(board: BoardRow[], campus: CampusRow | null) {
+export function communityFacts(board: BoardRow[], campus: CampusRow | null, mine: CommuteContext | null = null,
+    avgPerTrip: number | null = null) {
     const top = (type: string) => board.filter((b) => b.group_type === type)
         .map((b) => ({ name: b.group_name, co2_kg: r2(Number(b.total_co2_saved_kg)) }));
+    // Where the reader's own faculty or college stands, and what one shared trip of theirs is worth.
+    const standing = (list: { name: string; co2_kg: number }[], name: string | null | undefined) => {
+        if (!name) return null;
+        const i = list.findIndex((g) => g.name.trim().toLowerCase() === name.trim().toLowerCase());
+        if (i < 0) return { name, position: null, note: "not in this week's top 3 yet" };
+        const gap = i === 0 ? (list[1] ? r2(list[0].co2_kg - list[1].co2_kg) : null) : r2(list[i - 1].co2_kg - list[i].co2_kg);
+        return {
+            name, position: i + 1,
+            ...(i === 0 ? { lead_over_next_kg: gap } : { behind_group: list[i - 1].name, gap_to_next_place_kg: gap }),
+            ...(i > 0 && gap !== null && avgPerTrip ? { your_shared_trips_to_close_gap: Math.max(1, Math.ceil(gap / avgPerTrip)) } : {}),
+        };
+    };
+    const faculties = top("faculty"), colleges = top("college");
     return {
-        faculties_this_week: top("faculty"),
-        colleges_this_week: top("college"),
+        faculties_this_week: faculties,
+        colleges_this_week: colleges,
+        your_faculty: standing(faculties, mine?.faculty),
+        your_college: standing(colleges, mine?.college),
+        your_avg_co2_per_shared_trip_kg: avgPerTrip,
         campus_since_launch: campus ? { shared_trips: Number(campus.trip_count), co2_kg: r2(Number(campus.total_co2_saved_kg)) } : null,
     };
 }
@@ -310,9 +350,12 @@ ${MEANING} The faculty and college figures are this week's; campus_since_launch 
 not this week. Do not mention the privacy rule or group sizes.
 Return JSON with exactly these keys:
 - "headline": at most 80 characters;
-- "body": at most 300 characters, the trend: which faculties and colleges lead and how much CO2 the campus avoided;
+- "body": at most 300 characters: who leads, and where the reader's own faculty and college stand (your_faculty,
+  your_college) in plain words;
 - "points": an empty array;
-- "action": at most 160 characters, one way a commuter can help their faculty or college climb.
+- "action": at most 180 characters, ONE concrete step for this reader with a number: e.g. how many of their shared trips
+  (your_shared_trips_to_close_gap) would move their faculty or college up a place, or how far they lead; if their group
+  is not in the top 3, how to get it there. Never generic advice.
 FACTS: ${JSON.stringify(f)}`;
 }
 
@@ -328,7 +371,21 @@ export function communityFallback(f: CommunityFacts, lang: Lang): Insight {
     const campus = f.campus_since_launch
         ? (ms ? ` Sejak aplikasi dilancarkan, kampus telah mengelakkan ${kg(f.campus_since_launch.co2_kg)} kg CO2.`
               : ` Since launch, the campus has avoided ${kg(f.campus_since_launch.co2_kg)} kg CO2.`) : "";
+    // The reader's own group: what it would take to move up, or how far it leads.
+    const g = [f.your_faculty, f.your_college].find((x) => x && x.position !== null) as
+        | { name: string; position: number; lead_over_next_kg?: number | null; behind_group?: string;
+            gap_to_next_place_kg?: number | null; your_shared_trips_to_close_gap?: number } | undefined;
+    const action = g && g.position === 1
+        ? (ms ? `${g.name} mendahului${g.lead_over_next_kg ? ` sebanyak ${kg(g.lead_over_next_kg)} kg` : ""}: teruskan berkongsi perjalanan biasa anda.`
+              : `${g.name} leads${g.lead_over_next_kg ? ` by ${kg(g.lead_over_next_kg)} kg` : ""}: keep sharing your usual ride to stay ahead.`)
+        : g && g.gap_to_next_place_kg != null
+        ? (ms ? `${g.name} ketinggalan ${kg(g.gap_to_next_place_kg)} kg di belakang ${g.behind_group}${g.your_shared_trips_to_close_gap ? `: kira-kira ${g.your_shared_trips_to_close_gap} perjalanan berkongsi anda boleh menaikkannya` : ""}.`
+              : `${g.name} is ${kg(g.gap_to_next_place_kg)} kg behind ${g.behind_group}${g.your_shared_trips_to_close_gap ? `: about ${g.your_shared_trips_to_close_gap} of your shared trips would move it up` : ""}.`)
+        : f.your_faculty
+        ? (ms ? `${f.your_faculty.name} belum dalam 3 teratas: kongsi perjalanan biasa anda dan ajak rakan sekelas.`
+              : `${f.your_faculty.name} is not in this week's top 3: share your usual ride and invite classmates.`)
+        : (ms ? "Kongsi perjalanan biasa anda untuk membantu fakulti atau kolej anda naik." : "Share your regular ride to help your faculty or college climb.");
     return ms
-        ? { headline: "Siapa mendahului minggu ini", body: `Mendahului: ${lead}.${campus}`, points: [], action: "Kongsi perjalanan biasa anda untuk membantu fakulti atau kolej anda naik." }
-        : { headline: "Who leads this week", body: `Leading: ${lead}.${campus}`, points: [], action: "Share your regular ride to help your faculty or college climb." };
+        ? { headline: "Siapa mendahului minggu ini", body: `Mendahului: ${lead}.${campus}`, points: [], action }
+        : { headline: "Who leads this week", body: `Leading: ${lead}.${campus}`, points: [], action };
 }

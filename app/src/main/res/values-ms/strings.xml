@@ -957,4 +957,7 @@
     <string name="ai_trends_title">Trend minggu ini, oleh AI</string>
     <string name="ai_trends_button">Ringkaskan trend</string>
     <string name="ai_how_to_help">Cara anda boleh membantu</string>
+    <string name="inbox_ride_posted">Perjalanan pada laluan simpanan anda</string>
+    <string name="inbox_ride_posted_body">Bertolak %1$s ke %2$s · RM %3$s setiap tempat duduk</string>
+    <string name="inbox_ride_posted_generic">Perjalanan baharu sepadan dengan laluan yang anda simpan.</string>
 </resources>

@@ -46,6 +46,7 @@ internal fun AiInsightCard(
     @StringRes actionLabel: Int,
     load: suspend () -> Result<ImpactInsight>,
     onResult: (ImpactInsight?) -> Unit = {},
+    onOpenRide: ((String) -> Unit)? = null,
 ) {
     var insight by remember(key) { mutableStateOf<ImpactInsight?>(null) }
     var loading by remember(key) { mutableStateOf(false) }
@@ -75,6 +76,13 @@ internal fun AiInsightCard(
                 shown.points.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
                 Text(stringResource(actionLabel), style = MaterialTheme.typography.labelMedium, color = PoolDesign.Secondary.brandInk)
                 Text(shown.action, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                val ride = shown.tripOfferId
+                if (ride != null && onOpenRide != null) {
+                    Button({ onOpenRide(ride) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent)) {
+                        Text(stringResource(R.string.inbox_see_suggested_ride), fontWeight = FontWeight.Bold)
+                    }
+                }
                 Text(stringResource(if (shown.source == "ai") R.string.ai_source_ai else R.string.ai_source_rules),
                     style = MaterialTheme.typography.bodySmall, color = PoolDesign.Secondary.brandInk)
             }

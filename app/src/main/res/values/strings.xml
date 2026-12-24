@@ -971,4 +971,7 @@
     <string name="ai_trends_title">This week\'s trends, by AI</string>
     <string name="ai_trends_button">Summarise the trends</string>
     <string name="ai_how_to_help">How you can help</string>
+    <string name="inbox_ride_posted">A ride on your saved route</string>
+    <string name="inbox_ride_posted_body">Leaves %1$s to %2$s · RM %3$s per seat</string>
+    <string name="inbox_ride_posted_generic">A new ride matches a route you saved.</string>
 </resources>
