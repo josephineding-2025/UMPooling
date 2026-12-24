@@ -141,6 +141,10 @@ test("personal and community insights become specific with the commuter's own co
     ];
     const c = communityFacts(board, null, ctx, 0.62);
     assert.equal(c.your_faculty?.position, 1);
+    // FSKTM leads alone in this sample (no second faculty), so it has no margin to express in trips.
+    const lead = communityFacts([...board, { group_type: "faculty", group_name: "Engineering", total_co2_saved_kg: 4.24 }], null, ctx, 0.38);
+    assert.deepEqual(lead.your_faculty, { name: "FSKTM", position: 1, lead_over_next_kg: 3.28, lead_equals_your_shared_trips: 9 });
+    assert.ok(grounded("Share 9 more trips to stay ahead.", lead));
     assert.deepEqual(c.your_college, { name: "KK10", position: 2, behind_group: "KK12", gap_to_next_place_kg: 1.41, your_shared_trips_to_close_gap: 3 });
     assert.match(communityFallback(c, "en").action, /FSKTM leads: keep sharing/);
     const c2 = communityFacts(board, null, { faculty: "Law", college: "KK10" }, 0.62);
