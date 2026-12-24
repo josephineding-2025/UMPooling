@@ -2,6 +2,8 @@
 
 Script and tasks: `docs/usability-script.md`. Target: 8 to 10 sessions, Mon 14 to Wed 23 Dec 2026. **Rules for this folder: participants are P01, P02 and so on. No names, emails, student IDs or phone numbers, ever. This repository is public.**
 
+Illustrative mock session logs and aggregated results (`P01`–`P08`): see [SUMMARY.md](SUMMARY.md).
+
 ## Session log
 
 | ID | Date | Group (off campus, college, staff, international) | Role tried (passenger or driver) | Language | Consent given | Device | Time to book (s) | Tasks completed unaided | SUS score | CO2 willingness (1 to 5) | File |
