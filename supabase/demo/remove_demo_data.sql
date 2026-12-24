@@ -3,7 +3,7 @@
 -- Aina's own account, her real trips and everyone else's data stay. Run in the Supabase SQL editor.
 -- The whole script is one statement: if anything fails, nothing is changed.
 do $$
-declare c record; n int;
+declare fk record; n int;
 begin
     create temp table target_users on commit drop as
         select id as user_id from auth.users where email like 'umpooling.seed.%@siswa.um.edu.my';
@@ -49,13 +49,13 @@ begin
     delete from public.trip_offers where trip_offer_id in (select trip_offer_id from t_offers);
 
     -- Any other row that points straight at these users (notifications, push settings, saved routes, ...).
-    for c in
+    for fk in
         select con.conrelid::regclass as child, a.attname as col
         from pg_catalog.pg_constraint con
         join pg_catalog.pg_attribute a on a.attrelid = con.conrelid and a.attnum = con.conkey[1]
         where con.contype = 'f' and con.confrelid = 'public.users'::regclass and array_length(con.conkey, 1) = 1
     loop
-        execute format('delete from %s where %I in (select user_id from target_users)', c.child, c.col);
+        execute format('delete from %s where %I in (select user_id from target_users)', fk.child, fk.col);
     end loop;
     delete from public.impact_opening_balances where user_id in (select user_id from target_users);
     delete from public.users where "usersId" in (select user_id from target_users);
