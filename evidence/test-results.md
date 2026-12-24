@@ -49,6 +49,10 @@ live project, and the OSRM distance integration was installed:
 | Both-role Home | Find a Carpool + full-width Offer a Ride on its own line; both pre-fill from Home places | Verified on device | Phone screenshot |
 | NFR1 cold launch (real phone) | under 3 s | Vivo V2319: ~0.2-0.9 s to first frame (adb am start -W TotalTime 220 ms). **Passes on the physical device**; the earlier 12-13 s FAIL was emulator-specific | adb am start -W output |
 
+| FR2.1 saved-route alert (migration 29) | User A saves a route; user B posts an offer matching it (origin 500 m, destination 300 m, departure +/- 15 min); user A receives a notification with departure, destination and cost | **SQL-applied by Member 5 (23 Dec). FUNCTIONAL VERIFICATION PENDING**: requires two signed-in accounts; the trigger was written against the same matching rules as migration 9 and the push_preferences gate mirrors the swift-worker. Pending a two-account device pass, then move to pass | Ng Shao Ern (Member 5) | `supabase/migrations/20261224000029_saved_route_ride_alerts.sql` |
+| FR2.1 preference gate | User with push preferences off (global or ride category) does NOT receive the saved-route alert | Coded in the trigger (push_preferences gate mirrors the swift-worker); NOT RUN on device | Pending | `supabase/migrations/20261224000029_saved_route_ride_alerts.sql` |
+| FR2.1 self-exclusion | The driver who posts the offer never receives the saved-route alert for their own offer | Coded in the trigger (user_id <> driver); NOT RUN on device | Pending | `supabase/migrations/20261224000029_saved_route_ride_alerts.sql` |
+
 Note: the emulator-only ANR (B-50a) did not reproduce on the physical phone during
 the round; B-50 stays open only for a final confirmation pass.
 
