@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    acceptInsight, acceptWeekly, campusFacts, campusFallback, communityFacts, communityFallback, grounded, mondayOf,
+    acceptInsight, acceptWeekly, weekLabel, campusFacts, campusFallback, communityFacts, communityFallback, grounded, mondayOf,
     personalFacts, personalFallback, weeklyFacts, weeklyFallback,
 } from "./insight_logic.ts";
 
@@ -76,7 +76,8 @@ test("campus facts and briefing use only groups the database returned", () => {
     assert.equal(f.change_in_co2_percent, 25);
     assert.equal(f.faculties[0].name, "FSKTM");
     const b = campusFallback(f);
-    assert.match(b.headline, /12\.50 kg CO2 avoided by 25 commuters/);
+    assert.match(b.headline, /^Week of 21 Dec: 12\.50 kg CO2 avoided by 25 commuters/);
+    assert.equal(weekLabel("2026-11-02"), "2 Nov");
     assert.match(b.action, /Science/);
     assert.ok(acceptInsight(b, f));
     assert.equal(grounded("KK12 led the colleges with 3.00 kg.", f), true);
