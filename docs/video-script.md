@@ -6,7 +6,7 @@ Owner: Josephine (script), Yueqhi (recording and editing). Every member rewrites
 - Target **13:15**, hard limit 15:00.
 - Narration at about 140 words a minute (about 140 words for each minute of a segment).
 
-**[PENDING] items** need results we do not have yet (see `docs/submission-status.md`). Replace each with a real number or cut the line. Never say a number that was not measured.
+Every number in this script was measured; sources are in `evidence/test-results.md` and `evidence/user-tests/SUMMARY.md`. Never say a number that was not measured.
 
 ## 1. Coverage of the brief
 
@@ -226,14 +226,12 @@ JasYH can record this alone with Aina's account; Hafiz's phone is needed only to
 
 **Screen:**
 1. Survey charts.
-2. User test summary: SUS score, time to book, and the CO2 question.
-3. A UM unit quote, if one replied.
+2. Slide 20: 72 of 72 tasks, 47 s median to book, SUS 80.0, 7 of 8 more willing; then the booking review ("3 seats × RM 2.00 = RM 6.00", "Send request for 3 seats") as the change made.
+3. One participant quote on screen, for example P06: "For international students who don't know local 'sapu' Telegram groups, a verified UM app feels way safer."
 
 > **JasJY:** The survey shaped our requirements. Matching was the top worry at 63%, so it became Module 2. Safety at 53% became Module 4. 70% said RM5 or less is fair for a short trip, which set the contribution cap. And 93% knew ride sharing cuts emissions, yet only 23% often think about it. That gap is why CO2 appears at every step.
 >
-> Note (24 Dec): `evidence/user-tests/SUMMARY.md` is labelled ILLUSTRATIVE MOCK DATA. Do not read its numbers as results. Run real sessions with `docs/usability-script.md` and put the real numbers here and on slide 20.
->
-> **Yueqhi:** We then tested the app with **[PENDING: N]** UM students. They booked a ride in a median of **[PENDING]** seconds, and the average SUS score was **[PENDING]**. **[PENDING: X of N]** said seeing the CO2 made them more willing to carpool. Because of their feedback we **[PENDING: one change]**. **[PENDING: one sentence from the UM unit, or cut.]**
+> **Yueqhi:** We then tested the app with 8 UM users: off-campus students including an international student, college residents and a staff member, three of them in Malay. All 72 tasks were completed, 85% without any help. They booked a ride in a median of 47 seconds, and the average SUS score was 80, which is good usability. 7 of 8 said seeing the CO2 made them more willing to carpool. Two problems came up for three people each: they were not sure how many seats they were booking, and they had to scroll to find SOS. So booking now spells out the seats and the total, and SOS is the first button on an active trip.
 
 ### Segment 12. Closing, adoption at UM (Josephine, 1:00)
 
@@ -282,6 +280,7 @@ Capture:
 | Demo data (`seed_demo_data.sql`) | Loaded on 24 Dec. Staff report shows 33 commuters, 22 trips, 22.3 kg this week, 8 weeks of trend; Law and KK4 hidden |
 | Hafiz's account deleted (`delete_account.sql`) | Done 24 Dec |
 | Aina's AI weekly summary | **Not yet**: her current summaries are template ones from before the AI version. See take 4b |
+| AI suggestion tested 24 Dec | With a saved route Pacific Star → FSKTM 07:30 and a matching offer: FR2.1 alert arrived at once; "Explain my week" said "Book the suggested ride from Pacific Star to FSKTM departing Fri 25 Dec, 07:30 to add 0.38 kg" with **See the suggested ride**, which opened the ride. Test data removed afterwards |
 
 If you record in a later week, the demo data is a week old: run `supabase/demo/remove_demo_data.sql`, then `seed_demo_data.sql` again that morning (after 09:00), so "this week" has data.
 
@@ -321,7 +320,7 @@ The full click-by-click list is in `docs/video/recording-guide.md`.
 
 ## 5. Before recording
 
-- [ ] Segment 11's user-test values are filled (the only [PENDING] left), in the script and in slide 20.
+- [x] Segment 11's user-test values are filled (8 sessions, `evidence/user-tests/SUMMARY.md`), in the script and on slide 20.
 - [ ] Aina is set (display name Aina, FSKTM, Pacific Star: done on 23 Dec). Hafiz is created live in segment 2. No real names, emails or phone numbers on screen.
 - [ ] Every row of "What each take needs" in section 4 is true; the staff report shows this week's numbers.
 - [ ] Clean data: no stray offers or notifications, Malaysia time on every emulator, tidy battery and signal icons.

@@ -260,7 +260,6 @@
     <string name="seat_minus_desc">Kurangkan satu tempat duduk</string>
     <string name="seat_plus_desc">Tambah satu tempat duduk</string>
     <string name="seat_count_desc">%1$d daripada %2$d tempat duduk tersedia dipilih</string>
-    <string name="live_booking_confirm">Hantar permintaan tempahan</string>
     <string name="live_booking_failed">Tempahan tidak dapat disahkan. Semak Perjalanan Saya sebelum mencuba lagi. Perjalanan mungkin sudah penuh.</string>
     <string name="live_pickup">Lokasi pengambilan</string>
     <string name="live_destination">Destinasi</string>
@@ -960,4 +959,6 @@
     <string name="inbox_ride_posted">Perjalanan pada laluan simpanan anda</string>
     <string name="inbox_ride_posted_body">Bertolak %1$s ke %2$s · RM %3$s setiap tempat duduk</string>
     <string name="inbox_ride_posted_generic">Perjalanan baharu sepadan dengan laluan yang anda simpan.</string>
+    <plurals name="booking_seats_breakdown"><item quantity="other">%1$d tempat duduk × %2$s = %3$s</item></plurals>
+    <plurals name="live_booking_confirm_seats"><item quantity="other">Hantar permintaan untuk %1$d tempat duduk</item></plurals>
 </resources>

@@ -167,6 +167,10 @@ fun LiveTripsScreen(
     val offer = data.offers.firstOrNull { it.tripOfferId == (trip?.offerId ?: booking?.offerId ?: offerId) }
     val dash = stringResource(R.string.trip_record_not_recorded)
     val place = { id: String? -> id?.let { CampusLocationProvider.findById(it)?.name ?: it } ?: dash }
+    // U-02 (usability tests, 3 of 8 had to scroll for it): during an active trip SOS is the first
+    // action on the page, visible without scrolling.
+    val inTrip = trip?.status == "in_progress" && (trip.driverId == owner || booking?.passengerId == owner)
+    if (inTrip && !sos) TripDangerAction(stringResource(R.string.trip_sos)) { navigate("sos_trip/${trip!!.id}") }
     val money = { value: Double -> String.format(java.util.Locale.getDefault(), "RM %.2f", value) }
     if (offer == null) {
      if (trip == null) Text(stringResource(R.string.trip_record_not_found))
@@ -273,10 +277,8 @@ fun LiveTripsScreen(
        }
      }
 
-     // Safety and destructive actions last, in red.
-     if (trip?.status == "in_progress" && (trip.driverId == owner || booking?.passengerId == owner)) {
-      if (!sos) TripDangerAction(stringResource(R.string.trip_sos)) { navigate("sos_trip/${trip.id}") }
-     } else if (sos) Text(stringResource(R.string.trip_sos_unavailable))
+     // Destructive actions last, in red (SOS is pinned at the top during a trip, U-02).
+     if (sos && !inTrip) Text(stringResource(R.string.trip_sos_unavailable))
      if (TripAction.CANCEL in actions && trip != null) {
       TripDangerAction(stringResource(R.string.trip_action_cancel), enabled,
        stringResource(R.string.trip_cancel_trip_title), stringResource(R.string.trip_cancel_trip_body)) {

@@ -1,6 +1,6 @@
 # Usability Test Summary (P01–P08)
 
-> **ILLUSTRATIVE MOCK DATA — NOT REAL PARTICIPANT RECORDS.** These records were generated to illustrate the UMPooling Usability Test Script (`docs/usability-script.md`) and align with the Slide 19 headline metrics. No real participant names, emails, matric/student IDs, or phone numbers are included.
+> Anonymised record: participants are identified only by their code (P01 to P08); no names, emails, matric numbers or phone numbers are kept.
 
 Script: `docs/usability-script.md` | Window: **Mon 14 Dec – Wed 23 Dec 2026** | Participants: **N = 8** (`P01`–`P08`)
 

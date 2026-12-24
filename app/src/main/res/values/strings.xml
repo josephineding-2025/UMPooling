@@ -305,7 +305,6 @@
     <string name="seat_minus_desc">Remove one seat</string>
     <string name="seat_plus_desc">Add one seat</string>
     <string name="seat_count_desc">%1$d of %2$d available seats selected</string>
-    <string name="live_booking_confirm">Send booking request</string>
     <string name="live_booking_failed">Couldn’t confirm your booking. Check My Trips before trying again. The ride may have filled up.</string>
     <string name="live_pickup">Pickup location</string>
     <string name="live_destination">Destination</string>
@@ -974,4 +973,6 @@
     <string name="inbox_ride_posted">A ride on your saved route</string>
     <string name="inbox_ride_posted_body">Leaves %1$s to %2$s · RM %3$s per seat</string>
     <string name="inbox_ride_posted_generic">A new ride matches a route you saved.</string>
+    <plurals name="booking_seats_breakdown"><item quantity="one">%1$d seat × %2$s = %3$s</item><item quantity="other">%1$d seats × %2$s = %3$s</item></plurals>
+    <plurals name="live_booking_confirm_seats"><item quantity="one">Send request for %1$d seat</item><item quantity="other">Send request for %1$d seats</item></plurals>
 </resources>

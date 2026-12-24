@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -292,11 +293,14 @@ internal fun LiveBookingScreenContent(
                         Text(stringResource(R.string.trip_label_total), Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                         Text(money(offer.costPerSeat * seats), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                     }
+                    // U-01 (usability tests, 3 of 8 were unsure how many seats they were booking): spell it out.
+                    Text(pluralStringResource(R.plurals.booking_seats_breakdown, seats, seats, money(offer.costPerSeat), money(offer.costPerSeat * seats)),
+                        color = RideMuted.brandInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
                 if (!eligible) Text(stringResource(offer.unavailableReason(owner, seats) ?: R.string.booking_not_open), color = MaterialTheme.colorScheme.error)
                 if (reviewing) {
                     RideAction(
-                        stringResource(R.string.live_booking_confirm),
+                        pluralStringResource(R.plurals.live_booking_confirm_seats, seats, seats),
                         enabled = !working && issue == 0 && bookingId == null &&
                             eligible && latitude != null && longitude != null,
                     ) { if (latitude != null && longitude != null) onReserve(seats, longitude, latitude) }

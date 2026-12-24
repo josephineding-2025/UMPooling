@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    acceptInsight, acceptWeekly, weekLabel, campusFacts, campusFallback, communityFacts, communityFallback, grounded, mondayOf,
+    acceptInsight, acceptWeekly, checkInsight, weekLabel, campusFacts, campusFallback, communityFacts, communityFallback, grounded, mondayOf,
     personalFacts, personalFallback, weeklyFacts, weeklyFallback,
 } from "./insight_logic.ts";
 
@@ -48,6 +48,9 @@ test("an AI answer is refused when it invents a number, adds a link or breaks th
     assert.equal(acceptInsight("not json", f), null);
     // Savings must never be described as emissions (seen in a live answer on 24 Dec).
     assert.equal(acceptInsight({ ...good, body: "You emitted 1.24 kg of CO2 this week." }, f), null);
+    // The refusal reason names what went wrong, for the evaluation log.
+    assert.deepEqual(checkInsight({ ...good, body: "You avoided 99 kg." }, f), { reason: "not_grounded: 99" });
+    assert.deepEqual(checkInsight({ ...good, body: "You emitted 1.24 kg." }, f), { reason: "misread: emitted" });
 });
 
 test("rule-based fallbacks use only the facts, in English and Malay", () => {

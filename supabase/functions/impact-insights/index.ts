@@ -11,7 +11,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.2";
 import {
-    acceptInsight, acceptWeekly, campusFacts, campusFallback, campusPrompt, communityFacts, communityFallback,
+    acceptWeekly, campusFacts, checkInsight, campusFallback, campusPrompt, communityFacts, communityFallback,
     communityPrompt, type Insight, type Lang, mondayOf, personalFacts, personalFallback, personalPrompt,
     type WeeklyRow, weeklyFacts, weeklyFallback, weeklyPrompt,
 } from "./insight_logic.ts";
@@ -114,11 +114,12 @@ async function gemini(prompt: string): Promise<{ json: unknown; model: string } 
 async function answer(prompt: string, facts: unknown, fallback: Insight) {
     const ai = await gemini(prompt);
     if ("failure" in ai) return { source: "rules", model: null, reason: ai.failure, ...fallback };
-    const accepted = acceptInsight(ai.json, facts);
-    if (!accepted) console.error("AI insight rejected by validation; rules used");
-    return accepted
-        ? { source: "ai", model: ai.model, ...accepted }
-        : { source: "rules", model: null, reason: "not_grounded", ...fallback };
+    const checked = checkInsight(ai.json, facts);
+    if ("reason" in checked) {
+        console.error(`AI insight refused (${checked.reason}); rules used`);
+        return { source: "rules", model: null, reason: checked.reason, ...fallback };
+    }
+    return { source: "ai", model: ai.model, ...checked.insight };
 }
 
 serve(async (req) => {
