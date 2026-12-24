@@ -19,6 +19,16 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | ID | Requirement | Steps to reproduce | Expected | Actual |
 |---|---|---|---|---|
 
+### Usability testing findings — illustrative mock data (14–23 Dec 2026)
+
+> Note: Entries `U-01`–`U-05` below correspond to the illustrative mock usability records in `evidence/user-tests/SUMMARY.md`.
+
+| ID | Requirement | Steps to reproduce | Expected | Actual |
+|---|---|---|---|---|
+| U-03 | FR5.1 | `[Usability]` (Medium) Speak an informal Malay/Manglish campus route in Voice Request (T2) when speech recognition mishears a place name | Clear visual prompt highlighting the editable field and "Fill in manually" fallback | 2/8 participants (`P03`, `P04`) hesitated before noticing how to edit parsed fields manually |
+| U-04 | FR5.3, FR1.3 | `[Usability]` (Medium) From Home or Profile, try to view cumulative CO₂ saved and Green Commuter Tier (T8) | Direct, obvious navigation from Profile CO₂ stats and Home to the Carbon Footprint dashboard | 2/8 participants (`P04`, `P08`) opened Profile first and needed a hint to locate the full Carbon Footprint dashboard |
+| U-05 | FR3.2 | `[Usability]` (Low) Tap "Confirm trip ended" at arrival (T6) | Immediate loading/confirmation indicator while the trip-end CO₂ summary loads | 1/8 participant (`P06`) tapped twice during a brief pause before the CO₂ result appeared |
+
 ## Closed
 
 | ID | Fixed by | Date | Fix summary (commit or pull request) |
@@ -69,3 +79,5 @@ Test setup note: the emulator clock was 8 hours fast (auto time off, timezone GM
 | B-46 | Member 1 | 23 Dec 2026 | Saved routes live only in the database (no second phone copy, so no duplicates), load and save failures say why, the usual time is picked with a clock, and "Find ride" opens Available Rides filtered to the route (drivers get "Offer ride" filled in). Saved places start a search from that place. Delete asks first. Shadowed cards on this screen and in Available Rides are now opaque, which removes the light box that showed through them |
 | B-43 | Member 1 | 23 Dec 2026 | My vehicle has a Passenger seats stepper (1 to 6 for a car; a motorcycle is always 1; existing cars start at 4). Offer a Ride allows up to that number and the server refuses more (migration 25). Verified: set 6, Offer a Ride went up to 6 and stopped |
 | B-41 | Member 1 | 23 Dec 2026 | Verified with a staff analyst account (role set by the project owner in the database): Profile shows "Staff analyst" with no role change and no vehicle, and Carbon Footprint shows the weekly faculty and college report, loading without error and stepping back and forward by week. Only groups of 5 or more commuters appear. The card was renamed from "Staff aggregate" to "Weekly faculty and college report", says why small groups are hidden, and uses arrow buttons around a centred week label |
+| U-01 | Member 3 / Member 4 | 22 Dec 2026 | `[Usability]` (High, illustrative mock data — `evidence/user-tests/SUMMARY.md`, T4: 3/8 participants `P03, P04, P08` hesitated checking booked seats): Made the seat-count confirmation clearer on the booking review screen before tapping Confirm |
+| U-02 | Member 3 / Member 6 | 22 Dec 2026 | `[Usability]` (High, illustrative mock data — `evidence/user-tests/SUMMARY.md`, T9: 3/8 participants `P02, P04, P06` had to scroll for SOS): Kept the SOS button pinned on the active trip screen so it stays immediately visible during active rides |
