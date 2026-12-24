@@ -124,10 +124,58 @@ pre em{color:#9FD6B9;font-style:normal}
 </section>
 
 <section class="slide dark" data-seg="3"><div style="margin:auto 0"><div class="kicker a">Demo · Module 2 · Shao Ern</div><h1 class="a" style="--d:.2s">Saved routes, feed<br>and driver alert</h1><div class="a" style="--d:.5s;display:flex;gap:16px"><span class="pill">FR2.1</span><span class="pill">FR2.3</span><span class="pill">FR2.2</span></div></div></section>
+<section class="slide" data-seg="3">
+  <div class="kicker a">FR2.1 · FR2.2 · FR2.3 · How matching works</div>
+  <h2 class="a" style="--d:.15s">Right ride, right time</h2>
+  <div class="row grow" style="align-items:stretch">
+    <div class="card grow a" style="--d:.4s"><span class="tag">FR2.1</span><h3 style="font-size:38px;margin:18px 0 14px">Saved routes</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Commuters save regular trips once (pickup, destination, time window) for quick matching.</p></div>
+    <div class="card grow a" style="--d:.7s"><span class="tag">FR2.3</span><h3 style="font-size:38px;margin:18px 0 14px">Open feed</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Shows price, departure time, driver rating, seats left, and CO2 avoided before booking.</p></div>
+    <div class="card grow a" style="--d:1s"><span class="tag">FR2.2</span><h3 style="font-size:38px;margin:18px 0 14px">Driver alert</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Matches requests within 500 m origin, 300 m destination, and 15 min using PostGIS.</p></div>
+  </div>
+</section>
+
 <section class="slide dark" data-seg="4"><div style="margin:auto 0"><div class="kicker a">Demo · Module 3 · Yurou and Yueqhi</div><h1 class="a" style="--d:.2s">Booking, ticket and chat</h1><div class="a" style="--d:.5s;display:flex;gap:16px"><span class="pill">FR3.1</span><span class="pill">FR3.2</span><span class="pill">FR3.3</span></div></div></section>
+<section class="slide" data-seg="4">
+  <div class="kicker a">FR3.1 · FR3.2 · FR3.3 · Before you get in</div>
+  <h2 class="a" style="--d:.15s">Safe booking and pickup coordination</h2>
+  <div class="row grow" style="align-items:stretch">
+    <div class="card grow a" style="--d:.4s"><span class="tag">FR3.2</span><h3 style="font-size:38px;margin:18px 0 14px">Seat lock</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">One database transaction locks the offer row (<span class="mono">FOR UPDATE</span>) so the last seat cannot be double-booked.</p></div>
+    <div class="card grow a" style="--d:.7s"><span class="tag">FR3.2</span><h3 style="font-size:38px;margin:18px 0 14px">Digital ticket</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Instant booking confirmation with seat count, pickup point, and trip details.</p></div>
+    <div class="card grow a" style="--d:1s"><span class="tag">FR3.3</span><h3 style="font-size:38px;margin:18px 0 14px">Live chat</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Supabase Realtime chat lets passenger and driver confirm pickup spots without sharing phone numbers.</p></div>
+  </div>
+</section>
+
 <section class="slide dark" data-seg="5"><div style="margin:auto 0"><div class="kicker a">Demo · Module 3 · Yurou</div><h1 class="a" style="--d:.2s">Trip progress and trip end</h1><div class="a" style="--d:.5s;display:flex;gap:16px"><span class="pill">FR3.2</span><span class="pill">FR4.1</span></div></div></section>
+<section class="slide" data-seg="5">
+  <div class="kicker a">FR3.2 · FR4.1 · Closing the loop</div>
+  <h2 class="a" style="--d:.15s">Mutual confirmation before credit</h2>
+  <div class="row grow" style="align-items:stretch">
+    <div class="card grow a" style="--d:.4s"><span class="tag">FR4.1</span><h3 style="font-size:40px;margin:18px 0 16px">Trip progress</h3><p style="font-size:32px;line-height:1.55;color:var(--brown)">Status updates keep both rider and driver synced from departure to arrival.</p></div>
+    <div class="card grow a" style="--d:.7s"><span class="tag">FR3.2</span><h3 style="font-size:40px;margin:18px 0 16px">Two-sided confirm</h3><p style="font-size:32px;line-height:1.55;color:var(--brown)">CO2 is credited once per trip only after both passenger and driver confirm arrival (capped at 2 trips/day).</p></div>
+  </div>
+</section>
+
 <section class="slide dark" data-seg="6"><div style="margin:auto 0"><div class="kicker a">Demo · Module 4 · JasYH</div><h1 class="a" style="--d:.2s">Safety</h1><div class="a" style="--d:.5s;display:flex;gap:16px"><span class="pill">FR4.1</span><span class="pill">FR4.2</span><span class="pill">FR4.3</span></div></div></section>
+<section class="slide" data-seg="6">
+  <div class="kicker a">FR4.1 · FR4.2 · FR4.3 · Trust and safety</div>
+  <h2 class="a" style="--d:.15s">Verified campus community</h2>
+  <div class="row grow" style="align-items:stretch">
+    <div class="card grow a" style="--d:.4s"><span class="tag">FR4.1</span><h3 style="font-size:38px;margin:18px 0 14px">UM-only access</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Only verified UM emails can join; no unverified Telegram rides.</p></div>
+    <div class="card grow a" style="--d:.7s"><span class="tag">FR4.2</span><h3 style="font-size:38px;margin:18px 0 14px">Pinned SOS</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Quick-access SOS button stays pinned on the active trip screen (updated after user test feedback).</p></div>
+    <div class="card grow a" style="--d:1s"><span class="tag">FR4.3</span><h3 style="font-size:38px;margin:18px 0 14px">Ratings</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Post-trip ratings build trust and accountability across drivers and passengers.</p></div>
+  </div>
+</section>
+
 <section class="slide dark" data-seg="7"><div style="margin:auto 0"><div class="kicker a">Demo · Module 5 · JasJY</div><h1 class="a" style="--d:.2s">AI and climate impact</h1><div class="a" style="--d:.5s;display:flex;gap:16px"><span class="pill">FR5.1</span><span class="pill">FR5.2</span><span class="pill">FR5.3</span></div></div></section>
+<section class="slide" data-seg="7">
+  <div class="kicker a">FR5.1 · FR5.2 · FR5.3 · AI-powered climate impact</div>
+  <h2 class="a" style="--d:.15s">Turning rides into climate habits</h2>
+  <div class="row grow" style="align-items:stretch">
+    <div class="card grow a" style="--d:.4s"><span class="tag">FR5.1</span><h3 style="font-size:38px;margin:18px 0 14px">Voice search</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Natural speech in English or Malay parsed via server-side Gemini into ride requests (with offline fallback).</p></div>
+    <div class="card grow a" style="--d:.7s"><span class="tag">FR5.2</span><h3 style="font-size:38px;margin:18px 0 14px">Weekly nudge</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Monday summary, habit tip, and suggested ride from saved routes with verified numbers.</p></div>
+    <div class="card grow a" style="--d:1s"><span class="tag">FR5.3</span><h3 style="font-size:38px;margin:18px 0 14px">Impact dashboard</h3><p style="font-size:30px;line-height:1.55;color:var(--brown)">Personal CO2 totals, leaderboards, and anonymised staff briefings (groups of 5+ only).</p></div>
+  </div>
+</section>
 
 <!-- ============ SEGMENT 8: design ============ -->
 <section class="slide" data-seg="8">
