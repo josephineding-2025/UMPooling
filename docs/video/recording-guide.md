@@ -22,7 +22,7 @@ Two kinds of footage:
 
 ### B1. Data (SQL editor, after 09:00)
 1. Run `supabase/demo/seed_demo_data.sql`. The table it prints must show trips in every one of the 8 weeks, including this week.
-2. Give Aina a saved route **Pacific Star → FSKTM at 07:30** and make sure an open offer on that route leaves within the next 7 days near 07:30 (Hafiz's offer, or any test driver). Then run `select public.request_weekly_summaries();`. About a minute later Aina gets "Your week in CO₂", written by the AI, with the suggested ride.
+2. Give Aina a saved route **Pacific Star → FSKTM at 07:30** and make sure an open offer on that route leaves within the next 7 days near 07:30 (Hafiz's offer, or any test driver). Then run the take-4b SQL from section 4 of `docs/video-script.md` (it first removes her old template summaries, then calls `select public.request_weekly_summaries();`). About a minute later Aina gets "Your week in CO₂", written by the AI, with the suggested ride.
 3. Tell Claude the seed ran: it re-runs the group-privacy check (Law and KK4 hidden) and records it.
 
 ### B2. Emulators and capture

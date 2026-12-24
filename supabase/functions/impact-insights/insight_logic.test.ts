@@ -46,6 +46,8 @@ test("an AI answer is refused when it invents a number, adds a link or breaks th
     assert.equal(acceptInsight({ ...good, headline: "" }, f), null);
     assert.equal(acceptInsight({ ...good, points: ["a", "b", "c", "d"] }, f), null);
     assert.equal(acceptInsight("not json", f), null);
+    // Savings must never be described as emissions (seen in a live answer on 24 Dec).
+    assert.equal(acceptInsight({ ...good, body: "You emitted 1.24 kg of CO2 this week." }, f), null);
 });
 
 test("rule-based fallbacks use only the facts, in English and Malay", () => {
@@ -109,4 +111,8 @@ test("community trends use only listed groups", () => {
     assert.ok(acceptInsight(b, f));
     assert.equal(grounded("Law avoided 7.3 kg.", f), false);
     assert.match(communityFallback(communityFacts([], null), "ms").headline, /Belum ada/);
+    // The privacy rule is not advice, and the campus total is since launch, not this week.
+    assert.equal(acceptInsight({ ...b, action: "Join shared trips with groups of 5 or more." }, f), null);
+    assert.match(b.body, /Since launch, the campus has avoided 30\.25 kg/);
+    assert.equal("privacy_rule" in f, false);
 });

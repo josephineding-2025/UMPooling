@@ -41,9 +41,10 @@ Live Supabase, Android emulators (API 36/37), light theme, build 160a11e plus th
 | FR1.3 Profile, badge, tier | Profile shows the name, "Verified UM student", the tier chip, rides, rating and kg CO2, and the remainder to the next tier. Found and fixed: a remainder of 0.01 kg read "0.0 kg more"; it is now rounded up to 0.01 (unit test `TierProgressTextTest`) | PASS | `FR1.3-profile-aina.png` |
 | FR2.1 Saved routes | Saved routes screen with the empty state, saved places and "Save a new route" | PARTIAL (screen only; adding a route is filmed in the video take) | `FR2.1-saved-routes.png` |
 | FR2.3 Filterable feed | Available Rides lists live offers with route, driver, seats, time, distance, price and "Est. kg CO2 saved" on every card; time filters and sort options shown | PASS (display); sorting is filmed in the video take | `FR2.3-available-rides.png` (shows a teammate's name: blur before sharing outside the team) |
-| FR5.2 AI explanation | "Your week, explained by AI" card and "Explain my week" button. Before `impact-insights` is deployed the card shows "Could not write it right now" instead of failing | PENDING redeploy of `impact-insights` (24 Dec fix: 18 s model budget, app timeout 25 s) | to be captured: `FR5.2-ai-card.png` |
+| FR5.2 AI explanation | "Your week, explained by AI" card and "Explain my week" button. Before `impact-insights` is deployed the card shows "Could not write it right now" instead of failing | PASS (AI text, grounded). Found and fixed on 24 Dec: the model called CO2 avoided "emitted" and a decrease an improvement; such wording is now refused and the prompt states the meaning | `FR5.2-ai-explain-my-week.png` (before the wording fix) |
 | FR5.3 Dashboard | Personal chart, shared rides, monthly CO2, faculty and college leaderboards ("No groups qualify this week" until 5 people share a group) | PASS | `FR5.3-dashboard-top.png` |
-| FR5.3(c) Staff report | Staff analyst sees the Campus impact report; with live data under 5 commuters every total is withheld with an explanation; AI briefing button and Share | PASS (privacy empty state, observed 24 Dec); filled report to be captured after `seed_demo_data.sql` | to be captured: `FR5.3-staff-report.png`, `FR5.3-staff-report-ai-briefing.png` |
+| FR5.3(b) Leaderboards and AI trends | Faculty and college leaderboards from groups of 5+; AI trend summary above them | PASS (found and fixed: the model presented the 5-person privacy rule as advice and the all-time campus total as this week's) | `FR5.3b-leaderboards.png`, `FR5.3b-ai-trends.png` (before the wording fix) |
+| FR5.3(c) Staff report | With the demo data: this week 33 commuters, 22 trips, 57.7 km, 22.3 kg; 8-week trend; faculties and colleges with 6 to 10 commuters each; Law and KK4 (3 people each) absent. With live data only, every total is withheld with an explanation | PASS | `FR5.3c-staff-report.png`, `FR5.3c-staff-trend-faculties.png`, `FR5.3c-staff-colleges.png`; AI briefing to be captured after the redeploy |
 | Accessibility and language | Interface and Display (language, dark mode, text size); Home in Bahasa Melayu; Home at Extra large text | PASS | `access-display-settings.png`, `access-home-malay.png`, `access-home-extra-large.png` |
 
 ## Retest after migrations 25/26/27 - Week 11 (23 Dec 2026, Member 5)
@@ -95,7 +96,7 @@ Limits: screen times are the data a screen needs, measured from the PC; drawing 
 
 ### NFR2 Security and privacy
 
-Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` against the live project: 39 of 39 checks passed. Write attempts reuse the row's current value, so a missing guard would have changed nothing. Full output: `test-results/nfr2-live-checks.txt`.
+Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` against the live project: 39 of 39 checks passed; re-run on 24 Dec with the demo data and the small-group check: 40 of 40. Write attempts reuse the row's current value, so a missing guard would have changed nothing. Full output: `test-results/nfr2-live-checks.txt`.
 
 | Test | Expected | Result | Pass or fail | Evidence |
 |---|---|---|---|---|
@@ -106,7 +107,7 @@ Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` aga
 | Cross-user edit (profile, booking) | Refused | Profile update matched 0 rows; booking update refused (42501) | PASS | as above |
 | Self role change and trust rating edit | Refused | Direct update of `usersRole` and `trust_rating` refused (42501); `set_my_role('staffAnalyst')` refused; role unchanged | PASS | as above |
 | Commuter opens staff view | Refused | `staff_impact_weeks`, `staff_impact_dashboard` and `impact_reporting_cells` return nothing to a commuter; the staff analyst account can call the function (control) | PASS | as above |
-| Groups under 5 hidden from leaderboards and staff cells | Hidden | No staff cell under 5 users. Live data has no group of 5 yet, so this is re-run with the demo data (Law and KK4 have 3 people): see below | PASS (to be repeated with demo data) | as above |
+| Groups under 5 hidden from leaderboards and staff cells | Hidden | With the demo data loaded (Law and KK4 have 3 people each): 48 staff cells, none under 5; Law and KK4 absent from the staff report and the leaderboards. Full run: 40 of 40 checks passed | PASS | `test-results/nfr2-live-checks.txt` |
 | No secrets or `google-services.json` in repository and history | None found | 226 commits scanned: `google-services.json` never committed; no Google API key, private key, service-account key, Supabase secret key or JWT ever added; the 12 lines containing "service_role" are SQL grants | PASS | command log in this section |
 
 ## Automated test summary

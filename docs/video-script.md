@@ -108,7 +108,6 @@ Aina and Hafiz start from the same area on purpose: matching needs pickups withi
 3. Sort by "Most CO2 saved". Point at the CO2 badge on Hafiz's card.
 4. Pre-recorded earlier: Aina posts a request for the ride home (FSKTM to Pacific Star, 5:30 pm). Hafiz's phone shows the push "Ride request near your route" with the time, seats and estimated CO2.
    - This works only if Hafiz has a saved route FSKTM to Pacific Star with the time set to 17:30 (add it right after his sign-up, off camera), or an open offer on that route leaving within 15 minutes of 17:30.
-   - The time and destination in the push need migration 28 and the redeployed `swift-worker` (section 4).
    - The request time must still be in the future. If you record after 5:30 pm, use tomorrow 5:30 pm.
    - Record it with Members 1 and 5 together, Aina and Hafiz side by side.
 
@@ -171,7 +170,7 @@ JasYH can record this alone with Aina's account; Hafiz's phone is needed only to
 **Screen:**
 1. Aina taps the voice button and says: "Saya nak balik KK4 dari fakulti undang-undang petang ni pukul 5.30". The fields fill in: from Faculty of Law, to KK4, today 17:30. She checks them and confirms.
 2. Then say only "to FSKTM tomorrow": the assistant asks "Where will you be picked up?" and "What time do you want to leave?"; Aina answers "Pacific Star" and "8.30 am". Then airplane mode on: **type** the first sentence in the voice screen's text box (speech recognition itself needs internet). The fields still fill in, from the parser on the phone.
-3. FR5.2: cut back for two seconds to the trip screen from segment 5 ("Added to your impact" and the new total). Aina opens the "Your week in CO₂" notification: written by the AI, with a tip and a suggested ride on her saved route (tap it: the ride opens). Back on Carbon Footprint she taps **Explain my week**: the AI card shows a headline, what changed, a next step and the line "Written by AI (Gemini) from these figures only".
+3. FR5.2 (after the take 4b SQL in section 4): cut back for two seconds to the trip screen from segment 5 ("Added to your impact" and the new total). Aina opens the "Your week in CO₂" notification: written by the AI, with a tip and a suggested ride on her saved route (tap it: the ride opens). Back on Carbon Footprint she taps **Explain my week**: the AI card shows a headline, what changed, a next step and the line "Written by AI (Gemini) from these figures only".
 4. FR5.3: scroll to the weekly chart and tier, tap **Summarise the trends** above the faculty and college leaderboards.
 5. Emulator C, staff analyst: Campus impact report with the week picker, the totals, the 8-week trend, the faculty and college tables (Law and KK4 are missing: only 3 people each). Tap **Write AI briefing**, then Share: the briefing is at the top of the shared text.
 
@@ -271,26 +270,57 @@ Capture:
 - In Meet, share the **entire screen** (not one window), with A and B side by side.
 - Record locally with OBS for a sharper image; Meet carries the voices. Use Meet's own recording only if your UM account allows it, and check before the day.
 
-Prep, in the Supabase SQL editor (in this order):
-1. Run migrations 27 and 28, and redeploy the `swift-worker` Edge Function (Dashboard, Edge Functions, swift-worker, paste `index.ts` and `notification_logic.ts`).
-2. `supabase/demo/delete_account.sql` with Hafiz's email typed in place of the placeholder (do not commit that copy).
-3. On the recording day, after 09:00: `supabase/demo/seed_demo_data.sql`. It loads the sample riders and Aina's nine past rides; the last table shows trips per week.
-4. `select public.send_weekly_impact_summaries();` so Aina gets last week's summary.
-5. After recording: `supabase/demo/remove_demo_data.sql`.
+### Status of the backend (checked 24 Dec)
 
-Order of takes (so the data is in the right state):
-0. **Segment 2 (sign-up)** on emulator B, then off camera: Hafiz adds an emergency contact, his vehicle (plate, model, colour, fuel), and the saved route FSKTM to Pacific Star at 17:30.
+| Item | State |
+|---|---|
+| Migrations 27, 28, 29 | Run |
+| `swift-worker` and `impact-insights` deployed | Yes. **Redeploy `impact-insights` once more** (24 Dec wording fix: the AI said "emitted" for CO2 avoided). Verify JWT **off** |
+| Demo data (`seed_demo_data.sql`) | Loaded on 24 Dec. Staff report shows 33 commuters, 22 trips, 22.3 kg this week, 8 weeks of trend; Law and KK4 hidden |
+| Hafiz's account deleted (`delete_account.sql`) | **Not yet**: the account still exists. Run it before the sign-up take |
+| Aina's AI weekly summary | **Not yet**: her current summaries are template ones from before the AI version. See take 4b |
+
+If you record in a later week, the demo data is a week old: run `supabase/demo/remove_demo_data.sql`, then `seed_demo_data.sql` again that morning (after 09:00), so "this week" has data.
+
+### What each take needs before you press record
+
+| Take | Who records | Must be true first | How to check |
+|---|---|---|---|
+| Sign-up (segment 2) | Josephine, emulator B | `delete_account.sql` run with Hafiz's email; Josephine logged out on B; Hafiz's inbox open | Registering Hafiz's email asks for a code instead of "already registered" |
+| Off camera after sign-up | Josephine, B | Hafiz adds emergency contact, vehicle (plate, model, colour, fuel), saved route **FSKTM → Pacific Star 17:30**, and an offer **Pacific Star → FSKTM leaving about 1 hour from now** | Hafiz's offer appears in Aina's Available Rides |
+| Saved route and feed (segment 3) | Shao Ern on A | Hafiz's offer exists | Aina's saved route time = **the same time as Hafiz's offer** (needed for take 4b) |
+| Driver alert (segment 3) | Shao Ern, A and B | Hafiz's saved route FSKTM → Pacific Star 17:30 | Push on B shows time, destination, seats, CO2 |
+| Booking to safety (segments 4 to 6) | Yurou, Yueqhi, JasYH | Hafiz's offer leaves within 2 hours (pickup buttons open 2 h before) | "I'm on my way" is tappable on B |
+| 4b. AI weekly summary (segment 7) | Josephine runs SQL, JasJY films A | Aina has the saved route from segment 3 and Hafiz's offer is still open | Run the SQL below; within a minute Aina gets "Your week in CO2" written by the AI, naming Hafiz's ride |
+| AI cards (segment 7) | JasJY, A | `impact-insights` redeployed | "Explain my week" and "Summarise the trends" end with "Written by AI (Gemini)..." |
+| **Staff report (segment 7)** | **JasJY, emulator C (staff analyst account)** | Demo data loaded this week (see the status table); `impact-insights` redeployed | The report opens on the current week with Active commuters about 30, Shared trips about 20, a full 8-bar trend, faculties FSKTM, Engineering, Science, Business and Economics, colleges KK12 and KK10. **Law and KK4 must be absent** (that is the privacy rule working). Tap **Write AI briefing**: headline, summary, up to 3 highlights and a recommendation. Then **Share this week's report**: the briefing is at the top of the text |
+
+SQL for take 4b (Supabase SQL editor; removes Aina's old template summaries so the AI one can be sent):
+
+```sql
+delete from public.notifications
+ where kind = 'weekly_summary'
+   and user_id = (select "usersId" from public.users where display_name = 'Aina');
+select public.request_weekly_summaries();
+```
+
+After all recording: `supabase/demo/remove_demo_data.sql`.
+
+### Order of takes
+0. **Segment 2 (sign-up)** on emulator B, then the off-camera setup above.
 1. **Segment 3, step 4 (driver alert):** Aina posts the evening request. Cancel it after the take so it does not clutter Trips.
-2. **Hafiz's morning offer:** post it with a departure **less than 2 hours ahead**, because the pickup buttons open 2 hours before departure.
-3. **Segments 4, 5 and 6:** run them in one continuous session.
-4. **Segment 7:** the weekly summary is already in Aina's inbox (prep step 4).
-5. **Staff report:** record it last, on emulator C.
+2. **Segment 3, steps 1 to 3:** Aina saves Pacific Star → FSKTM at the time of Hafiz's offer, opens the feed.
+3. **Segments 4, 5 and 6:** one continuous session.
+4. **Take 4b SQL**, then **segment 7** on A.
+5. **Staff report:** last, on emulator C.
+
+The full click-by-click list is in `docs/video/recording-guide.md`.
 
 ## 5. Before recording
 
-- [ ] Every [PENDING] is replaced or cut (segments 10 and 11: only segment 11's user-test lines are left).
+- [ ] Segment 11's user-test values are filled (the only [PENDING] left), in the script and in slide 20.
 - [ ] Aina is set (display name Aina, FSKTM, Pacific Star: done on 23 Dec). Hafiz is created live in segment 2. No real names, emails or phone numbers on screen.
-- [ ] Prep steps 1 to 4 in section 4 are done; the seed's last table shows trips in every week, including this one.
+- [ ] Every row of "What each take needs" in section 4 is true; the staff report shows this week's numbers.
 - [ ] Clean data: no stray offers or notifications, Malaysia time on every emulator, tidy battery and signal icons.
 - [ ] Push works on all three emulators. The Gemini key is active.
 - [ ] The airplane-mode take is ready for the offline parser.
