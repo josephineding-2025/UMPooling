@@ -49,7 +49,7 @@ test("an AI answer is refused when it invents a number, adds a link or breaks th
     // Savings must never be described as emissions (seen in a live answer on 24 Dec).
     assert.equal(acceptInsight({ ...good, body: "You emitted 1.24 kg of CO2 this week." }, f), null);
     // The refusal reason names what went wrong, for the evaluation log.
-    assert.deepEqual(checkInsight({ ...good, body: "You avoided 99 kg." }, f), { reason: "not_grounded: 99" });
+    assert.match((checkInsight({ ...good, body: "You avoided 99 kg." }, f) as { reason: string }).reason, /^not_grounded: 99 in ".*You avoided 99 kg/);
     assert.deepEqual(checkInsight({ ...good, body: "You emitted 1.24 kg." }, f), { reason: "misread: emitted" });
 });
 

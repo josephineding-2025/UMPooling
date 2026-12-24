@@ -203,7 +203,11 @@ export function checkInsight(raw: unknown, facts: unknown): { insight: Insight }
     const misread = all.match(MISREAD);
     if (misread) return { reason: `misread: ${misread[0]}` };
     const stray = ungrounded(all, facts);
-    if (stray) return { reason: `not_grounded: ${stray}` };
+    if (stray) {
+        // The words around the number, so a refusal can be diagnosed from the response (no personal data is involved).
+        const at = all.indexOf(stray);
+        return { reason: `not_grounded: ${stray} in "${all.slice(Math.max(0, at - 40), at + stray.length + 20)}"` };
+    }
     return { insight };
 }
 
