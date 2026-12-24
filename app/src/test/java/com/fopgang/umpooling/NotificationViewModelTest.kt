@@ -64,6 +64,9 @@ class NotificationViewModelTest {
         val summary = mapOf("notification_id" to "n1", "kind" to "weekly_summary", "week_start" to "2026-12-21",
             "trips" to "2", "co2_kg" to "1.2", "total_co2_kg" to "3.4")
         assertEquals("dashboard", inboxRoute(summary))
+        // FR5.2: with a suggested ride on a saved route, the summary opens that ride.
+        assertEquals(com.fopgang.umpooling.booking.BookingRoute.OfferDetails("o1").encode(),
+            inboxRoute(summary + ("trip_offer_id" to "o1")))
     }
 
     @Test fun arrivalMetadataDoesNotChangeIdentity() {

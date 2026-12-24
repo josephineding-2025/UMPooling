@@ -381,6 +381,9 @@ internal fun tierName(tier: GreenCommuterTier): Int = when (tier) {
     GreenCommuterTier.FOREST_GUARDIAN -> R.string.tier_name_forest
 }
 
+/** Rounded up to 0.01 kg, so a remainder such as 0.01 kg never reads "0.0 kg more". */
+internal fun co2Left(kg: Double): String = String.format(Locale.US, "%.2f", kotlin.math.ceil(kg * 100 - 1e-9) / 100)
+
 @Composable
 private fun tierProgressText(impact: ImpactSummary): String {
     val next = impact.next ?: return stringResource(R.string.tier_progress_top)
@@ -390,7 +393,7 @@ private fun tierProgressText(impact: ImpactSummary): String {
             R.plurals.tier_progress_both,
             impact.tripsToNext,
             impact.tripsToNext,
-            String.format(Locale.US, "%.1f", impact.co2KgToNext),
+            co2Left(impact.co2KgToNext),
             nextName
         )
         impact.tripsToNext > 0 -> pluralStringResource(
@@ -401,7 +404,7 @@ private fun tierProgressText(impact: ImpactSummary): String {
         )
         else -> stringResource(
             R.string.tier_progress_co2,
-            String.format(Locale.US, "%.1f", impact.co2KgToNext),
+            co2Left(impact.co2KgToNext),
             nextName
         )
     }

@@ -10,6 +10,12 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.fopgang.umpooling.ai.ImpactInsight
+import com.fopgang.umpooling.ai.ImpactInsightRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -101,7 +107,14 @@ internal fun StaffImpactReport(
         StaffGroupCard(R.string.impact_staff_faculties, R.string.staff_faculty_empty, cells.filter { it.groupType == "faculty" })
         StaffGroupCard(R.string.impact_staff_colleges, R.string.staff_college_empty, cells.filter { it.groupType == "college" })
     }
-    if (weeks != null && cells != null) StaffShareButton(dateLabel, week, cells.orEmpty())
+    // FR5.3: an AI-written briefing of the anonymised figures, which the Share text then includes.
+    var briefing by remember(reportWeek) { mutableStateOf<ImpactInsight?>(null) }
+    val insights = remember { ImpactInsightRepository() }
+    if (weeks != null && cells != null) {
+        AiInsightCard(key = reportWeek, title = R.string.ai_briefing_title, button = R.string.ai_briefing_button,
+            actionLabel = R.string.ai_recommendation, load = { insights.campus(reportWeek) }, onResult = { briefing = it })
+        StaffShareButton(dateLabel, week, cells.orEmpty(), briefing)
+    }
 }
 
 @Composable
@@ -188,7 +201,7 @@ private fun StaffGroupCard(title: Int, empty: Int, rows: List<StaffImpactCell>) 
 
 /** Sends the week's anonymised figures as plain text, for staff to paste into a planning report. */
 @Composable
-private fun StaffShareButton(dateLabel: String, week: StaffImpactWeek?, cells: List<StaffImpactCell>) {
+private fun StaffShareButton(dateLabel: String, week: StaffImpactWeek?, cells: List<StaffImpactCell>, briefing: ImpactInsight?) {
     val context = LocalContext.current
     val header = stringResource(R.string.staff_share_header, dateLabel)
     val totals = week?.let {
@@ -200,6 +213,8 @@ private fun StaffShareButton(dateLabel: String, week: StaffImpactWeek?, cells: L
     val footer = stringResource(R.string.impact_staff_privacy)
     val rowFormat = stringResource(R.string.staff_share_row)
     val chooser = stringResource(R.string.staff_share)
+    val briefingTitle = stringResource(R.string.ai_briefing_title)
+    val recommendation = stringResource(R.string.ai_recommendation)
     Button(
         onClick = {
             fun section(title: String, type: String): String {
@@ -209,7 +224,11 @@ private fun StaffShareButton(dateLabel: String, week: StaffImpactWeek?, cells: L
                 }.ifEmpty { listOf(none) }
                 return (listOf("$title:") + lines.map { "- $it" }).joinToString("\n")
             }
-            val text = listOf(header, totals, section(faculties, "faculty"), section(colleges, "college"), footer)
+            val ai = briefing?.let { b ->
+                (listOf("$briefingTitle: ${b.headline}", b.body) + b.points.map { "- $it" } + "$recommendation: ${b.action}")
+                    .joinToString("\n")
+            }
+            val text = listOfNotNull(header, totals, ai, section(faculties, "faculty"), section(colleges, "college"), footer)
                 .joinToString("\n\n")
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"

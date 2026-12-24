@@ -188,8 +188,8 @@
     <string name="four_requests_help">Apabila pemandu atau penumpang sepadan dengan laluan</string>
     <string name="four_confirmations">Pengesahan perjalanan</string>
     <string name="four_confirmations_help">Tempat duduk disahkan, lokasi ambil dan perubahan</string>
-    <string name="four_grouping">Cadangan kumpulan pengambilan</string>
-    <string name="four_grouping_help">Penumpang dari kawasan kediaman anda</string>
+    <string name="four_grouping">Cadangan perjalanan</string>
+    <string name="four_grouping_help">Perjalanan berkongsi pada laluan simpanan anda, dalam ringkasan CO₂ hari Isnin</string>
     <string name="four_reminders">Peringatan berlepas</string>
     <string name="four_reminders_help">Sebelum waktu pengambilan anda</string>
     <string name="four_remind_before">Ingatkan sebelum pengambilan</string>
@@ -937,4 +937,24 @@
     <string name="saved_delete_confirm">Padam</string>
     <string name="saved_delete_failed">Tidak dapat memadam laluan. Cuba lagi.</string>
     <string name="ticket_vehicle_at_start">Nombor plat dipaparkan apabila perjalanan bermula</string>
+    <string name="ai_insight_title">Minggu anda, diterangkan oleh AI</string>
+    <string name="ai_insight_button">Terangkan minggu saya</string>
+    <string name="ai_briefing_title">Taklimat AI</string>
+    <string name="ai_briefing_button">Tulis taklimat AI</string>
+    <string name="ai_again">Tanya semula</string>
+    <string name="ai_next_step">Langkah seterusnya</string>
+    <string name="ai_recommendation">Cadangan</string>
+    <string name="ai_source_ai">Ditulis oleh AI (Gemini) daripada angka ini sahaja. Setiap nombor telah disemak dengan data.</string>
+    <string name="ai_source_rules">AI tidak tersedia sekarang, jadi ini ditulis daripada angka yang sama menggunakan peraturan tetap.</string>
+    <string name="ai_error">Tidak dapat menulisnya sekarang. Semak sambungan anda dan cuba lagi.</string>
+    <string name="voice_ask_origin">Di mana anda mahu diambil?</string>
+    <string name="voice_ask_destination">Ke mana anda mahu pergi?</string>
+    <string name="voice_ask_time">Pukul berapa anda mahu bertolak? Sebut masa, atau tekan Bertolak sekarang.</string>
+    <string name="voice_leave_now">Bertolak sekarang</string>
+    <string name="voice_place_unknown">Tempat itu tidak ditemui di UM. Cuba nama seperti KK12, FSKTM atau Pacific Star.</string>
+    <string name="voice_time_unknown">Masa tidak dapat difahami. Cuba \"8.30 pagi\" atau \"pukul 5 petang\".</string>
+    <string name="inbox_see_suggested_ride">Lihat perjalanan yang dicadangkan</string>
+    <string name="ai_trends_title">Trend minggu ini, oleh AI</string>
+    <string name="ai_trends_button">Ringkaskan trend</string>
+    <string name="ai_how_to_help">Cara anda boleh membantu</string>
 </resources>

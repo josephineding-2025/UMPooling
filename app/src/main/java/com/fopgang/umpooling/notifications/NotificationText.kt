@@ -60,9 +60,11 @@ internal fun inboxText(entry: Map<String, String>, resources: Resources): InboxT
                 ?.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)) ?: ""
             // SDG 13.3 education: the tip moves from starting out to making it a habit.
             val tip = s(if (trips >= 3) R.string.weekly_tip_habit else R.string.weekly_tip_more)
-            InboxText(s(R.string.inbox_weekly_summary),
-                resources.getQuantityString(R.plurals.inbox_weekly_summary_body, trips, week, co2, trips, total) + " " + tip,
-                booking, NotificationGlyph.Star, s(R.string.inbox_see_dashboard))
+            // FR5.2: the AI-written text from the server when there is one, else the template in the user's language.
+            val body = entry["ai_body"]?.takeIf { it.isNotBlank() }
+                ?: (resources.getQuantityString(R.plurals.inbox_weekly_summary_body, trips, week, co2, trips, total) + " " + tip)
+            InboxText(s(R.string.inbox_weekly_summary), body, booking, NotificationGlyph.Star,
+                s(if (entry["trip_offer_id"] != null) R.string.inbox_see_suggested_ride else R.string.inbox_see_dashboard))
         }
         "trip_cancelled" -> InboxText(s(R.string.inbox_trip_cancelled), s(R.string.inbox_trip_cancelled_body), booking, NotificationGlyph.Car, viewTrip)
         else -> null
