@@ -238,6 +238,8 @@ private fun ratingTagLabel(tag: String): Int? = when (tag) {
     "clean_car" -> R.string.clean_car
     "good_conversation" -> R.string.good_conversation
     "fair_price" -> R.string.fair_price
+    "ready_at_pickup" -> R.string.ready_at_pickup
+    "respectful" -> R.string.respectful
     else -> null
 }
 

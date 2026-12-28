@@ -105,6 +105,10 @@ fun LiveTripsScreen(
     trip?.status != "completed" && trip?.status != "cancelled"
    var startCode by remember(owner) { mutableStateOf<String?>(null) }
    LaunchedEffect(owner, needsCode) { if (needsCode && startCode == null) startCode = repo.myStartCode().getOrNull() }
+   // The car to look for at pickup, once the driver has accepted (migration 31).
+   val car by produceState<String?>(null, booking.offerId, booking.status, trip?.plate) {
+    value = if (booking.status in setOf("confirmed", "completed")) repo.rideVehicle(booking.offerId).getOrNull()?.describe(trip?.plate) else null
+   }
    ConfirmedTripTicketScreen(booking.id,back,
     {navigate("chat/booking/${booking.id}")},
     {if(active) navigate("sos_trip/${trip!!.id}")},reservedSeats=booking.seats,
@@ -116,7 +120,7 @@ fun LiveTripsScreen(
       ?: stringResource(R.string.trips_pickup_missing),
      destination=booking.destinationSnapshot?.let { CampusLocationProvider.findById(it)?.name ?: it }
       ?: stringResource(R.string.trips_destination_missing),
-     driverName=driverName ?: stringResource(R.string.feed_driver), vehicle=trip?.plate ?: stringResource(R.string.ticket_vehicle_at_start),
+     driverName=driverName ?: stringResource(R.string.feed_driver), vehicle=car ?: trip?.plate ?: stringResource(R.string.ticket_vehicle_at_start),
      passengerName=if(booking.passengerId==owner) "You" else "Passenger",
      costPerSeat=booking.costSnapshot,canSos=active,reference=shortReference(booking.reference,booking.id)),
     onTripControls=trip?.let {{navigate("trip/${it.id}")}},loading=state.loading || state.busy,error=error,
@@ -198,6 +202,11 @@ fun LiveTripsScreen(
        TripInfoRow(stringResource(R.string.trip_label_seats_left), offer.availableSeats.toString())
        TripInfoRow(stringResource(R.string.trip_label_contribution), stringResource(R.string.trip_per_seat, money(offer.costPerSeat)))
       } else booking?.let {
+       // The passenger sees which car to look for once the driver has accepted (migration 31).
+       val car by produceState<String?>(null, it.offerId, it.status, trip?.plate) {
+        value = if (it.status in setOf("confirmed", "completed")) repo.rideVehicle(it.offerId).getOrNull()?.describe(trip?.plate) else null
+       }
+       car?.let { c -> TripInfoRow(stringResource(R.string.trip_label_vehicle), c) }
        TripInfoRow(stringResource(R.string.trip_label_seats), it.seats.toString())
        val cost = it.costSnapshot
        if (cost == null) TripInfoRow(stringResource(R.string.trip_label_contribution), stringResource(R.string.booking_snapshot_missing))

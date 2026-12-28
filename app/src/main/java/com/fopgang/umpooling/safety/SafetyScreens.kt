@@ -242,6 +242,14 @@ fun SosScreen(
     }
 }
 
+/** What a passenger can praise in a driver, and what a driver can praise in a passenger. */
+internal val DRIVER_TAGS = linkedMapOf(
+    R.string.punctual to "punctual", R.string.friendly to "friendly", R.string.safe_driving to "safe_driving",
+    R.string.clean_car to "clean_car", R.string.good_conversation to "good_conversation", R.string.fair_price to "fair_price")
+internal val PASSENGER_TAGS = linkedMapOf(
+    R.string.punctual to "punctual", R.string.friendly to "friendly", R.string.ready_at_pickup to "ready_at_pickup",
+    R.string.respectful to "respectful", R.string.good_conversation to "good_conversation")
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReviewScreen(
@@ -253,11 +261,15 @@ fun ReviewScreen(
     /** The person being rated and the trip, e.g. "FSKTM -> KK12 · 22 Dec, 7:41 PM". Null shows the demo sample. */
     revieweeName: String? = null,
     tripSummary: String? = null,
+    /** True when the person rated drove; a driver rating a passenger gets passenger tags (no "Safe driving"). */
+    rateDriver: Boolean = true,
 ) {
+    val tags = if (rateDriver) DRIVER_TAGS else PASSENGER_TAGS
     val initials = revieweeName?.split(" ")?.filter { it.isNotBlank() }?.take(2)
         ?.joinToString("") { it.first().uppercase() }?.ifBlank { null } ?: "DT"
     var rating by rememberSaveable { mutableIntStateOf(4) }
-    var selected by rememberSaveable { mutableStateOf(listOf(R.string.punctual, R.string.friendly, R.string.clean_car)) }
+    var selected by rememberSaveable(rateDriver) { mutableStateOf(tags.keys.filterIndexed { i, _ -> i in setOf(0, 1, 3) }) }
+    // Starts with punctual, friendly and clean car (driver) or respectful (passenger) selected.
     var review by rememberSaveable { mutableStateOf("") }
     SafetyPage(review = true) {
         Spacer(Modifier.height(30.dp))
@@ -300,8 +312,7 @@ fun ReviewScreen(
                         fontWeight = FontWeight.Medium, letterSpacing = (-.5).sp)
                     Spacer(Modifier.height(9.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(R.string.punctual, R.string.friendly, R.string.safe_driving, R.string.clean_car,
-                            R.string.good_conversation, R.string.fair_price).forEach { tag ->
+                        tags.keys.forEach { tag ->
                             Surface(
                                 selected = tag in selected,
                                 onClick = { selected = if (tag in selected) selected - tag else selected + tag },
@@ -349,18 +360,8 @@ fun ReviewScreen(
     onClick = {
         val draft = RatingDraft(
             stars = rating,
-            tags = selected.map { contextTag ->
-                // Convert selected resource IDs into stable tag identifiers.
-                when (contextTag) {
-                    R.string.punctual -> "punctual"
-                    R.string.friendly -> "friendly"
-                    R.string.safe_driving -> "safe_driving"
-                    R.string.clean_car -> "clean_car"
-                    R.string.good_conversation -> "good_conversation"
-                    R.string.fair_price -> "fair_price"
-                    else -> "unknown"
-                }
-            },
+            // Stable tag identifiers, stored with the rating (see ratingTagLabel in ProfileHistoryScreens).
+            tags = selected.mapNotNull { tags[it] },
             comment = review.trim()
         )
         if (draft.validate()) {

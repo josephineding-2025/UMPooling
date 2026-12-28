@@ -213,6 +213,12 @@ class CoordinationRepository(val owner:String):ChatGateway {
   checkOwner(); UUID.fromString(bookingId); TripRepository().confirmPickup(bookingId,code).getOrThrow()
  }
  suspend fun myStartCode():Result<String> = suspendRunCatching { checkOwner(); TripRepository().myStartCode().getOrThrow() }
+ /** The car to look for: shown to the driver and to passengers with a confirmed booking (migration 31). */
+ suspend fun rideVehicle(offerId:String):Result<RideVehicle?> = suspendRunCatching {
+  checkOwner()
+  val raw=client.postgrest.rpc("ride_vehicle",kotlinx.serialization.json.buildJsonObject { put("p_trip_offer_id",kotlinx.serialization.json.JsonPrimitive(offerId)) }).data
+  if(raw.isBlank() || raw=="null") null else kotlinx.serialization.json.Json { ignoreUnknownKeys=true }.decodeFromString<RideVehicle>(raw)
+ }
  private suspend fun checkConversation(context:ConversationContext) {
   checkOwner()
   when(context.kind) {

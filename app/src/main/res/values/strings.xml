@@ -975,4 +975,6 @@
     <string name="inbox_ride_posted_generic">A new ride matches a route you saved.</string>
     <plurals name="booking_seats_breakdown"><item quantity="one">%1$d seat × %2$s = %3$s</item><item quantity="other">%1$d seats × %2$s = %3$s</item></plurals>
     <plurals name="live_booking_confirm_seats"><item quantity="one">Send request for %1$d seat</item><item quantity="other">Send request for %1$d seats</item></plurals>
+    <string name="ready_at_pickup">Ready at pickup</string>
+    <string name="respectful">Respectful</string>
 </resources>

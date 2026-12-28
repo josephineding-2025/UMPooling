@@ -42,6 +42,8 @@ fun LiveRatingScreen(
     // B-38: the real name of the person being rated and the trip, not the sample "Daniel".
     var revieweeName by remember(revieweeId) { mutableStateOf<String?>(null) }
     var tripSummary by remember(tripId) { mutableStateOf<String?>(null) }
+    // A passenger rates the driver (car tags); a driver rates a passenger (pickup and manner tags).
+    var rateDriver by remember(tripId, revieweeId) { mutableStateOf(true) }
     val fallbackName = androidx.compose.ui.res.stringResource(com.fopgang.umpooling.R.string.review_someone)
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
 
@@ -55,6 +57,7 @@ fun LiveRatingScreen(
             val trip = data.trips.firstOrNull { it.id == tripId }
             val offer = trip?.let { t -> data.offers.firstOrNull { it.tripOfferId == t.offerId } }
             tripSummary = trip?.let { ratingTripSummary(it, offer?.departureTime, locale) }
+            rateDriver = trip == null || trip.driverId == revieweeId
             revieweeName = RideRepository().getPublicProfiles(setOf(revieweeId)).getOrNull()
                 ?.get(revieweeId)?.displayName?.trim()?.takeIf { it.isNotBlank() }
 
@@ -135,6 +138,7 @@ fun LiveRatingScreen(
                     message = message,
                     revieweeName = revieweeName ?: fallbackName,
                     tripSummary = tripSummary,
+                    rateDriver = rateDriver,
                     onSubmit = { draft ->
                         if (!submitting && !submitted) {
                             submitting = true

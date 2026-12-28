@@ -961,4 +961,6 @@
     <string name="inbox_ride_posted_generic">Perjalanan baharu sepadan dengan laluan yang anda simpan.</string>
     <plurals name="booking_seats_breakdown"><item quantity="other">%1$d tempat duduk × %2$s = %3$s</item></plurals>
     <plurals name="live_booking_confirm_seats"><item quantity="other">Hantar permintaan untuk %1$d tempat duduk</item></plurals>
+    <string name="ready_at_pickup">Sedia di tempat ambil</string>
+    <string name="respectful">Hormat</string>
 </resources>
