@@ -20,7 +20,8 @@
 -- because this branch and main independently created same-numbered files
 -- (25: client_write_policies [here] vs vehicle_seats [main]; 26: passenger_seats [here,
 -- superseded by main's vehicle_seats] vs staff_weekly_totals [main]). All four were run on
--- the live project on 23 Dec, so nothing is missing; future migrations should check
+-- the live project on 23 Dec. The passenger_seats file was later removed from the repository:
+-- its column is unused (the app uses vehicle_seats). Future migrations should check
 -- supabase/migrations/ for existing numbers before picking one.
 
 begin;
