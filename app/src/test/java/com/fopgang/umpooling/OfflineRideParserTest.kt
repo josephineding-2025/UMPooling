@@ -1,6 +1,8 @@
 package com.fopgang.umpooling
 
 import com.fopgang.umpooling.ai.OfflineRideParser
+import com.fopgang.umpooling.ai.malaysiaNow
+import com.fopgang.umpooling.ai.parseInstant
 import com.fopgang.umpooling.data.CampusLocationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -94,5 +96,16 @@ class OfflineRideParserTest {
         assertEquals(name("kl_sentral"), r.destination)
         assertEquals(name("mid_valley"), OfflineRideParser.parse("from FSKTM to Mid Valley at 6pm", now).destination)
         assertEquals("sunway_pyramid", CampusLocationProvider.resolve("Sunway")?.id)
+    }
+
+    // 01:20 on Sunday 3 Jan 2027 in Kuala Lumpur is still 2 Jan in UTC: the reference sent to the parser
+    // must carry the Malaysian date, or "esok" (tomorrow) resolves to today.
+    @Test fun referenceTimeIsMalaysianLocalTimeAfterMidnight() {
+        val clock = java.time.Clock.fixed(Instant.parse("2027-01-02T17:20:00Z"), java.time.ZoneOffset.UTC)
+        val ref = malaysiaNow(clock)
+        assertEquals("2027-01-03T01:20:00+08:00", ref)
+        assertEquals(Instant.parse("2027-01-02T17:20:00Z"), parseInstant(ref))
+        assertEquals(Instant.parse("2027-01-02T17:20:00Z"), parseInstant("2027-01-02T17:20:00Z"))
+        assertEquals(LocalDate.of(2027, 1, 4), OfflineRideParser.parse("Nak gerak ke FSKTM esok pukul 8 pagi", parseInstant(ref)!!).date)
     }
 }

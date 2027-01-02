@@ -44,7 +44,10 @@ class RideParserRepository {
             return@suspendRunCatching fallbackHeuristicParse(trimmedQuery, currentDatetime)
         }
 
-        val refTime = currentDatetime ?: DateTimeFormatter.ISO_INSTANT.format(Instant.now())
+        // Malaysia local time with its offset, e.g. 2027-01-03T01:20:00+08:00. A UTC instant made
+        // "esok" (tomorrow) resolve to today between midnight and 08:00, because the model reads
+        // the date part as the local date.
+        val refTime = currentDatetime ?: malaysiaNow()
         val payload = ParseRideRequestPayload(query = trimmedQuery, currentDatetime = refTime)
 
         try {
@@ -113,7 +116,7 @@ class RideParserRepository {
         refTime: String? = null,
         errorMsg: String? = null
     ): RideParserUiState {
-        val parsed = OfflineRideParser.parse(query, refTime?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: Instant.now())
+        val parsed = OfflineRideParser.parse(query, refTime?.let { parseInstant(it) } ?: Instant.now())
         val missing = buildList {
             if (parsed.origin == null) add("origin")
             if (parsed.destination == null) add("destination")
@@ -136,6 +139,17 @@ class RideParserRepository {
 }
 
 /** Pure rule-based ride request parser (B-29), unit tested. */
+/** Now as Malaysia local time with offset, the reference the parser function expects. */
+internal fun malaysiaNow(clock: java.time.Clock = java.time.Clock.systemUTC()): String =
+    java.time.OffsetDateTime.now(clock.withZone(java.time.ZoneId.of("Asia/Kuala_Lumpur")))
+        .truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+
+/** Reads an ISO instant with or without an offset ("...Z" or "...+08:00"). */
+internal fun parseInstant(value: String): Instant? =
+    runCatching { java.time.OffsetDateTime.parse(value).toInstant() }.getOrNull()
+        ?: runCatching { Instant.parse(value) }.getOrNull()
+
 internal object OfflineRideParser {
     data class Result(
         val origin: String?, val destination: String?,
