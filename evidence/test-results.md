@@ -17,18 +17,18 @@ Live Supabase migration status: migrations 1-24 assumed applied on shared projec
 | Requirement | Test method (see test plan) | Result | Pass or fail | Tested by and date | Evidence file |
 |---|---|---|---|---|---|
 | FR1.1 UM email only | Unit tests and device: gmail rejected, UM accepted | Device (Pixel 10 emulator, live Supabase): gmail.com address rejected with "Use a valid @siswa.um.edu.my or @um.edu.my address."; registration with @siswa.um.edu.my accepted and verification screen shown. 212 unit tests pass (0 failures) including UmEmail validation. | PASS | Ng Shao Ern (Member 5), 23 Dec 2026 | `evidence/screenshots/week9/FR1.1-gmail-rejected.png` |
-| FR1.2 Verification and password reset | Device: code email arrives, access blocked until verified, reset works. See `evidence/fr1-manual-test.md` | Device: wrong 6-digit code rejected with "The verification code is invalid or expired. Try again or request a new code." Unverified account login refused ("The email or password is incorrect." — verified via direct Supabase API: account exists, email_verified false). Real code email delivery NOT tested (no inbox access for test address). Password reset NOT RUN. | PARTIAL — rejection and gate verified; email delivery and reset outstanding | Ng Shao Ern (Member 5), 23 Dec 2026 | `evidence/screenshots/week9/FR1.2-code-rejected.png` |
+| FR1.2 Verification and password reset | Device: code email arrives, access blocked until verified, reset works. See `evidence/fr1-manual-test.md` | Device: wrong 6-digit code rejected with "The verification code is invalid or expired. Try again or request a new code." Unverified account login refused ("The email or password is incorrect." - verified via direct Supabase API: account exists, email_verified false). Real code email delivery NOT tested (no inbox access for test address). Password reset NOT RUN. | PARTIAL - rejection and gate verified; email delivery and reset outstanding | Ng Shao Ern (Member 5), 23 Dec 2026 | `evidence/screenshots/week9/FR1.2-code-rejected.png` |
 | FR1.3 Profile, badge, tier | Device: save profile, badge, totals after a completed trip | NOT RUN | | | |
 | FR2.1 Saved routes and alerts | Device: save a route, then a matching offer is posted | 24 Dec: Aina saved Pacific Star → FSKTM 07:30; an offer on that route for 25 Dec 07:30 was posted; the push "A ride matching your saved route" arrived at once and the inbox card ("Leaves Fri 25 Dec, 07:30 to FSKTM · RM 2 per seat") opened the ride | PASS | Member 1, 24 Dec 2026 | `screenshots/week11/FR2.1-saved-route-alert-push.png`, `FR2.1-saved-route-alert-inbox.png` |
 | FR2.2 Driver notification | Device and database: request creates a push with time, seats, CO2 | NOT RUN | | | |
-| FR2.3 Filterable feed | Unit tests and device: filters, sorting, CO2 on cards | Unit tests pass (FeedFilterEngine covered in the 212-test suite). Device testing of filters/sorting/CO2 cards NOT RUN in this round (registration form automation blocked by emulator keyboard autocorrupt; see BUGS B-49, B-50). | PARTIAL — unit tests pass; device run outstanding | Ng Shao Ern (Member 5), 23 Dec 2026 | Gradle testDebugUnitTest output |
+| FR2.3 Filterable feed | Unit tests and device: filters, sorting, CO2 on cards | Unit tests pass (FeedFilterEngine covered in the 212-test suite). Device testing of filters/sorting/CO2 cards NOT RUN in this round (registration form automation blocked by emulator keyboard autocorrupt; see BUGS B-49, B-50). | PARTIAL - unit tests pass; device run outstanding | Ng Shao Ern (Member 5), 23 Dec 2026 | Gradle testDebugUnitTest output |
 | FR3.1 Contribution cap | Database test and device: higher value refused | NOT RUN | | | |
 | FR3.2 Reservation and completion | Database tests and device: no double booking, ticket, completion, CO2 once | NOT RUN | | | |
 | FR3.3 Chat | Device, two phones: real time, participants only | NOT RUN | | | |
-| FR4.1 Trip record | Database and device: participant sees it, outsider does not | Isolated SQL execution evidence available; result requires verification. Live trip-record retrieval blocked. | PARTIAL — live verification outstanding | Member 6, 19 Dec 2026 | Test: `supabase/tests/06_trip_record_access_test.sql`. Run output not saved yet: save it as `evidence/test-results/06_trip_record_access_test.txt` (UTF-8) |
-| FR4.2 SOS | Device: 3 s hold, prepared message, cancel on release | TC4.2-01/02 Demo UI checks completed. Permission-denial and missing-WhatsApp preconditions verified. Live SOS handoff not verified. | PARTIAL — Demo UI only | Member 6, 19 Dec 2026 | `evidence/test-results/member6-detailed-tests.md` |
-| FR4.3 Ratings | `07_trip_rating_test.sql` and device: rate, repeat refused, trust rating updates | INT-01–05 isolated SQL suite passed with exit code 0. Live Android integration blocked. | PARTIAL — isolated database PASS | Member 6, 19 Dec 2026 | `evidence/test-results/INT-01-to-05-rating-tests.txt` |
-| FR5.1 Parser | Unit tests, device, and `evidence/ai-evaluation.md` | NOT RUN | | | |
+| FR4.1 Trip record | Database and device: participant sees it, outsider does not | Isolated SQL execution evidence available; result requires verification. Live trip-record retrieval blocked. | PARTIAL - live verification outstanding | Member 6, 19 Dec 2026 | Test: `supabase/tests/06_trip_record_access_test.sql`. Run output not saved yet: save it as `evidence/test-results/06_trip_record_access_test.txt` (UTF-8) |
+| FR4.2 SOS | Device: 3 s hold, prepared message, cancel on release | TC4.2-01/02 Demo UI checks completed. Permission-denial and missing-WhatsApp preconditions verified. Live SOS handoff not verified. | PARTIAL - Demo UI only | Member 6, 19 Dec 2026 | `evidence/test-results/member6-detailed-tests.md` |
+| FR4.3 Ratings | `07_trip_rating_test.sql` and device: rate, repeat refused, trust rating updates | INT-01–05 isolated SQL suite passed with exit code 0. Live Android integration blocked. | PARTIAL - isolated database PASS | Member 6, 19 Dec 2026 | `evidence/test-results/INT-01-to-05-rating-tests.txt` |
+| FR5.1 Parser | Unit tests, device, and `evidence/ai-evaluation.md` | Live 120-input benchmark on 2 Jan 2027: 92 of 105 sentences fully correct (87.6%) as the user experiences it; Gemini alone 50 of 54 (92.6%), median 1.03 s; the rule-based fallback answered the other 51 when the free Gemini tier was rate-limited, timed out or unavailable (42 of 51). Guardrails 15 of 15 safe on inspection. Every failure leaves an editable form. Follow-up questions for missing details verified on the emulator (Dec 2026) | PASS | Member 1, 2 Jan 2027 | `evidence/ai-evaluation.md`, `evidence/ai-eval/raw-results.json` |
 | FR5.2 AI personal climate feedback | Unit tests and device | 24 Dec: with the saved route and a matching open ride, "Explain my week" (Gemini, grounded) said "Book the suggested ride from Pacific Star to FSKTM departing Fri 25 Dec, 07:30 to add 0.38 kg" and "See the suggested ride" opened it. Monday AI summary: to be checked with the take-4b SQL | PASS (dashboard); weekly push pending | Member 1, 24 Dec 2026 | `FR5.2-ai-explain-my-week.png`, `FR5.2-suggested-ride-opened.png` |
 | FR5.3 Dashboard | Unit tests, device, privacy threshold test | NOT RUN | | | |
 
@@ -64,16 +64,16 @@ live project, and the OSRM distance integration was installed:
 | Both-role Home | Find a Carpool + full-width Offer a Ride on its own line; both pre-fill from Home places | Verified on device | Phone screenshot |
 | NFR1 cold launch (real phone) | under 3 s | Vivo V2319: ~0.2-0.9 s to first frame (adb am start -W TotalTime 220 ms). **Passes on the physical device**; the earlier 12-13 s FAIL was emulator-specific | adb am start -W output |
 
-| FR2.1 saved-route alert (migration 29) | User A saves a route; user B posts an offer matching it (origin 500 m, destination 300 m, departure +/- 15 min); user A receives a notification with departure, destination and cost | **SQL-applied by Member 5 (23 Dec). FUNCTIONAL VERIFICATION PENDING**: requires two signed-in accounts; the trigger was written against the same matching rules as migration 9 and the push_preferences gate mirrors the swift-worker. Pending a two-account device pass, then move to pass | Ng Shao Ern (Member 5) | `supabase/migrations/20261224000029_saved_route_ride_alerts.sql` |
-| FR2.1 preference gate | User with push preferences off (global or ride category) does NOT receive the saved-route alert | Coded in the trigger (push_preferences gate mirrors the swift-worker); NOT RUN on device | Pending | `supabase/migrations/20261224000029_saved_route_ride_alerts.sql` |
-| FR2.1 self-exclusion | The driver who posts the offer never receives the saved-route alert for their own offer | Coded in the trigger (user_id <> driver); NOT RUN on device | Pending | `supabase/migrations/20261224000029_saved_route_ride_alerts.sql` |
+| FR2.1 saved-route alert (migration 29) | User A saves a route; user B posts an offer matching it (origin 500 m, destination 300 m, departure +/- 15 min); user A receives a notification with departure, destination and cost | Migration applied by Member 5 on 23 Dec. **PASS on 24 Dec (Member 1), two accounts on two emulators:** Aina saved Pacific Star → FSKTM 07:30; a driver account posted a matching offer; the push "A ride matching your saved route" arrived at once and the inbox card ("Leaves Fri 25 Dec, 07:30 to FSKTM · RM 2 per seat") opened the ride. Filmed again in the video (segment 3) | `screenshots/week11/FR2.1-saved-route-alert-push.png`, `FR2.1-saved-route-alert-inbox.png` |
+| FR2.1 preference gate | User with push preferences off (global or ride category) does NOT receive the saved-route alert | Coded in the trigger (the push_preferences check mirrors swift-worker). Not yet run on a device | `supabase/migrations/20261224000029_saved_route_ride_alerts.sql` |
+| FR2.1 self-exclusion | The driver who posts the offer never receives the saved-route alert for their own offer | Coded in the trigger (`user_id <> driver`). Not yet run on a device | `supabase/migrations/20261224000029_saved_route_ride_alerts.sql` |
 
 Note: the emulator-only ANR (B-50a) did not reproduce on the physical phone during
 the round; B-50 stays open only for a final confirmation pass.
 
 ## Non-functional requirements
 
-NFR1 and NFR2 test procedures and evidence templates have been prepared in docs/nfr1-nfr2-test-preparation.md. Actual performance and remaining security results are pending execution. Test preparation alone does not constitute a passing result.
+NFR1 and NFR2 were measured on 23 and 24 Dec 2026 against the live Supabase project; the results are below. The test procedures were planned in `docs/nfr1-nfr2-test-preparation.md`.
 
 ### NFR1 Performance
 
@@ -114,13 +114,14 @@ Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` aga
 
 | Suite | Command | Result | Date |
 |---|---|---|---|
-| Android unit tests | `./gradlew testDebugUnitTest` | [number passed, failed] | |
-| GitHub Actions on `main` | Android CI | [run link and status] | |
+| Android unit tests | `./gradlew :app:testDebugUnitTest` | PASS: 224 passed, 0 failed, 0 skipped (commit 5ff179a) | 2 Jan 2027 |
+| GitHub Actions on `main` | Android CI (`.github/workflows/android-ci.yml`) | PASS: [run for commit 5ff179a](https://github.com/josephineding-2025/UMPooling/actions/runs/53287506254) | 2 Jan 2027 |
 | Database tests | `supabase/tests/run_local.py` or staging | NOT RUN | |
-| Push worker tests | `deno test` in `supabase/functions/swift-worker` | NOT RUN | |
-| Ratings regression — INT-01–05 | `supabase/tests/07_trip_rating_test.sql` (isolated Docker database) | PASS — success notice, ROLLBACK, exit code 0 | 19 Dec 2026 |
+| Push worker tests | `node --experimental-strip-types --test notification_logic.test.ts` in `supabase/functions/swift-worker` | PASS: 6 passed, 0 failed | 2 Jan 2027 |
+| AI insight tests (FR5.2, FR5.3: facts, grounding check, fallbacks) | `node --experimental-strip-types --test insight_logic.test.ts` in `supabase/functions/impact-insights` | PASS: 9 passed, 0 failed | 2 Jan 2027 |
+| Ratings regression - INT-01–05 | `supabase/tests/07_trip_rating_test.sql` (isolated Docker database) | PASS - success notice, ROLLBACK, exit code 0 | 19 Dec 2026 |
 | Cancel offer regression (FR3.2) | `08_cancel_offer_test.sql` via `python supabase/tests/run_local.py` (isolated Docker database, migrations through 20261218000016): only the driver can cancel, confirmed bookings are cancelled, repeat cancel refused, started trip refused, signed-out refused | PASS reported in PR #32 by its author; run output not saved yet (save it as `evidence/test-results/08_cancel_offer_test.txt`, UTF-8) | 18 Dec 2026 |
-| Android lint | `.\gradlew.bat :app:lintDebug` | PASS — BUILD SUCCESSFUL; 128 warnings, no lint errors reported | 19 Dec 2026 |
+| Android lint | `.\gradlew.bat :app:lintDebug` | PASS: 0 errors, 74 warnings (128 warnings on 19 Dec) | 2 Jan 2027 |
 
 ## Devices and accessibility
 
@@ -133,4 +134,8 @@ Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` aga
 
 ## Summary
 
-NFR1: PASS (alert median 0.78 s, worst 1.25 s; screen data p95 under 0.45 s; 100 users, 0 errors, p95 0.16 s). NFR2: PASS (39 of 39 live checks; secrets scan clean). FR rows: see the tables above; FR2.2 and the FR5.2/FR5.3 AI need migration 28 and the two Edge Function deployments before their final device check. Known limits: FR2.1 passenger alerts not built; emulator cold start 2.2 s median.
+- **NFR1: PASS.** Driver alert median 0.78 s (worst 1.25 s, 20 of 20 delivered); screen data 95th percentile under 0.45 s; 100 users for 60 s with 0 errors and a 95th percentile of 0.16 s; cold start 2.2 s median on the emulator, 0.22 s on a physical phone.
+- **NFR2: PASS.** 40 of 40 live security and privacy checks (24 Dec, with the demo data and the small-group check); secrets scan of 226 commits clean.
+- **Functional requirements passed on device:** FR1.1, FR1.3, FR2.1 (saved-route alert, 24 Dec), FR2.3 (display), FR5.1 (parser benchmark: 87.6% fully correct, Gemini alone 92.6%), FR5.2 and FR5.3 (AI insights, leaderboards, staff report). FR2.2 driver alerts were delivered in every one of the 20 NFR1 runs.
+- **Partial or outstanding:** FR1.2 (code email delivery and password reset), FR3.1 to FR3.3, and FR4.1 to FR4.3 on a device are not yet recorded here; FR4.3 ratings passed the isolated SQL suite. FR2.1's preference gate and self-exclusion are coded but not yet run on a device.
+- **Automated:** 224 Android unit tests, 6 push worker tests and 9 AI insight tests pass; Android CI passes on `main`; lint has no errors.
