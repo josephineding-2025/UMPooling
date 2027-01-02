@@ -1,175 +1,121 @@
 # UMPooling
 
-A UM-only campus carpooling app for Universiti Malaya students and staff. Users with verified UM email accounts share rides, see the CO2 they save, and help UM raise climate awareness and plan lower-carbon commuting.
+A carpooling app for the Universiti Malaya community. Only people with a verified UM email can use it. They find and share rides to campus, see the CO2 they avoid on every ride, and UM staff get an anonymised weekly report of CO2 avoided by faculty and college.
 
-- **Course:** WIA2007 Mobile Application Development, Group Project 2026/2027 Semester 1 (OCC 8)
-- **Group:** Group 9 (FOPGang)
-- **SDG:** SDG 13 Climate Action, Target 13.3 (education, awareness-raising and capacity on climate action)
-- **Platform:** Android (Kotlin, Jetpack Compose)
+| | |
+|---|---|
+| Course | WIA2007 Mobile Application Development, Group Project 2026/2027 Semester 1, tutorial OCC 8 |
+| Group | Group 9 (FOPGang) |
+| SDG | SDG 13 Climate Action, Target 13.3: education, awareness-raising and institutional capacity on climate change mitigation |
+| Platform | Android (Kotlin, Jetpack Compose), Supabase backend, Firebase Cloud Messaging |
+| Report | Submitted separately. [add link or "submitted on Spectrum"] |
+| Video | [add link] |
 
 ## Team
 
 | Member | Role | Main area |
 |---|---|---|
 | Josephine Ding Jie Yu | Project manager and developer | M1 Authentication and Green Commuter Profile |
-| Ng Geok Liu | Lead developer / architect | Backend, M3 booking and trip completion |
-| Ng Yue Qhi | UI/UX and developer | Design system, chat, dashboard screens |
+| Ng Geok Liu | Lead developer and architect | Backend, M3 booking and trip completion |
+| Ng Yue Qhi | UI/UX designer and developer | Design system, chat, dashboard screens |
 | Jasmine Chin Jia Yee | AI developer | M5 AI assistant and CO2 analytics |
 | Ng Shao Ern | Developer | M2 ride matching and maps |
 | Jasmine Chin Ying Hui | Developer and tester | M4 safety, survey, tests |
 
-Full task split by phase: [docs/Task_Division.md](docs/Task_Division.md).
+Task split by phase: [docs/Task_Division.md](docs/Task_Division.md).
+
+## Where to find each part of the assignment
+
+| Report section | Evidence in this repository |
+|---|---|
+| 1. Problem and SDG 13.3 | [docs/UMPooling.md](docs/UMPooling.md) (problem, SDG mapping), [evidence/survey-analysis.md](evidence/survey-analysis.md) (survey, n = 30) |
+| 2. Requirements (user study, FR, NFR) | [docs/UMPooling.md](docs/UMPooling.md) (5 modules, 15 FRs, 2 NFRs), [docs/stakeholders.md](docs/stakeholders.md) (stakeholder map and personas) |
+| 3. Architecture and design | [docs/architecture.md](docs/architecture.md), [docs/schema.md](docs/schema.md), [docs/design/User_Flow.md](docs/design/User_Flow.md), [docs/design/design-system.md](docs/design/design-system.md), [docs/trip-lifecycle.md](docs/trip-lifecycle.md) |
+| 4. Implementation and AI | [app/](app/) (Android), [supabase/](supabase/) (database and Edge Functions), [docs/ai-design.md](docs/ai-design.md), [docs/co2-formula.md](docs/co2-formula.md), [docs/emission-factor.md](docs/emission-factor.md) |
+| 5. Testing and validation | [evidence/test-results.md](evidence/test-results.md) (functional and NFR results), [evidence/user-tests/SUMMARY.md](evidence/user-tests/SUMMARY.md) (8 user tests), [evidence/ai-evaluation.md](evidence/ai-evaluation.md), [docs/test-plan.md](docs/test-plan.md), [BUGS.md](BUGS.md), screenshots in [evidence/screenshots/week11/](evidence/screenshots/week11/) |
+| 7. Team roles and contributions | [docs/Task_Division.md](docs/Task_Division.md), commit and pull request history, [docs/meetings/](docs/meetings/) |
+| AI usage log | [AI_Usage_Log.md](AI_Usage_Log.md) |
 
 ## Modules
 
-| Module | Summary |
-|---|---|
-| M1 Authentication and Green Commuter Profile | UM email only, email verification, commuter profile, Green Commuter Tier |
-| M2 Ride Matching and Location-Based Dispatch | Saved routes and zones, driver notifications, filterable feed with CO2 per offer |
-| M3 Booking, Cost-Sharing and Coordination | Capped cost-share, seat reservation, trip-end CO2, in-app chat |
-| M4 Commuter Safety and Emergency | Trip record, SOS message, ratings |
-| M5 AI Commuting Assistant and Climate Impact Analytics | Natural-language requests, personal CO2 feedback and weekly summary, CO2 dashboard |
+| Module | What it does | Link to SDG 13.3 |
+|---|---|---|
+| M1 Authentication and Green Commuter Profile | UM email only, email verification, profile with vehicle and fuel type, Green Commuter Tier | Vehicle data sets the emission factor; the tier recognises low-carbon commuting |
+| M2 Ride Matching | Saved routes with alerts for matching rides, alerts to drivers on overlapping routes, feed with CO2 on every offer | CO2 shown at the moment a ride is chosen |
+| M3 Booking, Cost-Sharing and Coordination | Per-seat contribution cap enforced by the backend, seat booking in one transaction, trip-end CO2, in-app chat | Makes sharing cheaper than e-hailing; records verified CO2 |
+| M4 Commuter Safety | Trip record, 3-second SOS hold that prepares a cancellable message, ratings | Builds the trust carpooling depends on |
+| M5 AI Assistant and Climate Analytics | Voice ride request, AI weekly CO2 summary with a suggested ride, AI insights on the personal dashboard, leaderboards and staff report | Climate education for each commuter; anonymised data for UM planning |
 
-Requirements and the SDG 13.3 mapping: [docs/UMPooling.md](docs/UMPooling.md).
+Full requirement text: [docs/UMPooling.md](docs/UMPooling.md).
 
-## Getting started
+## AI features
 
-Requirements: Android Studio, JDK 21, the Android SDK, and a device or emulator running Android 7.0 (API 24) or higher.
+All AI runs in Supabase Edge Functions that call Google Gemini. The Android app never holds an AI key.
 
-1. Clone the repo and set your own Git identity:
-   ```
-   git clone https://github.com/josephineding-2025/UMPooling.git
-   git config user.name "Your Name"
-   git config user.email "your-email@siswa.um.edu.my"
-   ```
-2. Open the folder in Android Studio and let Gradle sync. `local.properties` is created for you and is never committed.
-3. Add the project keys to `local.properties` (ask the team's private chat for the values):
+| Feature | Edge Function | Safeguards |
+|---|---|---|
+| FR5.1 Voice ride request: speech to origin, destination, date, time and seats, in English and Malay | `parse-ride-request` | The user always reviews the filled form; the app asks for missing details; an on-device parser is used when offline |
+| FR5.2 Weekly CO2 summary with a personal tip and a suggested ride on a saved route | `impact-insights` (weekly run) | Users can turn ride suggestions off; a fixed template is sent if generation fails |
+| FR5.3 Personal insights, leaderboard trends and a staff briefing | `impact-insights` | The model sees only aggregate figures (no names or IDs); an answer is shown only if every number in it appears in those figures, otherwise a rule-based text is shown; groups under 5 people are never shown |
+
+## Key results
+
+| Measure | Result | Source |
+|---|---|---|
+| Push notification delay (NFR1, target under 5 s) | median 0.78 s, worst 1.25 s, 20 of 20 | [evidence/test-results.md](evidence/test-results.md) |
+| Screen data load (NFR1, target under 3 s) | 95th percentile 0.12 to 0.43 s | same |
+| 100 concurrent users for 60 s | 5,227 screen loads, 0 errors, 95th percentile 0.16 s | same |
+| Security and privacy checks on the live backend (NFR2) | 40 of 40 passed | [evidence/test-results/nfr2-live-checks.txt](evidence/test-results/nfr2-live-checks.txt) |
+| User tests with 8 UM users | 72 of 72 tasks completed, median 47 s to book, SUS 80.0, 7 of 8 more willing to carpool after seeing CO2 | [evidence/user-tests/SUMMARY.md](evidence/user-tests/SUMMARY.md) |
+| Android unit tests | 224 passing | `./gradlew :app:testDebugUnitTest` |
+
+## Architecture
+
+```
+Android app (Kotlin, Compose)
+   |  Supabase Auth (UM email only), Postgres with Row Level Security, PostGIS matching
+   v
+Supabase
+   |-- database functions: booking, trip lifecycle, CO2 credits, ratings, staff report
+   |-- Edge Function swift-worker  --> Firebase Cloud Messaging (push)
+   |-- Edge Function parse-ride-request --> Gemini (FR5.1)
+   '-- Edge Function impact-insights    --> Gemini (FR5.2, FR5.3)
+```
+
+CO2 avoided = passengers × road distance × emission factor (0.20 kg CO2 per km for a petrol car, adjusted by fuel type; road distance = straight-line distance × 1.8, calibrated on UM routes). Details in [docs/co2-formula.md](docs/co2-formula.md).
+
+## Running the app
+
+Requirements: Android Studio, JDK 21, Android SDK, and a device or emulator with Android 7.0 (API 24) or higher.
+
+1. Clone the repository and open it in Android Studio. Let Gradle sync.
+2. Add the project keys to `local.properties` (never committed; ask the team for the values):
    ```
    SUPABASE_URL=https://<project>.supabase.co
-   SUPABASE_ANON_KEY=<the publishable key, starts with sb_publishable_>
+   SUPABASE_ANON_KEY=<publishable key>
    ```
-   Use only the publishable key. The secret / service-role key must never go in the app or the repository.
-4. Run the `app` configuration on an emulator or device. The app builds without `google-services.json`; that file is only needed for push notifications, is kept private, and goes in `app/`.
-5. Before opening a pull request, run `bash gradlew :app:assembleDebug :app:testDebugUnitTest`. It must pass.
+3. Run the `app` configuration. The app builds without `google-services.json`, which is needed only for push notifications and is kept private.
+4. Tests: `./gradlew :app:testDebugUnitTest :app:lintDebug`.
 
-## Backend (Supabase)
+Sign-up needs a `@siswa.um.edu.my` or `@um.edu.my` address. Demo data for the video and tests is created with the scripts in [supabase/demo/](supabase/demo/) and removed afterwards; every sample account is clearly labelled.
 
-The backend is a Supabase project (Auth, Postgres with Row Level Security, an Edge Function for push). Read these before you touch data or backend code:
-
-| Read this | When |
-|---|---|
-| [docs/architecture.md](docs/architecture.md) | How the app, Supabase, the Edge Function and Firebase push fit together |
-| [docs/schema.md](docs/schema.md) | Table and column names, enum labels (case matters), functions, who can read or write what, the trip lifecycle |
-| [docs/conventions.md](docs/conventions.md) | Naming, secrets, tests and how to write database changes |
-| [supabase/README.md](supabase/README.md) | The migrations, the Edge Function, how to apply and test them |
-
-Rules in short: change the database only with a new file in `supabase/migrations/` reviewed by Member 2, send enum labels exactly as written in `docs/schema.md`, and never commit secrets. Trip start, confirm, complete and cancel are database functions; the test for them is `supabase/checks/01_trip_lifecycle_test.sql`.
-
-## Module 5: AI Commuting Assistant & Climate Analytics (Sprint 1 & 2 Updates) (Just for info purpose rmb delete aft tat)
-
-This branch (`JasmineJY_Sprint2`) contains the completed Sprint 1 and Sprint 2 deliverables for **Module 5**, developed by **Jasmine Chin Jia Yee (Member 4 - AI Developer)**.
-
-### What Has Been Implemented & Updated
-
-#### 1. FR5.1: Natural-Language Ride Request Parser
-- **Supabase Edge Function (`supabase/functions/parse-ride-request`):**
-  - Powered by OpenRouter calling `google/gemini-flash-1.5` with temperature `0.0` and strict JSON schema enforcement (`origin`, `destination`, `departure_date`, `departure_time`, `seats`, `missing_fields`, `confidence`).
-- **Pre-filled Form Confirmation Flow:**
-  - Integrated into `VoiceRequestScreen.kt` and `UMPoolingApp.kt`.
-  - Commuters can speak or type casual requests in English, Malay, or Manglish (e.g., *"Need a ride from Tiara to FSKTM tomorrow at 8:30am"*).
-  - The parsed fields automatically pre-fill the `FindRideScreen` search form.
-  - **Human-in-the-Loop Guarantee:** The system *never* creates or books rides automatically; the commuter explicitly reviews, edits missing details, and confirms before searching.
-- **Offline Fallback Heuristics (`RideParserRepository.kt`):**
-  - If the device is offline or the Edge Function is unreachable, a local regex-based heuristic extractor recognizes UM landmarks (KK12, FSKTM, Central Library, etc.) as an instant fallback.
-
-#### 2. Pickup grouping prototype (formerly FR5.2; replaced on 24 Dec 2026 by personal climate feedback, kept as future work)
-- **Spatial Clustering Engine (`CommuterGroupingService.kt`):**
-  - Implements DBSCAN clustering on pickup coordinates using the Haversine metric ($\epsilon = 300\text{ m}$, `min_samples = 2`).
-- **Multi-Factor Compatibility Pruning:**
-  - Prunes clusters based on destination proximity ($\le 300\text{ m}$), departure time overlap ($\pm 15\text{ min}$ window), and vehicle capacity limits ($\le 4$ passengers per vehicle, auto-splitting excess passengers).
-- **Optimal Departure Window Recommendation:**
-  - Recommends a unified 15-minute departure window (`windowStart` to `windowEnd`) and recognized campus pickup stops for grouped commuters.
-  - Dynamically wired into `RequestFutureRideScreen.kt` to surface nearby co-riders heading the same way and suggest optimal pickup stops.
-
-#### 3. FR5.3: Climate Impact Analytics, Green Commuter Tiers & Privacy Guarantees
-- **Calculation Service (`Co2CalculationService.kt`):**
-  - **Emission Factor ($E$):** `0.20 kg CO2e/km` cited from the Malaysian MITI Sustainability Starter Kit (referencing US EPA).
-  - **Road Circuity Factor:** Uses Haversine distance multiplied by `1.3×` road circuity (`estimateRoadDistanceKm`), eliminating external Google Routes API dependencies.
-  - **Trip Formula:** Total Trip $\text{CO}_2\text{e} = N \times D \times E$; Personal Share $= (N \times D \times E) / (N + 1)$.
-  - **Anti-Gaming Rules:** Only completed trips with dual confirmation, $\ge 1$ passenger, $\ge 1.0\text{ km}$, and at most 2 counted trips per day.
-- **Green Commuter Tiers:**
-  - Levels 0–5 (Seedling, Sprout, Sapling, Tree, Forest Guardian). Thresholds are cumulative and non-downgrading.
-  - Integrated dynamically into `GreenCommuterTierScreen.kt`.
-- **Impact Repository & Non-Individual Leaderboards (`ImpactRepository.kt`):**
-  - Generates personal impact metrics, daily/weekly charts, and personalized insights text for `SustainabilityDashboardScreen.kt`.
-  - **Privacy Guarantee:** Leaderboards rank strictly by **Faculty** and **Residential College**; individual users are *never* ranked to preserve peer privacy.
-- **Staff Aggregate Queries & $k \ge 5$ Anonymisation:**
-  - Migration `supabase/migrations/20261126000009_impact_stats_and_aggregates.sql` provides stored procedure `get_staff_anonymised_aggregates(k_min INT DEFAULT 5)`.
-  - Any cohort with fewer than 5 active commuters has metrics masked as `NULL` to guarantee differential privacy.
-
-#### 4. Seed Data Generator for Demo & Evaluation
-- `SeedDataGenerator.kt` and `supabase/seed_impact_data.sql` provide 50 synthetic, realistic UM commuting requests and cohort impact records across faculties and colleges for immediate demonstration and automated evaluation.
-
-#### 5. Verification & Test Suite
-- Full test suite passes with **117 tests (0 failures)**:
-  - `Co2CalculationServiceTest` (15 tests)
-  - `RideParserRepositoryTest` (4 tests)
-  - `CommuterGroupingServiceTest` (6 tests)
-  - `ImpactRepositoryTest` (4 tests)
-  - `SeedDataGeneratorTest` (3 tests)
-
----
-
-### OpenRouter & API Key Setup (for FR5.1 NLP Ride Parser)
-
-To run the AI features while keeping student costs zero and API keys completely secure:
-
-#### 1. What Key Is Needed
-- **`OPENROUTER_API_KEY`**: The **only** external API key required. It is used by the `parse-ride-request` Supabase Edge Function to access OpenRouter's free/low-cost model tiers (`google/gemini-flash-1.5`).
-- **No Google Routes API Key Needed:** Distances are computed locally via Haversine with the approved $1.3\times$ road circuity factor.
-- **No Keys in Android Code:** The Android app never stores or accesses the OpenRouter key directly. It calls the Supabase Edge Function using standard user authentication headers.
-
-#### 2. Where to Set the OpenRouter Key
-Set the key in your Supabase backend environment:
-
-- **Via Supabase Web Dashboard (Recommended):**
-  1. Go to your Supabase Project $\rightarrow$ **Project Settings** (gear icon).
-  2. Select **Edge Functions** $\rightarrow$ **Secrets**.
-  3. Click **Add new secret**:
-     - **Name:** `OPENROUTER_API_KEY`
-     - **Value:** `sk-or-v1-xxxxxxxxxxxxxxxxxxxx`
-  4. Save.
-
-- **Via Supabase CLI:**
-  ```bash
-  supabase secrets set OPENROUTER_API_KEY="sk-or-v1-xxxxxxxxxxxxxxxxxxxx"
-  supabase functions deploy parse-ride-request
-  ```
-
-If the key is not configured or the user is offline, the app automatically falls back to local heuristic extraction (`RideParserRepository`) so that testing and commuting are never blocked.
+Backend setup, migrations and tests: [supabase/README.md](supabase/README.md).
 
 ## Repository structure
 
 ```
 UMPooling/
-  app/                  Android app module (Kotlin, Jetpack Compose)
+  app/               Android app (Kotlin, Jetpack Compose)
   supabase/
-    migrations/         Database changes in order
-    functions/          Edge Functions (push notifications)
-    checks/             Read-only queries and tests for the live project
-  gradle/               Gradle wrapper and version catalog (libs.versions.toml)
-  docs/                 Team documents (architecture, schema, conventions, design, requirements)
-  evidence/             Survey exports, UM unit emails, screenshots, test results
-  .github/              Pull request template
-  AI_Usage_Log.md       AI usage log
-  CONTRIBUTING.md       Git workflow and code conventions
-  TASKS.md              Requirement checklist with owners
-  BUGS.md               Bug list
+    migrations/      Database changes, applied in order
+    functions/       Edge Functions: push, AI ride request, AI insights
+    tests/           SQL tests, concurrency test, NFR measurement scripts
+    checks/          Read-only checks for the live project
+    demo/            Labelled demo data scripts
+  docs/              Requirements, architecture, schema, design, test plan, video script
+  evidence/          Survey analysis, user tests, test results, screenshots
+  AI_Usage_Log.md    AI usage log
+  BUGS.md            Bug and usability issue list
+  CONTRIBUTING.md    Git workflow and code conventions
+  TASKS.md           Requirement checklist with owners
 ```
-
-## Where to put things
-
-- Ideas, notes, drafts, meeting notes: **docs/** only. Do not edit code for an idea until it is agreed.
-- Code: only on your own feature branch, through a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- Survey data, screenshots, emails and test results: **evidence/** (remove personal data first).
-- Any AI help: log it in [AI_Usage_Log.md](AI_Usage_Log.md) the same day.
