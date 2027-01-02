@@ -316,8 +316,6 @@ After all recording: `supabase/demo/remove_demo_data.sql`.
 4. **Take 4b SQL**, then **segment 7** on A.
 5. **Staff report:** last, on emulator C.
 
-The full click-by-click list is in `docs/video/recording-guide.md`.
-
 ## 5. Before recording
 
 - [x] Segment 11's user-test values are filled (8 sessions, `evidence/user-tests/SUMMARY.md`), in the script and on slide 20.
