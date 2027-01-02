@@ -96,7 +96,7 @@ Limits: screen times are the data a screen needs, measured from the PC; drawing 
 
 ### NFR2 Security and privacy
 
-Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` against the live project: 39 of 39 checks passed; re-run on 24 Dec with the demo data and the small-group check: 40 of 40. Write attempts reuse the row's current value, so a missing guard would have changed nothing. Full output: `test-results/nfr2-live-checks.txt`.
+Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` against the live project: 39 of 39 checks passed. Write attempts reuse the row's current value, so a missing guard would have changed nothing. Full output: `test-results/nfr2-live-checks.txt`.
 
 | Test | Expected | Result | Pass or fail | Evidence |
 |---|---|---|---|---|
@@ -107,7 +107,7 @@ Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` aga
 | Cross-user edit (profile, booking) | Refused | Profile update matched 0 rows; booking update refused (42501) | PASS | as above |
 | Self role change and trust rating edit | Refused | Direct update of `usersRole` and `trust_rating` refused (42501); `set_my_role('staffAnalyst')` refused; role unchanged | PASS | as above |
 | Commuter opens staff view | Refused | `staff_impact_weeks`, `staff_impact_dashboard` and `impact_reporting_cells` return nothing to a commuter; the staff analyst account can call the function (control) | PASS | as above |
-| Groups under 5 hidden from leaderboards and staff cells | Hidden | With the demo data loaded (Law and KK4 have 3 people each): 48 staff cells, none under 5; Law and KK4 absent from the staff report and the leaderboards. Full run: 40 of 40 checks passed | PASS | `test-results/nfr2-live-checks.txt` |
+| Groups under 5 hidden from leaderboards and staff cells | Hidden | Live check (23 Dec): no staff cell with fewer than 5 users is returned. On the device with the demo data (24 Dec), Faculty of Law and KK4, which have 3 people each, are absent from the staff report and the leaderboards | PASS | `test-results/nfr2-live-checks.txt`; `screenshots/week11/FR5.3c-staff-report.png`, `FR5.3c-staff-colleges.png`, `FR5.3b-leaderboards.png` |
 | No secrets or `google-services.json` in repository and history | None found | 226 commits scanned: `google-services.json` never committed; no Google API key, private key, service-account key, Supabase secret key or JWT ever added; the 12 lines containing "service_role" are SQL grants | PASS | command log in this section |
 
 ## Automated test summary
@@ -135,7 +135,7 @@ Run on 23 Dec 2026 by Member 1 with `supabase/tests/nfr/nfr2_live_checks.py` aga
 ## Summary
 
 - **NFR1: PASS.** Driver alert median 0.78 s (worst 1.25 s, 20 of 20 delivered); screen data 95th percentile under 0.45 s; 100 users for 60 s with 0 errors and a 95th percentile of 0.16 s; cold start 2.2 s median on the emulator, 0.22 s on a physical phone.
-- **NFR2: PASS.** 40 of 40 live security and privacy checks (24 Dec, with the demo data and the small-group check); secrets scan of 226 commits clean.
+- **NFR2: PASS.** 39 of 39 live security and privacy checks (23 Dec); groups under 5 absent from the staff report and leaderboards on the device; secrets scan of 226 commits clean.
 - **Functional requirements passed on device:** FR1.1, FR1.3, FR2.1 (saved-route alert 24 Dec; preference gate and self-exclusion 2 Jan), FR2.3 (display), FR5.1 (parser benchmark: 87.6% fully correct, Gemini alone 92.6%), FR5.2 and FR5.3 (AI insights, leaderboards, staff report). FR2.2 driver alerts were delivered in every one of the 20 NFR1 runs.
 - **Partial or outstanding:** FR1.2 (code email delivery and password reset), FR3.1 to FR3.3, and FR4.1 to FR4.3 on a device are not yet recorded here; FR4.3 ratings passed the isolated SQL suite.
 - **Automated:** 224 Android unit tests, 6 push worker tests and 9 AI insight tests pass; Android CI passes on `main`; lint has no errors.

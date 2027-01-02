@@ -65,7 +65,7 @@ All AI runs in Supabase Edge Functions that call Google Gemini. The Android app 
 | Push notification delay (NFR1, target under 5 s) | median 0.78 s, worst 1.25 s, 20 of 20 | [evidence/test-results.md](evidence/test-results.md) |
 | Screen data load (NFR1, target under 3 s) | 95th percentile 0.12 to 0.43 s | same |
 | 100 concurrent users for 60 s | 5,227 screen loads, 0 errors, 95th percentile 0.16 s | same |
-| Security and privacy checks on the live backend (NFR2) | 40 of 40 passed | [evidence/test-results/nfr2-live-checks.txt](evidence/test-results/nfr2-live-checks.txt) |
+| Security and privacy checks on the live backend (NFR2) | 39 of 39 passed | [evidence/test-results/nfr2-live-checks.txt](evidence/test-results/nfr2-live-checks.txt) |
 | User tests with 8 UM users | 72 of 72 tasks completed, median 47 s to book, SUS 80.0, 7 of 8 more willing to carpool after seeing CO2 | [evidence/user-tests/SUMMARY.md](evidence/user-tests/SUMMARY.md) |
 | Android unit tests | 224 passing | `./gradlew :app:testDebugUnitTest` |
 
